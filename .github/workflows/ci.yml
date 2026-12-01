@@ -1,0 +1,37 @@
+# Runs `make all` on every push. Free on public GitHub repositories.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+env:
+  OCS_DATE: "2026-11-21"   # keep in step with setup_wsl.sh
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache OSS CAD Suite
+        id: ocs-cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/oss-cad-suite
+          key: oss-cad-suite-${{ env.OCS_DATE }}
+
+      - name: Install OSS CAD Suite
+        if: steps.ocs-cache.outputs.cache-hit != 'true'
+        run: |
+          file="oss-cad-suite-linux-x64-${OCS_DATE//-/}.tgz"
+          curl -sSL -o "/tmp/$file" "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/${OCS_DATE}/$file"
+          sudo tar -xzf "/tmp/$file" -C /opt
+
+      - name: Install C++ compiler for Verilator
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential
+
+      - name: Lint, simulate, prove, synthesize, place and route
+        run: |
+          source env.sh
+          make all

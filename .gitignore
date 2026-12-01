@@ -1,0 +1,11 @@
+build/
+asic/*/runs/
+formal/e2m1_mul/
+formal/e2m1_mul_w*/
+__pycache__/
+.pytest_cache/
+*.vcd
+*.fst
+*.result.xml
+results.xml
+build_test.log

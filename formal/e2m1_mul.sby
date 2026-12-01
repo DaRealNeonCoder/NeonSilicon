@@ -1,0 +1,26 @@
+# Prove e2m1_mul equals the spec table for every input, at two widths.
+# Run: sby -f formal/e2m1_mul.sby   (or `make formal`)
+
+[tasks]
+w8
+w16
+
+[options]
+mode prove
+# The block has no registers, so one step covers every input. The default
+# depth (20) just repeats the same check.
+depth 1
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal e2m1_mul.sv
+read -formal e2m1_mul_check.sv
+w8:  chparam -set W 8  e2m1_mul_check
+w16: chparam -set W 16 e2m1_mul_check
+prep -top e2m1_mul_check
+
+[files]
+../rtl/mx/e2m1_mul.sv
+e2m1_mul_check.sv

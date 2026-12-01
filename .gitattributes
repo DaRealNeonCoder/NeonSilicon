@@ -1,0 +1,2 @@
+# Scripts and Makefiles run in WSL/Linux: keep LF endings.
+* text=auto eol=lf

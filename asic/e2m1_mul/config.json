@@ -1,0 +1,12 @@
+{
+  "DESIGN_NAME": "e2m1_mul_asic",
+  "VERILOG_FILES": [
+    "dir::../../rtl/mx/e2m1_mul.sv",
+    "dir::top.sv"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 10,
+  "FP_SIZING": "relative",
+  "FP_CORE_UTIL": 40,
+  "PL_TARGET_DENSITY_PCT": 50
+}

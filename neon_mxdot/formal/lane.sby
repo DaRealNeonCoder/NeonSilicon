@@ -1,0 +1,13 @@
+[options]
+mode prove
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal mxdot_lane.sv lane_check.sv
+prep -top lane_check
+
+[files]
+../rtl/mxdot_lane.sv
+lane_check.sv

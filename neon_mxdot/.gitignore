@@ -1,0 +1,8 @@
+build/
+formal/lane/
+formal/core/
+formal/core_*/
+__pycache__/
+*.pyc
+results.xml
+coverage.dat

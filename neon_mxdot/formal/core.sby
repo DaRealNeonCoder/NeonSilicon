@@ -1,0 +1,28 @@
+# V4: handshake, FSM, hazard and bounded-liveness properties of mxdot_core and mxdot_fma
+# (the `ifdef FORMAL blocks in the RTL). bmc: no failure reachable within `depth` cycles of
+# reset. prove: k-induction, a proof for all reachable states if it converges.
+[tasks]
+bmc4  bmc  r4
+prove4 prove r4
+bmc3  bmc  r3
+
+[options]
+bmc: mode bmc
+bmc: depth 60
+prove: mode prove
+prove: depth 24
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal mxdot_lane.sv mxdot_dotpath.sv mxdot_fma.sv mxdot_core.sv
+r4: chparam -set ROWS 4 mxdot_core
+r3: chparam -set ROWS 3 mxdot_core
+prep -top mxdot_core
+
+[files]
+../rtl/mxdot_lane.sv
+../rtl/mxdot_dotpath.sv
+../rtl/mxdot_fma.sv
+../rtl/mxdot_core.sv
