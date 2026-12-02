@@ -1,10 +1,10 @@
 # Plan
 
-Goal: an accelerator for gpt-oss-style models, built from scratch, with free tools only. It's done when a model trained by NeonEngine generates text on this hardware in simulation, bit-exact against the software, and the design exists as a timing-clean ASIC layout.
+Goal: an accelerator for gpt-oss-style models, built from scratch, with free tools only. It's done when a model trained by `NeonML` generates text on this hardware in simulation, bit-exact against the software, and the design exists as a timing-clean ASIC layout.
 
 ## Target
 
-NeonEngine's trained `t4` decoder: 8 layers, hidden 512, 16 experts with top-4 routing, 8 query heads and 2 KV heads, sliding window 128. About 114M parameters, about 35M used per token. At MXFP4 that is about 18 MB of weights read per generated token, so decode speed is set by memory bandwidth.
+`NeonML`'s trained `t4` decoder: 8 layers, hidden 512, 16 experts with top-4 routing, 8 query heads and 2 KV heads, sliding window 128. About 114M parameters, about 35M used per token. At MXFP4 that is about 18 MB of weights read per generated token, so decode speed is set by memory bandwidth.
 
 Blocks:
 
@@ -42,7 +42,7 @@ If that ever changes, buying a ULX3S or a Tiny Tapeout tile drops in without tou
 ### Phase 1: Golden model and number formats
 
 - Bit-exact C++ models of every block above.
-- Run the t4 decoder through them in NeonEngine, behind a flag that is off by default, and compare logits with the existing `--score --dump-logits` path.
+- Run the t4 decoder through them in `NeonML`, behind a flag that is off by default, and compare logits with the existing `--score --dump-logits` path.
 - Measure the bpb loss against fp32. That picks the formats: activations as MXFP8 or BF16, and the accumulator width.
 
 ### Phase 2: MX dot-product engine
@@ -66,7 +66,7 @@ If that ever changes, buying a ULX3S or a Tiny Tapeout tile drops in without tou
 - Your own SDRAM controller and SDRAM model, plus logic to stream the weights.
 - An array of MX engines, plus the softmax, norm, RoPE and SwiGLU units, the router and the KV cache.
 - A small sequencer or your own RV32I core to run the layer loop.
-- Train a model sized for it with NeonEngine's trainer.
+- Train a model sized for it with `NeonML`'s trainer.
 - Done when Verilator generates text with logits matching the C++ model exactly. Report the cycles per token, and tokens per second at the ECP5 fmax.
 
 ### Phase 5: Full ASIC implementation

@@ -1,6 +1,6 @@
 # NeonSilicon
 
-A from-scratch hardware accelerator for the gpt-oss architecture (MXFP4 mixture-of-experts transformer), the model family NeonEngine trains and runs. Written in SystemVerilog, checked bit for bit against a golden model, and taken to FPGA timing and ASIC layout with free, open-source tools only.
+A from-scratch hardware accelerator for the gpt-oss architecture (MXFP4 mixture-of-experts transformer), the model family trained and run by `NeonML`. Written in SystemVerilog, checked bit for bit against a golden model, and taken to FPGA timing and ASIC layout with free, open-source tools only.
 
 The phases are in [docs/plan.md](docs/plan.md).
 
@@ -21,7 +21,7 @@ The phases are in [docs/plan.md](docs/plan.md).
 | `synth/` | Synthesis and place-and-route wrappers (FPGA) |
 | `asic/` | LibreLane configs and wrappers, one folder per hardened design |
 | `tools/` | Report helpers |
-| `neon_mxdot/` | Self-contained chip design with its own Makefile and flow: MXFP4 x INT8 decode GEMV engine (spec, golden model, RTL, cocotb, formal, synthesis). Moved here from the neonML repo on 2026-12-01. Its model tests import `llm_formats.py` from the neonML checkout; see `neon_mxdot/model/engine_path.py` (override with `NEONML_TESTS`) |
+| `neon_mxdot/` | Self-contained chip design with its own Makefile and flow: MXFP4 x INT8 decode GEMV engine (spec, golden model, bundled `mxfp4_ref.py` MXFP4/int8 reference, RTL, cocotb, formal, synthesis). Moved from `NeonML` on 2026-12-01 and decoupled so it runs standalone; optionally set `NEONML_TESTS` to cross-check against a `NeonML` checkout |
 | `docs/ASIC_GUIDE.md`, `docs/ASIC_FROM_ZERO.md` | Learning guides: how industry builds an ASIC, mapped to `neon_mxdot` (the second one starts from zero) |
 
 ## Setup (once)

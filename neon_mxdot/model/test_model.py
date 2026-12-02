@@ -22,10 +22,9 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from engine_path import add_engine_tests_to_path  # noqa: E402
-add_engine_tests_to_path()   # the neonML engine's llm_formats.py, see engine_path.py
+from engine_path import load_mxfp4_ref  # noqa: E402
 
-import llm_formats as lf  # noqa: E402  (the engine's own packers and reference)
+lf = load_mxfp4_ref()  # noqa: E402  (bundled mxfp4_ref, or NEONML_TESTS override)
 from mxdot_model import (  # noqa: E402
     QNAN, Chip, block_dot, decode_reads, e2m1_value, f32_bits, fma_classify, fma_step,
     frame_block, gemv_stream, round_rne, OP_CLEAR, OP_ID, OP_READ, OP_STATUS, OP_BIST)

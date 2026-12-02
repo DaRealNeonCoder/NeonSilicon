@@ -10,6 +10,7 @@ set out  $::env(OUT)
 set rows [expr {[info exists ::env(ROWS)] ? $::env(ROWS) : 4}]
 file mkdir $out
 
+read_liberty -lib $lib
 read_verilog -sv rtl/mxdot_lane.sv rtl/mxdot_dotpath.sv rtl/mxdot_fma.sv rtl/mxdot_core.sv rtl/tt_um_neon_mxdot.sv
 hierarchy -check -top tt_um_neon_mxdot -chparam ROWS $rows
 synth -top tt_um_neon_mxdot

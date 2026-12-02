@@ -35,3 +35,4 @@ jobs:
         run: |
           source env.sh
           make all
+          (cd neon_mxdot && make lint)

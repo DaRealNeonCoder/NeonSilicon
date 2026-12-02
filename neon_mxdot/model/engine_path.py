@@ -1,38 +1,29 @@
-"""Locate the NeonML engine's test helpers (`llm_formats.py`: packers and the float64 `gemv_q_ref`).
+"""Load the MXFP4 packers and float64 `gemv_q_ref` for neon_mxdot tests.
 
-neon_mxdot used to live inside the neonML repo (hw/neon_mxdot) and found them by relative path.
-It now lives in NeonSilicon, so the neonML checkout is found by, in order:
-
-1. the NEONML_TESTS environment variable (the folder that contains llm_formats.py),
-2. the default checkout, as seen from WSL and as seen from Windows.
+By default, uses the self-contained `mxfp4_ref.py` bundled in this repository so
+NeonSilicon runs completely standalone. If `NEONML_TESTS` is explicitly set to a
+NeonML `shaders/ML/tests` directory containing `llm_formats.py`, loads that
+external reference instead for cross-repo parity checks.
 """
 from __future__ import annotations
 
+import importlib
 import os
 import sys
-
-_REL = os.path.join("shaders", "ML", "tests")
-_SIBLING = os.path.normpath(
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "NeonML", _REL)
-)
-_CANDIDATES = [
-    os.environ.get("NEONML_TESTS", ""),
-    _SIBLING,
-    "/mnt/c/Users/ZyBros/Documents/GitHub/NeonML/shaders/ML/tests",
-    os.path.join("C:\\", "Users", "ZyBros", "Documents", "GitHub", "NeonML", _REL),
-]
+from types import ModuleType
 
 
-def engine_tests_dir() -> str:
-    for c in _CANDIDATES:
-        if c and os.path.isfile(os.path.join(c, "llm_formats.py")):
-            return c
-    raise ImportError(
-        "llm_formats.py not found. Set NEONML_TESTS to the neonML 'shaders/ML/tests' folder "
-        "(tried: %s)" % ", ".join(c for c in _CANDIDATES if c))
-
-
-def add_engine_tests_to_path() -> None:
-    d = engine_tests_dir()
-    if d not in sys.path:
-        sys.path.insert(0, d)
+def load_mxfp4_ref() -> ModuleType:
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    override = os.environ.get("NEONML_TESTS", "").strip()
+    if override:
+        if not os.path.isfile(os.path.join(override, "llm_formats.py")):
+            raise ImportError(
+                f"NEONML_TESTS={override!r} does not contain llm_formats.py"
+            )
+        if override not in sys.path:
+            sys.path.insert(0, override)
+        return importlib.import_module("llm_formats")
+    return importlib.import_module("mxfp4_ref")

@@ -34,7 +34,8 @@ ALL_RTL = rtl("mxdot_lane.sv", "mxdot_dotpath.sv", "mxdot_fma.sv", "mxdot_core.s
 
 
 def run(top: str, sources: list[str], module: str, tag: str, params: dict | None = None,
-        env: dict | None = None, sim: str = "verilator", defines: dict | None = None) -> None:
+        env: dict | None = None, sim: str | None = None, defines: dict | None = None) -> None:
+    sim = sim or os.environ.get("SIM", "verilator")
     runner = get_runner(sim)
     bdir = os.path.join(BUILD, tag)
     build_args: list[str] = []

@@ -15,7 +15,7 @@ MXFP4 x INT8 decode GEMV engine for gpt-oss expert weights, built with the profe
 
 ## Running (WSL Ubuntu, from this folder)
 
-This folder moved from `neonML/hw/neon_mxdot` to `NeonSilicon/neon_mxdot` on 2026-12-01. It still checks against the engine's reference `gemv_q_ref` in the neonML repo (`shaders/ML/tests/llm_formats.py`); `model/engine_path.py` finds that checkout, or set `NEONML_TESTS` to its `shaders/ML/tests` folder. The `shaders/ML/...` paths in SPEC.md refer to the neonML repo.
+This folder moved from `NeonML/hw/neon_mxdot` to `NeonSilicon/neon_mxdot` on 2026-12-01. It ships a standalone OCP MXFP4 / int8 reference in `model/mxfp4_ref.py` so it builds and passes tests with no external repo checkout (set `NEONML_TESTS` to a `NeonML/shaders/ML/tests` directory to cross-check against `llm_formats.py` directly).
 
 ```bash
 bash scripts/install_tools.sh   # once

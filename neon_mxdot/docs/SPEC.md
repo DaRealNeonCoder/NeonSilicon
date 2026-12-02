@@ -2,7 +2,7 @@
 
 Specification, microarchitecture, verification plan and milestones for a small ASIC that computes the expert-weight GEMV of gpt-oss decode, the way NeonEngine's GPU kernel does. Learning companion: [../../docs/ASIC_GUIDE.md](../../docs/ASIC_GUIDE.md).
 
-Status (2026-11-29, evening): **golden model done and checked (M1); all RTL, testbenches, formal jobs and synthesis scripts written but not yet run**, because the toolchain install (M0) is blocked: the Windows C: drive has under 1 GB free and WSL's disk lives there. Milestone table in [section 9](#9-milestones). Numbers marked "estimate" are planning numbers until synthesis replaces them (M4).
+Status (2026-12-02): **M0–M4 complete** (`make regress` passes in WSL Ubuntu 24.04: golden model, Verilator lint + cocotb, SymbiYosys formal, Yosys sky130_fd_sc_hd synthesis at tt/ss/ff, ABC `dsec` sequential RTL-vs-netlist equivalence, and Icarus GLS). `neon_mxdot` now runs standalone with vendored `model/mxfp4_ref.py` (no NeonML checkout required). M5 (OpenLane/LibreLane hardening + OpenSTA) not yet started. Milestone table in [section 9](#9-milestones).
 
 ---
 
@@ -10,7 +10,7 @@ Status (2026-11-29, evening): **golden model done and checked (M1); all RTL, tes
 
 * In gpt-oss-20b decode, the MXFP4 expert matrices are most of the bytes read per token (10.15 GB of experts across 24 layers, `shaders/ML/docs/gpt_oss.md`), and decode is pure weight streaming (`shaders/ML/docs/quant.md`, "Performance notes").
 * The arithmetic is unusually cheap in hardware. Doubled e2m1 magnitudes are {0, 1, 2, 3, 4, 6, 8, 12}, each one of {0, 1, 3} shifted by 0 to 3 bits, so a weight times an int8 activation needs no multiplier (ASIC_GUIDE section 13). The GPU spends about 0.5 instructions per weight on the same thing (two dp4a per 4 weights plus SWAR decode, `sml_mxfp4_dot` in `slangml-llm.slang`).
-* It has an exact software reference already: `gemv_q_ref("mxfp4", ...)` in `shaders/ML/tests/llm_formats.py`, and the engine's packers produce test data in the engine's own byte layout.
+* It has an exact standalone software reference in `model/mxfp4_ref.py` (originally matching `gemv_q_ref("mxfp4", ...)` from `NeonML`'s `shaders/ML/tests/llm_formats.py`), producing test vectors in the same MXFP4 byte layout.
 * It is the right size for one person: one floating-point unit, one integer datapath, one byte protocol. Small enough to fit a few Tiny Tapeout tiles, large enough to exercise every stage of the flow.
 
 Alternatives considered: top-k sampling (too little arithmetic to be interesting), the MoE router (small, mostly a sorter), flash attention (needs exp and large buffers, too big for a first chip), a systolic GEMM for prefill (compute bound, area far beyond a shuttle tile). The GEMV is the block whose ASIC version answers the most interesting question: what does it take to stream MXFP4 weights at memory speed for less energy than a GPU?
@@ -231,7 +231,7 @@ The speed question is milestone M7: a macro configuration with a wide weight por
 
 * `e2m1_value(code)`, `block_dot(codes16, xq32)`, `fma_step(acc_bits, dx_bits, E, dot) -> (acc_bits, ovf)`, `run_frames(bytes) -> responses` (the whole command protocol).
 * `round_rne(sign, mant, exp)`: one rounding function, tested on its own against `fractions.Fraction`-based rounding for random and tie cases.
-* Data generation through `shaders/ML/tests/llm_formats.py` (the engine's packers), so test vectors use the engine's byte layout, plus a pure-random generator for the corners.
+* Data generation through standalone `model/mxfp4_ref.py` (matching `NeonML`'s `shaders/ML/tests/llm_formats.py` packers; optional `NEONML_TESTS` override), plus a pure-random generator for the corners.
 
 The model is the only source of expected values for the RTL tests.
 
@@ -268,15 +268,14 @@ Functional coverage points: each code x activation class {-128, -1, 0, 1, 127, o
 Directory layout:
 
 ```text
-hw/neon_mxdot/
+neon_mxdot/
   docs/SPEC.md            this file; later DESIGN_REPORT.md (results)
-  model/                  golden model + its tests
-  rtl/                    mxdot_lane.sv, mxdot_blockdot.sv, mxdot_actbuf.sv, mxdot_fma.sv,
-                          mxdot_ctrl.sv, mxdot_core.sv, tt_um_neon_mxdot.sv
-  tb/                     cocotb tests per module + top
-  formal/                 .sby files and property modules
-  syn/                    Yosys script, constraints.sdc
-  flow/                   OpenLane / LibreLane config (Tiny Tapeout footprint)
+  model/                  golden model, standalone mxfp4_ref.py, and pytest suite
+  rtl/                    mxdot_lane.sv, mxdot_dotpath.sv, mxdot_fma.sv,
+                          mxdot_core.sv, tt_um_neon_mxdot.sv
+  tb/                     cocotb tests per module + top + GLS
+  formal/                 .sby files and property assertions
+  syn/                    Yosys synthesis + ABC dsec equivalence scripts, constraints.sdc
   Makefile
 ```
 
@@ -286,11 +285,11 @@ hw/neon_mxdot/
 
 | Id | Milestone | Done when | Status |
 | --- | --- | --- | --- |
-| M0 | Toolchain in WSL Ubuntu 24.04 (`scripts/install_tools.sh`): OSS CAD Suite (Yosys, SymbiYosys + solvers, EQY, Icarus, Verilator, GTKWave), Python venv with cocotb, pytest, numpy; sky130 `sky130_fd_sc_hd` from the ciel release; OpenLane / LibreLane later (M5) | `make lint` and a cocotb run | **blocked 2026-11-29**: C: had 0.6-0.9 GB free, the unpack filled it and WSL remounted its disk read-only. The 720 MB OSS CAD Suite tarball is downloaded (`~/tools/dl-oss`); needs about 4 GB free on C: to finish |
-| M1 | Golden model | V1 passes | **done 2026-11-29** (`model/`, 15 tests pass; run on Windows Python 3.13 + numpy with a pytest stub, to be rerun in the venv). V1 at N = 10, K = 2880, R = 4, three seeds: worst error 1.2% of the section 2.4 bound, worst row 1.3e-5 relative to `gemv_q_ref` |
-| M2 | Lane, block dot, activation buffer, FMA RTL | V2a-V2c pass, lint clean | RTL and tests written (`rtl/`, `tb/test_lane.py`, `test_dotpath.py`, `test_fma.py`), **not yet run** (M0) |
-| M3 | Frame FSM, core, Tiny Tapeout wrapper | V3, V4 pass; V5 report | RTL, `tb/test_top.py` and `formal/*.sby` written, **not yet run** (M0) |
-| M4 | Synthesis to sky130_fd_sc_hd, SDC at 50 MHz, area by module, STA estimate, RTL vs netlist equivalence | V6 (synthesized) passes; R fixed; section 4.6 estimates replaced by measured numbers | scripts written (`syn/synth.tcl`, `syn/equiv.tcl`, `syn/constraints.sdc`, `make gls`), **not yet run** (M0). The pre-layout timing number will come from ABC's delay report, since OpenSTA is not in the OSS CAD Suite; real STA is M5 |
+| M0 | Toolchain in WSL Ubuntu 24.04 (`scripts/install_tools.sh`): OSS CAD Suite (Yosys, SymbiYosys + solvers, ABC/EQY, Icarus, Verilator, GTKWave), Python venv with cocotb, pytest, numpy; sky130 `sky130_fd_sc_hd` from the PDK release; OpenLane / LibreLane later (M5) | `make lint` and a cocotb run | **done 2026-12-01/02**: OSS CAD Suite, `~/tools/mxdot-venv`, and `~/tools/pdk/sky130A` installed in WSL Ubuntu 24.04; `make lint` and cocotb suites pass |
+| M1 | Golden model | V1 passes | **done 2026-11-29 / 2026-12-02** (`model/`, pytest suite passes standalone via `model/mxfp4_ref.py`). V1 at N = 10, K = 2880, R = 4, three seeds: worst error 1.2% of the section 2.4 bound, worst row 1.3e-5 relative to `gemv_q_ref` |
+| M2 | Lane, block dot, activation buffer, FMA RTL | V2a-V2c pass, lint clean | **done 2026-12-02**: `make lint` clean (`verilator --lint-only -Wall`), `tb/test_lane.py`, `test_dotpath.py`, `test_fma.py` pass under Verilator |
+| M3 | Frame FSM, core, Tiny Tapeout wrapper | V3, V4 pass; V5 report | **done 2026-12-02**: `tb/test_top.py` cocotb top suite and `formal/lane.sby` + `formal/core.sby` (`bmc3`, `bmc4`, `prove4`) pass |
+| M4 | Synthesis to sky130_fd_sc_hd, SDC at 50 MHz, area by module, STA estimate, RTL vs netlist equivalence | V6 (synthesized) passes; R fixed; measured area recorded | **done 2026-12-02**: synthesized at `tt`/`ss`/`ff` (`47,588.14 µm²` flat total, 56.53% seq at `R = 4`, modules `core` 8,528.18 / `fma` 28,257.10 / `dotpath` 9,326.44 / `lane` 705.68 µm²); ABC `dsec` sequential equivalence proves `Networks are equivalent`; `make gls` (`V6` on `sky130` gate netlist) passes. Real OpenSTA timing deferred to M5 |
 | M5 | Hardening to GDS in a Tiny Tapeout footprint; signoff (DRC, LVS, STA at tt/ss/ff, antenna); power with simulated activity; BIST mode | Signoff table all green; V6 (routed) passes; `DESIGN_REPORT.md` written | not started |
 | M6 | Tiny Tapeout submission (optional, paid, user's decision) | Shuttle accepts the design | not started |
 | M7 | Scale-up macro study (P = 32, R = 16, SRAM) | Area, Fmax, pJ/weight vs RTX 3050 in the report | not started |

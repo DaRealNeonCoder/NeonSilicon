@@ -24,15 +24,15 @@ Contents
 
 ## A.1 Where it lives
 
-Two related projects exist on this machine. Only the first is inside neonML.
+Both designs now live inside `NeonSilicon` (`C:\Users\ZyBros\Documents\GitHub\NeonSilicon`), completely split from `NeonML` and `NeonEngine`:
 
 | Project | Path | Role |
 | --- | --- | --- |
-| **neon_mxdot** | `neonML\hw\neon_mxdot` | A complete small chip design: spec, golden model, RTL, testbenches, formal proofs, synthesis scripts. This is "the ASIC work in neonML". |
-| ASIC guide | `neonML\hw\docs\ASIC_GUIDE.md` | 618-line learning guide written for someone who already knows digital logic. |
-| **NeonSilicon** | `Desktop\NeonEngine\NeonSilicon` | A separate, older, from-scratch accelerator project. It is the one that has actually been taken through the physical layout flow, for one tiny block. |
+| **neon_mxdot** | `neon_mxdot/` | A complete small chip design: spec, golden model (with bundled `mxfp4_ref.py`), RTL, testbenches, formal proofs, synthesis scripts. |
+| ASIC guide | `docs/ASIC_GUIDE.md` | 618-line learning guide written for someone who already knows digital logic. |
+| **e2m1_mul** (root flow) | `rtl/`, `model/`, `tb/`, `formal/`, `synth/`, `asic/` | The original from-scratch MX block in `NeonSilicon`, taken all the way through FPGA P&R (`ecp5_top`) and LibreLane SKY130 GDS layout. |
 
-The `hw` folder was copied into neonML in the "Split neonML from NeonEngine" commit (`42ae3f8`), which is the only commit that touches it.
+(`neon_mxdot` and `ASIC_GUIDE.md` originated in the pre-split repo and moved here on 2026-12-01.)
 
 ## A.2 What neon_mxdot is
 
@@ -429,7 +429,7 @@ Everything runs inside WSL Ubuntu 24.04. The project's own Makefile is the entry
 | Waveforms | GTKWave, Surfer |
 | PDK | SkyWater sky130 `sky130_fd_sc_hd` standard cells |
 
-Commands, from `hw/neon_mxdot` inside WSL:
+Commands, from `neon_mxdot/` inside WSL:
 
 ```bash
 bash scripts/install_tools.sh   # once, needs ~4 GB free on C: because WSL's disk is there

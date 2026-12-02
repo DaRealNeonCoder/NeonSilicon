@@ -16,10 +16,12 @@ import numpy as np
 from cocotb.triggers import FallingEdge
 
 from common import Coverage, env_int, make_rng, start_clock, uval  # sets sys.path first
-import llm_formats as lf  # noqa: E402  (the engine's packers, shaders/ML/tests)
+from engine_path import load_mxfp4_ref  # noqa: E402
 from mxdot_model import (OP_BLOCK, OP_CLEAR, OP_ID, OP_NOP, OP_READ, OP_STATUS, Chip,
                          decode_reads, fma_classify, frame_block, gemv_stream)
 from vectors import rand_block
+
+lf = load_mxfp4_ref()
 
 GLS = os.environ.get("GLS", "0") == "1"
 CORE_STATES = ["OP", "DX", "XQ", "E", "CODE", "CLEAR", "WAIT", "SEND"]

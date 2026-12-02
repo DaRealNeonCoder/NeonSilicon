@@ -14,9 +14,9 @@ import sys
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "model"))
-from engine_path import add_engine_tests_to_path  # noqa: E402  (model/ is on sys.path above)
-add_engine_tests_to_path()   # the neonML engine's llm_formats.py, see model/engine_path.py
+MODEL_DIR = os.path.join(HERE, "..", "model")
+if MODEL_DIR not in sys.path:
+    sys.path.insert(0, MODEL_DIR)
 
 import cocotb  # noqa: E402
 from cocotb.clock import Clock  # noqa: E402
