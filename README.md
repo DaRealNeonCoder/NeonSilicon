@@ -21,7 +21,8 @@ The phases are in [docs/plan.md](docs/plan.md).
 | `synth/` | Synthesis and place-and-route wrappers (FPGA) |
 | `asic/` | LibreLane configs and wrappers, one folder per hardened design |
 | `tools/` | Report helpers |
-| `neon_mxdot/` | Self-contained chip design with its own Makefile and flow: MXFP4 x INT8 decode GEMV engine (spec, golden model, bundled `mxfp4_ref.py` MXFP4/int8 reference, RTL, cocotb, formal, synthesis). Moved from `NeonML` on 2026-12-01 and decoupled so it runs standalone; optionally set `NEONML_TESTS` to cross-check against a `NeonML` checkout |
+| `emu/` | Bit-exact GPU (Triton/CUDA) & CPU hardware-contract emulator for `openai/gpt-oss-20b` (`gpt_oss_asic_emu.py`, 50k-corner test suite, Colab/Kaggle verification & real-weight exporter notebook) |
+| `neon_mxdot/` | Self-contained chip design with its own Makefile and flow: MXFP4 x INT8 decode GEMV engine (spec, golden model, bundled `mxfp4_ref.py` MXFP4/int8 reference, RTL + BIST, cocotb, formal, synthesis, LibreLane GDS + signoff report) |
 | `docs/ASIC_GUIDE.md`, `docs/ASIC_FROM_ZERO.md` | Learning guides: how industry builds an ASIC, mapped to `neon_mxdot` (the second one starts from zero) |
 
 ## Setup (once)
@@ -59,11 +60,13 @@ Or inside WSL: `source env.sh`, then `make lint`, `make test`, `make formal`, `m
 
 ## Status
 
-| Block | Simulation | Formal | Gates (generic) | ECP5-85F |
+| Block | Simulation | Formal | SKY130 HD Area | Signoff / Notes |
 |---|---|---|---|---|
-| `e2m1_mul` (W=8): MXFP4 weight × int8, shift-add, no multiplier | all 4,096 inputs match the golden model | proven at W=8 and W=16 | 155 | 126 MHz, 81 LUTs |
-
-ASIC (SKY130 HD, `make asic`, registered wrapper at a 10 ns clock): `e2m1_mul` closes timing with 1.57 ns setup and 0.11 ns hold slack; DRC, LVS and antenna checks are clean. 705 instances including fill and taps, 3,633 µm² of cells in a 72 × 83 µm die.
+| `e2m1_mul` (`rtl/mx/`) | all 4,096 inputs match golden | proven at W=8, W=16 | 3,633 µm² (72 × 83 µm die) | DRC/LVS/antenna clean, 126 MHz ECP5-85F |
+| `tt_um_neon_mxdot` (`neon_mxdot/`, R=4 + BIST) | V1–V3 + `t6_bist` + V6 syn & routed GLS pass | `lane` + `core` (`prove4`, `bmc3`, `bmc4`) pass; ABC `dsec` RTL==netlist | 51,518 µm² pre-PnR / 91,829 µm² routed (4×2 TT tile `677 × 226 µm`) | **M0–M5 complete**: 0 DRC, 0 LVS, 0 antenna, 0 hold vio (all 9 corners), 102.6 MHz TT r2r / 48.9 MHz worst-case SS, 8.97 mW @ 50 MHz ([DESIGN_REPORT.md](neon_mxdot/docs/DESIGN_REPORT.md)) |
+| `router_top4` (`rtl/moe/`, Top-4 of 32 FP32) | 206 directed + random 32-expert tokens bit-exact | k-induction proven (`formal/router_top4.sby`) | 13,937 µm² (1,478 cells, 50.3% seq) | Streaming 1-logit/cycle IEEE FP32 selector, 0 FP subtractors |
+| `mxdot_wide_array` (`neon_mxdot/`, M7 `P=32, R=16`) | 200 cycles × 512 weights (102,400 weights) bit-exact | — | 619,659 µm² (`0.62 mm²`, 87,057 cells, 9.4% seq) | 512 MXFP4 weights/cycle (1,210 µm²/lane incl. 32→1 adder tree) |
+| `emu/gpt_oss_asic_emu.py` | 50,000 adversarial FMA corners + `K=2880` bit-exact (0 bit mismatches) | — | — | Triton CUDA kernel + Colab/Kaggle 20B verification notebook |
 
 ## Phase 0 exercises (write these yourself)
 

@@ -223,8 +223,16 @@ def test_protocol_id_status_unknown_ops():
     chip = Chip(rows=4)
     assert chip.feed(bytes([OP_ID])) == b"MXD1\x04"
     assert chip.feed(bytes([OP_STATUS])) == b"\x00"
-    assert chip.feed(bytes([0x7E, OP_BIST, OP_STATUS])) == b"\x80"   # unknown ops set the error bit
+    assert chip.feed(bytes([0x7E, 0x11, OP_STATUS])) == b"\x80"      # unknown ops set the error bit
     assert chip.feed(bytes([OP_STATUS])) == b"\x00"                   # STATUS cleared it
+
+
+@pytest.mark.parametrize("rows", [1, 2, 3, 4, 5, 6, 7])
+def test_protocol_bist(rows):
+    chip = Chip(rows=rows)
+    assert not chip.bist_pass
+    assert chip.feed(bytes([OP_BIST, OP_STATUS])) == b"\x01\x00"
+    assert chip.bist_pass
 
 
 def test_protocol_frames_split_across_feeds():

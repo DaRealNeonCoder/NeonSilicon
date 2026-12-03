@@ -17,7 +17,7 @@ from cocotb.triggers import FallingEdge
 
 from common import Coverage, env_int, make_rng, start_clock, uval  # sets sys.path first
 from engine_path import load_mxfp4_ref  # noqa: E402
-from mxdot_model import (OP_BLOCK, OP_CLEAR, OP_ID, OP_NOP, OP_READ, OP_STATUS, Chip,
+from mxdot_model import (OP_BIST, OP_BLOCK, OP_CLEAR, OP_ID, OP_NOP, OP_READ, OP_STATUS, Chip,
                          decode_reads, fma_classify, frame_block, gemv_stream)
 from vectors import rand_block
 
@@ -147,7 +147,10 @@ def random_commands(rng, rows: int, n_cmds: int) -> bytes:
         elif k < 0.92:
             s.append(OP_NOP)
         else:
-            s.append(rng.choice([0x06, 0x10, 0x7F, 0x80, 0xFF, rng.randint(6, 255)]))
+            unk = rng.choice([0x06, 0x11, 0x7F, 0x80, 0xFF, rng.randint(6, 255)])
+            if unk == OP_BIST:
+                unk = 0x11
+            s.append(unk)
     s.append(OP_READ)
     s.append(OP_STATUS)
     return bytes(s)
@@ -290,3 +293,81 @@ async def t5_engine_data(dut):
     rel = float(np.abs(y - ref).max() / np.abs(ref).max())
     dut._log.info("engine data: %d x %d, %d bytes streamed, max |y - gemv_q_ref| / max|ref| = %.2e",
                   n, k, len(stream), rel)
+
+
+@cocotb.test()
+async def t6_bist(dut):
+    """M5 built-in self-test: OP_BIST opcode (idle & back-to-back after BLOCK, with stall) and bist_start pin."""
+    start_clock(dut.clk)
+    await reset(dut)
+    rng = make_rng(dut, "t6")
+    rows = rows_of(dut)
+
+    # bist_pass must be 0 right after reset
+    await FallingEdge(dut.clk)
+    assert ((uval(dut.uio_out) >> 5) & 1) == 0, "bist_pass should be 0 after reset"
+
+    # 1. OP_BIST from idle, with output stalls, followed by STATUS (no error) and READ (BIST final state)
+    s1 = bytes([OP_BIST, OP_STATUS, OP_READ])
+    want1 = Chip(rows).feed(s1)
+    got1 = await run_stream(dut, s1, rng, p_gap=0.1, p_stall=0.5)
+    assert got1 == want1, f"OP_BIST mismatch: got {got1.hex()} want {want1.hex()}"
+    assert got1[0] == 0x01 and got1[1] == 0x00
+    assert ((uval(dut.uio_out) >> 5) & 1) == 1, "bist_pass should be 1 after passing OP_BIST"
+
+    # 2. OP_BIST immediately after a BLOCK frame (FMA still busy when 0x10 arrives)
+    s2 = bytes([OP_CLEAR]) + frame_block(*rand_block(rng, rows)) + bytes([OP_BIST, OP_STATUS])
+    want2 = Chip(rows).feed(s2)
+    got2 = await run_stream(dut, s2, rng, p_gap=0.0, p_stall=0.0)
+    assert got2 == want2, f"back-to-back OP_BIST mismatch: got {got2.hex()} want {want2.hex()}"
+    assert got2 == b"\x01\x00"
+
+    # 3. Pin-triggered BIST via uio_in[6] (bist_start) after reset
+    await reset(dut)
+    await FallingEdge(dut.clk)
+    assert ((uval(dut.uio_out) >> 5) & 1) == 0
+    dut.uio_in.value = 1 << 6
+    await FallingEdge(dut.clk)
+    dut.uio_in.value = 0
+    saw_busy = False
+    for _ in range(2000):
+        await FallingEdge(dut.clk)
+        uio = uval(dut.uio_out)
+        busy = (uio >> 7) & 1
+        out_valid = (uio >> 2) & 1
+        assert out_valid == 0, "pin-triggered BIST must not emit a response byte"
+        if busy:
+            saw_busy = True
+        elif saw_busy:
+            break
+    assert saw_busy, "bist_start pin did not start BIST"
+    assert ((uval(dut.uio_out) >> 5) & 1) == 1, "bist_pass not set after pin-triggered BIST"
+
+    # Chip remains usable for normal commands after pin-triggered BIST
+    got3 = await run_stream(dut, bytes([OP_CLEAR, OP_STATUS, OP_ID]), rng)
+    assert got3 == b"\x00MXD1" + bytes([rows])
+
+
+@cocotb.test()
+async def t7_real_gptoss_20b_vectors(dut):
+    """Stream real openai/gpt-oss-20b Layer 0 expert weights exported by emu/colab_gpt_oss_20b_asic_verify.ipynb.
+    Runs when REAL_20B_VECTORS=<path to gpt_oss_20b_real_vectors.npz> is set; otherwise skips cleanly."""
+    vec_path = os.environ.get("REAL_20B_VECTORS", "")
+    if not vec_path or not os.path.exists(vec_path):
+        dut._log.info("REAL_20B_VECTORS not set; skipping real 20B checkpoint vector check")
+        return
+    start_clock(dut.clk)
+    await reset(dut)
+    rng = make_rng(dut, "t7_real20b")
+    rows = rows_of(dut)
+    data = np.load(vec_path)
+    codes, meta = data["codes"], data["meta"]
+    xq, dx_u32 = data["xq"], data["dx_u32"]
+    want_u32 = data["y_asic_u32"]
+    n = len(codes)
+    stream, _ = gemv_stream(codes, meta, xq, dx_u32, rows)
+    got = await run_stream(dut, stream, rng, 0.0, 0.0)
+    got_u32 = np.array(decode_reads(got, n), dtype=np.uint32)
+    assert np.array_equal(got_u32, want_u32), f"real 20B mismatch: got {got_u32} want {want_u32}"
+    dut._log.info("real openai/gpt-oss-20b (%s): %d rows x %d cols BIT-EXACT!",
+                  str(data["source"]), n, len(xq))

@@ -19,9 +19,9 @@ PY := python3
 endif
 export PDK_ROOT
 
-RTL := rtl/mxdot_lane.sv rtl/mxdot_dotpath.sv rtl/mxdot_fma.sv rtl/mxdot_core.sv rtl/tt_um_neon_mxdot.sv
+RTL := rtl/mxdot_lane.sv rtl/mxdot_dotpath.sv rtl/mxdot_fma.sv rtl/mxdot_core.sv rtl/mxdot_bist.sv rtl/tt_um_neon_mxdot.sv
 
-.PHONY: model lint test formal syn equiv gls regress clean
+.PHONY: model lint test formal syn equiv gls harden gls-routed regress clean
 
 model:                                   ## M1 / V1: golden model tests
 	$(PY) -m pytest model -q
@@ -47,8 +47,19 @@ equiv: syn                               ## M4: RTL == netlist
 
 EXPAT_PRELOAD := $(if $(and $(wildcard $(OSS)/bin),$(wildcard /lib/x86_64-linux-gnu/libexpat.so.1)),LD_PRELOAD=/lib/x86_64-linux-gnu/libexpat.so.1,)
 
-gls: syn                                 ## V6: top test on the netlist, Icarus + sky130 cell models
+gls: syn                                 ## V6: top test on the synthesized netlist, Icarus + sky130 cell models
 	$(EXPAT_PRELOAD) GLS=1 NETLIST=$(abspath build/syn/tt_um_neon_mxdot.v) $(PY) -m pytest tb/run_tests.py -q -k gls
+
+PDK        ?= sky130A
+HARDEN_DIR ?= $(HOME)/neonsilicon-runs/neon_mxdot
+RUN_TAG    ?= m5
+
+harden:                                  ## M5: LibreLane RTL -> GDS + DRC/LVS/STA/antenna on sky130
+	mkdir -p $(HARDEN_DIR) build/harden
+	../asic/librelane.sh librelane --pdk $(PDK) --run-tag $(RUN_TAG) --save-views-to build/harden ../asic/neon_mxdot/config.json
+
+gls-routed:                              ## V6: top test on the post-PnR routed netlist
+	$(EXPAT_PRELOAD) GLS=1 NETLIST=$(abspath build/harden/nl/tt_um_neon_mxdot.nl.v) $(PY) -m pytest tb/run_tests.py -q -k gls
 
 regress: model lint test formal syn equiv gls
 

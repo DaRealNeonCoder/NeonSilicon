@@ -2,6 +2,7 @@ build/
 asic/*/runs/
 formal/e2m1_mul/
 formal/e2m1_mul_w*/
+formal/router_top4/
 __pycache__/
 .pytest_cache/
 *.vcd

@@ -2,7 +2,7 @@
 
 Specification, microarchitecture, verification plan and milestones for a small ASIC that computes the expert-weight GEMV of gpt-oss decode, the way NeonEngine's GPU kernel does. Learning companion: [../../docs/ASIC_GUIDE.md](../../docs/ASIC_GUIDE.md).
 
-Status (2026-12-02): **M0–M4 complete** (`make regress` passes in WSL Ubuntu 24.04: golden model, Verilator lint + cocotb, SymbiYosys formal, Yosys sky130_fd_sc_hd synthesis at tt/ss/ff, ABC `dsec` sequential RTL-vs-netlist equivalence, and Icarus GLS). `neon_mxdot` now runs standalone with vendored `model/mxfp4_ref.py` (no NeonML checkout required). M5 (OpenLane/LibreLane hardening + OpenSTA) not yet started. Milestone table in [section 9](#9-milestones).
+Status (2026-12-02): **M0–M5 complete** (`make regress` + LibreLane 3.0.17 SKY130 hardening + post-PnR routed GLS all pass in WSL Ubuntu 24.04). `tt_um_neon_mxdot` (with LFSR + CRC-32 BIST) hardens to a **DRC-, LVS-, and antenna-clean GDS** in a 4×2 Tiny Tapeout footprint (`677.12 × 225.76 µm`, `91,829 µm²` stdcell area, 0 hold violations across all 9 corners, `+5.93 ns` TT setup slack / 102.6 MHz typical r2r Fmax, 48.85 MHz worst-case 100 °C 1.60 V SS, 8.97 mW @ 50 MHz). Full signoff metrics in [DESIGN_REPORT.md](DESIGN_REPORT.md). Milestone table in [section 9](#9-milestones).
 
 ---
 
@@ -290,7 +290,7 @@ neon_mxdot/
 | M2 | Lane, block dot, activation buffer, FMA RTL | V2a-V2c pass, lint clean | **done 2026-12-02**: `make lint` clean (`verilator --lint-only -Wall`), `tb/test_lane.py`, `test_dotpath.py`, `test_fma.py` pass under Verilator |
 | M3 | Frame FSM, core, Tiny Tapeout wrapper | V3, V4 pass; V5 report | **done 2026-12-02**: `tb/test_top.py` cocotb top suite and `formal/lane.sby` + `formal/core.sby` (`bmc3`, `bmc4`, `prove4`) pass |
 | M4 | Synthesis to sky130_fd_sc_hd, SDC at 50 MHz, area by module, STA estimate, RTL vs netlist equivalence | V6 (synthesized) passes; R fixed; measured area recorded | **done 2026-12-02**: synthesized at `tt`/`ss`/`ff` (`47,588.14 µm²` flat total, 56.53% seq at `R = 4`, modules `core` 8,528.18 / `fma` 28,257.10 / `dotpath` 9,326.44 / `lane` 705.68 µm²); ABC `dsec` sequential equivalence proves `Networks are equivalent`; `make gls` (`V6` on `sky130` gate netlist) passes. Real OpenSTA timing deferred to M5 |
-| M5 | Hardening to GDS in a Tiny Tapeout footprint; signoff (DRC, LVS, STA at tt/ss/ff, antenna); power with simulated activity; BIST mode | Signoff table all green; V6 (routed) passes; `DESIGN_REPORT.md` written | not started |
+| M5 | Hardening to GDS in a Tiny Tapeout footprint; signoff (DRC, LVS, STA at tt/ss/ff, antenna); power with simulated activity; BIST mode | Signoff table all green; V6 (routed) passes; `DESIGN_REPORT.md` written | **done 2026-12-02**: `mxdot_bist` (`OP_BIST = 0x10` + `bist_start`/`bist_pass`, 16b LFSR + CRC-32) verified across RTL, ABC `dsec`, syn-GLS, and routed-GLS; hardened via LibreLane 3.0.17 (`m5_4x2`, 4×2 TT tile `677.12 × 225.76 µm`): **0 Magic/KLayout/route DRC, 0 LVS, 0 antenna, 0 hold vio (all 9 corners), 0 TT/FF setup vio (`+5.93 ns` TT, `-0.469 ns` @ 50 MHz `max_ss_100C_1v60` = 48.85 MHz SS Fmax), 8.97 mW, 1.16 mV IR drop**; `make gls-routed` passes; [DESIGN_REPORT.md](DESIGN_REPORT.md) written |
 | M6 | Tiny Tapeout submission (optional, paid, user's decision) | Shuttle accepts the design | not started |
 | M7 | Scale-up macro study (P = 32, R = 16, SRAM) | Area, Fmax, pJ/weight vs RTX 3050 in the report | not started |
 

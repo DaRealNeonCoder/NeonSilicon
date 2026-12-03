@@ -11,6 +11,7 @@ rounding bound of SPEC section 2.4 (tests/test_model.py).
 from __future__ import annotations
 
 import struct
+import zlib
 
 MAG2 = (0, 1, 2, 3, 4, 6, 8, 12)  # doubled e2m1 magnitudes, index = code bits 2:0
 QNAN = 0x7FC00000                 # what a row in the overflow state reads as
@@ -21,9 +22,56 @@ OP_BLOCK = 0x02
 OP_READ = 0x03
 OP_STATUS = 0x04
 OP_ID = 0x05
-OP_BIST = 0x10                    # M5; until then an unknown opcode
+OP_BIST = 0x10                    # M5 built-in self-test
 ID_BYTES = b"MXD1"
-KNOWN_OPS = (OP_NOP, OP_CLEAR, OP_BLOCK, OP_READ, OP_STATUS, OP_ID)
+KNOWN_OPS = (OP_NOP, OP_CLEAR, OP_BLOCK, OP_READ, OP_STATUS, OP_ID, OP_BIST)
+
+BIST_LFSR_SEED = 0xACE1
+BIST_BLOCKS = 4
+BIST_EXPECTED_CRC = {
+    1: 0x73006D22,
+    2: 0xA2D085CC,
+    3: 0x2945BEA1,
+    4: 0xC9DA5A58,
+    5: 0xB139A846,
+    6: 0x037C138D,
+    7: 0x160B8874,
+}
+
+
+def bist_lfsr_step8(state: int) -> int:
+    """Advance the 16-bit maximal-length Galois LFSR (poly 0xB400) by 8 bits."""
+    for _ in range(8):
+        bit = state & 1
+        state >>= 1
+        if bit:
+            state ^= 0xB400
+    return state
+
+
+def bist_stream(rows: int, n_blocks: int = BIST_BLOCKS) -> bytes:
+    """Deterministic self-test byte stream driven by mxdot_bist (CLEAR + n_blocks BLOCK + READ)."""
+    st = BIST_LFSR_SEED
+    out = bytearray([OP_CLEAR])
+    for _ in range(n_blocks):
+        out.append(OP_BLOCK)
+        for i in range(4):
+            st = bist_lfsr_step8(st)
+            b = st & 0xFF
+            if i == 3:
+                b = (b & 0x80) | 0x30 | (b & 0x0F)
+            out.append(b)
+        for _ in range(32):
+            st = bist_lfsr_step8(st)
+            out.append(st & 0xFF)
+        for _ in range(rows):
+            st = bist_lfsr_step8(st)
+            out.append(0x80 | (st & 0x1F))
+            for _ in range(16):
+                st = bist_lfsr_step8(st)
+                out.append(st & 0xFF)
+    out.append(OP_READ)
+    return bytes(out)
 
 
 def block_frame_len(rows: int) -> int:
@@ -223,10 +271,21 @@ class Chip:
         self.acc = [0] * self.rows
         self.ovf = [False] * self.rows
         self.err = False
+        self.bist_pass = False
         self._pending = bytearray()
 
     def y_bits(self) -> list[int]:
         return [QNAN if o else a for a, o in zip(self.acc, self.ovf)]
+
+    def run_bist(self) -> bool:
+        """Execute the BIST stream on this chip's state and verify the IEEE 802.3 CRC-32."""
+        saved = self._pending
+        self._pending = bytearray()
+        resp = self.feed(bist_stream(self.rows))
+        self._pending = saved
+        crc = zlib.crc32(resp) & 0xFFFFFFFF
+        self.bist_pass = (crc == BIST_EXPECTED_CRC[self.rows])
+        return self.bist_pass
 
     def feed(self, data: bytes) -> bytes:
         """Consume bytes; frames may span calls. Returns the bytes the chip sends in response."""
@@ -256,6 +315,8 @@ class Chip:
                 self.err = False
             elif op == OP_ID:
                 out += ID_BYTES + bytes([self.rows])
+            elif op == OP_BIST:
+                out.append(0x01 if self.run_bist() else 0x00)
             else:
                 self.err = True
         return bytes(out)

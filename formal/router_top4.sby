@@ -1,0 +1,13 @@
+[options]
+mode prove
+depth 16
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal router_top4.sv
+prep -top router_top4
+
+[files]
+../rtl/moe/router_top4.sv

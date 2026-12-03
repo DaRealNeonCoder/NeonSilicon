@@ -30,7 +30,7 @@ def rtl(*names: str) -> list[str]:
     return [os.path.join(RTL, n) for n in names]
 
 
-ALL_RTL = rtl("mxdot_lane.sv", "mxdot_dotpath.sv", "mxdot_fma.sv", "mxdot_core.sv", "tt_um_neon_mxdot.sv")
+ALL_RTL = rtl("mxdot_lane.sv", "mxdot_dotpath.sv", "mxdot_fma.sv", "mxdot_core.sv", "mxdot_bist.sv", "tt_um_neon_mxdot.sv")
 
 
 def run(top: str, sources: list[str], module: str, tag: str, params: dict | None = None,

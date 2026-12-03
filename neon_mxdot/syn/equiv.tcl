@@ -12,7 +12,7 @@ set outdir [file dirname $net]
 set gold_aig "$outdir/equiv_gold.aig"
 set gate_aig "$outdir/equiv_gate.aig"
 
-read_verilog -sv rtl/mxdot_lane.sv rtl/mxdot_dotpath.sv rtl/mxdot_fma.sv rtl/mxdot_core.sv rtl/tt_um_neon_mxdot.sv
+read_verilog -sv rtl/mxdot_lane.sv rtl/mxdot_dotpath.sv rtl/mxdot_fma.sv rtl/mxdot_core.sv rtl/mxdot_bist.sv rtl/tt_um_neon_mxdot.sv
 hierarchy -check -top tt_um_neon_mxdot -chparam ROWS $rows
 prep -flatten -top tt_um_neon_mxdot
 memory_map

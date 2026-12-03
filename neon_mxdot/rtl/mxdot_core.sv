@@ -18,7 +18,8 @@ module mxdot_core #(
     output logic            out_valid,
     input  logic            out_ready,
     output logic [ROWS-1:0] ovf_flags,
-    output logic            busy
+    output logic            busy,
+    output logic            at_op
 );
     localparam int ROW_W = (ROWS > 1) ? $clog2(ROWS) : 1;
 
@@ -94,6 +95,7 @@ module mxdot_core #(
     assign out_valid = (state == S_SEND);
     assign ovf_flags = ovf;
     assign busy      = fma_busy || (state != S_OP);
+    assign at_op     = (state == S_OP);
 
     // ---------------------------------------------------------------- response byte
     logic [31:0]      word;
