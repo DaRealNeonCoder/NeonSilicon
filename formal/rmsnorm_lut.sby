@@ -1,0 +1,13 @@
+[options]
+mode prove
+depth 16
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal rmsnorm_lut.sv
+prep -top rmsnorm_lut
+
+[files]
+../rtl/norm/rmsnorm_lut.sv

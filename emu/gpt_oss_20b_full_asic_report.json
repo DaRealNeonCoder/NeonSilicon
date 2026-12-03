@@ -1,0 +1,492 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "vram_gb": 13.8,
+  "prefill_prompt0": {
+    "tokens": 16,
+    "logit_cos_sim": 0.9999943773737135,
+    "logit_rel_rmse": 0.0033880642005131053,
+    "logit_kl_nats": 0.0003952490533124573,
+    "router_overlap_pct": 100.0,
+    "router_exact_layers": 22,
+    "top1_match": false,
+    "layers": [
+      {
+        "layer": 0,
+        "cos_sim": 0.9999961727774133,
+        "rel_rmse": 0.003302217077655881,
+        "router_ref": [
+          1,
+          23,
+          28,
+          22
+        ],
+        "router_asic": [
+          1,
+          23,
+          28,
+          22
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 1,
+        "cos_sim": 0.9999955986054158,
+        "rel_rmse": 0.0029702620528655617,
+        "router_ref": [
+          18,
+          24,
+          13,
+          3
+        ],
+        "router_asic": [
+          18,
+          24,
+          13,
+          3
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 2,
+        "cos_sim": 0.9999935856544345,
+        "rel_rmse": 0.0035860304862067927,
+        "router_ref": [
+          8,
+          29,
+          27,
+          4
+        ],
+        "router_asic": [
+          8,
+          29,
+          27,
+          4
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 3,
+        "cos_sim": 0.9999900516460687,
+        "rel_rmse": 0.0048204258424612975,
+        "router_ref": [
+          7,
+          19,
+          1,
+          11
+        ],
+        "router_asic": [
+          7,
+          19,
+          11,
+          1
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 4,
+        "cos_sim": 0.9999898613515603,
+        "rel_rmse": 0.004504631482738314,
+        "router_ref": [
+          6,
+          20,
+          10,
+          15
+        ],
+        "router_asic": [
+          6,
+          20,
+          10,
+          15
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 5,
+        "cos_sim": 0.9999868360954972,
+        "rel_rmse": 0.00513216501050853,
+        "router_ref": [
+          0,
+          24,
+          10,
+          14
+        ],
+        "router_asic": [
+          0,
+          24,
+          10,
+          14
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 6,
+        "cos_sim": 0.9999870666433719,
+        "rel_rmse": 0.005113095899332153,
+        "router_ref": [
+          10,
+          9,
+          21,
+          5
+        ],
+        "router_asic": [
+          10,
+          9,
+          21,
+          5
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 7,
+        "cos_sim": 0.9999852680184458,
+        "rel_rmse": 0.005428093009476671,
+        "router_ref": [
+          24,
+          13,
+          19,
+          14
+        ],
+        "router_asic": [
+          24,
+          13,
+          19,
+          14
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 8,
+        "cos_sim": 0.999987220888697,
+        "rel_rmse": 0.005057775576845759,
+        "router_ref": [
+          0,
+          24,
+          19,
+          17
+        ],
+        "router_asic": [
+          0,
+          24,
+          19,
+          17
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 9,
+        "cos_sim": 0.9999798198853338,
+        "rel_rmse": 0.0063557775042588594,
+        "router_ref": [
+          19,
+          21,
+          13,
+          5
+        ],
+        "router_asic": [
+          19,
+          21,
+          13,
+          5
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 10,
+        "cos_sim": 0.999981745179857,
+        "rel_rmse": 0.0061437721950629775,
+        "router_ref": [
+          10,
+          26,
+          11,
+          23
+        ],
+        "router_asic": [
+          10,
+          26,
+          11,
+          23
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 11,
+        "cos_sim": 0.9999718279202315,
+        "rel_rmse": 0.007519739858120756,
+        "router_ref": [
+          30,
+          9,
+          27,
+          24
+        ],
+        "router_asic": [
+          30,
+          9,
+          27,
+          24
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 12,
+        "cos_sim": 0.9999707151594099,
+        "rel_rmse": 0.007653920589779108,
+        "router_ref": [
+          1,
+          23,
+          29,
+          28
+        ],
+        "router_asic": [
+          1,
+          23,
+          29,
+          28
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 13,
+        "cos_sim": 0.9999608183703332,
+        "rel_rmse": 0.008853081929790391,
+        "router_ref": [
+          21,
+          9,
+          12,
+          19
+        ],
+        "router_asic": [
+          21,
+          9,
+          12,
+          19
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 14,
+        "cos_sim": 0.9999695055508245,
+        "rel_rmse": 0.007854487284374956,
+        "router_ref": [
+          9,
+          24,
+          6,
+          18
+        ],
+        "router_asic": [
+          9,
+          24,
+          6,
+          18
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 15,
+        "cos_sim": 0.9999620619730996,
+        "rel_rmse": 0.00873394016543219,
+        "router_ref": [
+          31,
+          13,
+          3,
+          27
+        ],
+        "router_asic": [
+          31,
+          13,
+          3,
+          27
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 16,
+        "cos_sim": 0.9999720367702858,
+        "rel_rmse": 0.007585398634112786,
+        "router_ref": [
+          27,
+          20,
+          4,
+          12
+        ],
+        "router_asic": [
+          27,
+          20,
+          4,
+          12
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 17,
+        "cos_sim": 0.9999636049095137,
+        "rel_rmse": 0.008534771146936536,
+        "router_ref": [
+          8,
+          4,
+          28,
+          24
+        ],
+        "router_asic": [
+          8,
+          4,
+          28,
+          24
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 18,
+        "cos_sim": 0.9999735412806697,
+        "rel_rmse": 0.007297485720716207,
+        "router_ref": [
+          15,
+          4,
+          16,
+          9
+        ],
+        "router_asic": [
+          15,
+          4,
+          16,
+          9
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 19,
+        "cos_sim": 0.9999723261590814,
+        "rel_rmse": 0.0079724266591631,
+        "router_ref": [
+          29,
+          28,
+          7,
+          19
+        ],
+        "router_asic": [
+          29,
+          28,
+          7,
+          19
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 20,
+        "cos_sim": 0.99997036377151,
+        "rel_rmse": 0.008411292281448306,
+        "router_ref": [
+          11,
+          30,
+          7,
+          21
+        ],
+        "router_asic": [
+          11,
+          30,
+          7,
+          21
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 21,
+        "cos_sim": 0.9999637714948679,
+        "rel_rmse": 0.008855827297914032,
+        "router_ref": [
+          27,
+          19,
+          1,
+          8
+        ],
+        "router_asic": [
+          27,
+          19,
+          1,
+          8
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 22,
+        "cos_sim": 0.9999749989038567,
+        "rel_rmse": 0.007676804597148165,
+        "router_ref": [
+          31,
+          14,
+          18,
+          4
+        ],
+        "router_asic": [
+          31,
+          14,
+          18,
+          4
+        ],
+        "overlap": 4
+      },
+      {
+        "layer": 23,
+        "cos_sim": 0.9999745087081107,
+        "rel_rmse": 0.008295881773173497,
+        "router_ref": [
+          22,
+          17,
+          31,
+          10
+        ],
+        "router_asic": [
+          22,
+          31,
+          17,
+          10
+        ],
+        "overlap": 4
+      }
+    ]
+  },
+  "generation": [
+    {
+      "prompt": "Explain in one clear paragraph how an ASIC accelerator speeds up quantized transformer inference:",
+      "ref_text": " it takes the quantized weights and activations, multiplies them with a custom\u2011designed matrix\u2011multiply engine, accumulates the results, and then applies",
+      "asic_text": " the accelerator is a custom silicon chip that implements the same transformer architecture but with a dedicated hardware pipeline that can process many operations in parallel, and it uses the ",
+      "free_run_exact": 0,
+      "free_run_prefix": 0,
+      "gen_tokens": 32,
+      "tf_top1": 31,
+      "tf_top5": 32,
+      "tf_mean_cos": 0.9998795557564879,
+      "tf_min_cos": 0.9989120482916847,
+      "tf_mean_kl": 0.0024232864480770154,
+      "asic_tok_per_s": 2.2023165507377516
+    },
+    {
+      "prompt": "The Fibonacci sequence starts with 0, 1, 1, 2, 3, 5, 8, 13, 21, 34,",
+      "ref_text": " 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181",
+      "asic_text": " 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181",
+      "free_run_exact": 32,
+      "free_run_prefix": 32,
+      "gen_tokens": 32,
+      "tf_top1": 32,
+      "tf_top5": 32,
+      "tf_mean_cos": 0.9999511271277485,
+      "tf_min_cos": 0.9996293075980038,
+      "tf_mean_kl": 2.6674598388394708e-05,
+      "asic_tok_per_s": 1.5608390790503757
+    },
+    {
+      "prompt": "In computer architecture, the main difference between SRAM and DRAM is that",
+      "ref_text": " SRAM is faster and more expensive, while DRAM is slower and cheaper.\n\nYes, that is correct. SRAM (Static Random Access Memory) and DRAM",
+      "asic_text": " SRAM is faster and more expensive, while DRAM is slower and cheaper.\n\nYes, that is correct. SRAM (Static Random Access Memory) and DRAM",
+      "free_run_exact": 32,
+      "free_run_prefix": 32,
+      "gen_tokens": 32,
+      "tf_top1": 32,
+      "tf_top5": 32,
+      "tf_mean_cos": 0.9999901110016577,
+      "tf_min_cos": 0.9999363588395069,
+      "tf_mean_kl": 8.078747154734492e-05,
+      "asic_tok_per_s": 2.3185637060730184
+    }
+  ]
+}

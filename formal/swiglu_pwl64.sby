@@ -1,0 +1,13 @@
+[options]
+mode prove
+depth 12
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal swiglu_pwl64.sv
+prep -top swiglu_pwl64
+
+[files]
+../rtl/act/swiglu_pwl64.sv

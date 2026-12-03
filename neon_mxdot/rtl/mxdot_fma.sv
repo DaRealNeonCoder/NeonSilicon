@@ -135,6 +135,31 @@ module mxdot_fma #(
         end
     end
 
+    // ---------------------------------------------------------------- ADD (combinational)
+    // Unified 3-segment (15+15+14) carry-select adder/subtractor:
+    //   eff_sub_q=0: wb + ws + 0
+    //   eff_sub_q=1: wb - ws - sticky = wb + ~ws + ~sticky
+    logic [43:0] ws_eff;
+    logic        add_cin;
+    logic [14:0] sum0, sum1_0, sum1_1, sum1;
+    logic [13:0] sum2_0, sum2_1, sum2;
+    logic        c0, c1_0, c1_1, c1, c2_0, c2_1, c2;
+    logic [44:0] add_res;
+    always_comb begin
+        ws_eff         = eff_sub_q ? ~ws_q : ws_q;
+        add_cin        = eff_sub_q & ~sticky_q;
+        {c0,   sum0}   = {1'b0, wb_q[14:0]}  + {1'b0, ws_eff[14:0]}  + {15'd0, add_cin};
+        {c1_0, sum1_0} = {1'b0, wb_q[29:15]} + {1'b0, ws_eff[29:15]};
+        {c1_1, sum1_1} = {1'b0, wb_q[29:15]} + {1'b0, ws_eff[29:15]} + 16'd1;
+        c1             = c0 ? c1_1 : c1_0;
+        sum1           = c0 ? sum1_1 : sum1_0;
+        {c2_0, sum2_0} = {1'b0, wb_q[43:30]} + {1'b0, ws_eff[43:30]};
+        {c2_1, sum2_1} = {1'b0, wb_q[43:30]} + {1'b0, ws_eff[43:30]} + 15'd1;
+        c2             = c1 ? c2_1 : c2_0;
+        sum2           = c1 ? sum2_1 : sum2_0;
+        add_res        = {eff_sub_q ? ~c2 : c2, sum2, sum1, sum0};
+    end
+
     // ---------------------------------------------------------------- NORM (combinational)
     logic [5:0] lz;
     always_comb begin
@@ -255,8 +280,7 @@ module mxdot_fma #(
                 sticky_q <= |(placed & lost_mask);
             end
             S_ADD: begin
-                if (eff_sub_q) s_q <= {1'b0, wb_q} - {1'b0, ws_q} - {44'd0, sticky_q};
-                else           s_q <= {1'b0, wb_q} + {1'b0, ws_q};
+                s_q <= add_res;
             end
             S_NORM: begin
                 lz_q <= lz;

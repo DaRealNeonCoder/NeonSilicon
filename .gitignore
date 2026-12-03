@@ -3,6 +3,8 @@ asic/*/runs/
 formal/e2m1_mul/
 formal/e2m1_mul_w*/
 formal/router_top4/
+formal/swiglu_pwl64/
+formal/rmsnorm_lut/
 __pycache__/
 .pytest_cache/
 *.vcd
