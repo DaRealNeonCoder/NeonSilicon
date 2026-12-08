@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export PATH="$HOME/tools/oss-cad-suite/bin:$HOME/tools/mxdot-venv/bin:/usr/local/bin:/usr/bin:/bin"
+export PATH="$HOME/tools/mxdot-venv/bin:$HOME/tools/oss-cad-suite/bin:/opt/oss-cad-suite/bin:/usr/local/bin:/usr/bin:/bin"
 unset VERILATOR_ROOT
 PY="$HOME/tools/mxdot-venv/bin/python"
 LIB="$HOME/tools/pdk/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
@@ -59,4 +59,83 @@ n, f = get_results(xml)
 assert n > 0 and f == 0, f"rmsnorm_lut failed: {f}/{n}"
 print(f"rmsnorm_lut cocotb: {n} passed")
 EOF
-echo "=== BOTH BLOCKS VERIFIED ==="
+echo "=== 3. router_top4 (Streaming Top-4 MoE Router) ==="
+verilator --lint-only -Wall --top-module router_top4 rtl/moe/router_top4.sv
+(cd formal && sby -f router_top4.sby)
+"$PY" - <<'EOF'
+from cocotb_tools.runner import get_runner, get_results
+r = get_runner("verilator")
+r.build(
+    sources=["rtl/moe/router_top4.sv"],
+    hdl_toplevel="router_top4",
+    build_args=["-Wno-fatal"],
+    build_dir="build/sim/router_top4",
+    always=True,
+    timescale=("1ns", "1ps"),
+)
+xml = r.test(
+    hdl_toplevel="router_top4",
+    test_module="test_router_top4",
+    test_dir="tb",
+    build_dir="build/sim/router_top4",
+    results_xml="build/sim/router_top4/results.xml",
+)
+n, f = get_results(xml)
+assert n > 0 and f == 0, f"router_top4 failed: {f}/{n}"
+print(f"router_top4 cocotb: {n} passed")
+EOF
+
+echo "=== 4. rope_yarn (Pipelined FP32 RoPE with YaRN Phase) ==="
+"$PY" -m pytest -q model/test_rope.py
+verilator --lint-only -Wall --top-module rope_yarn rtl/attn/rope_yarn.sv
+(cd formal && sby -f rope_yarn.sby)
+"$PY" - <<'EOF'
+from cocotb_tools.runner import get_runner, get_results
+r = get_runner("verilator")
+r.build(
+    sources=["rtl/attn/rope_yarn.sv"],
+    hdl_toplevel="rope_yarn",
+    build_args=["-Wno-fatal"],
+    build_dir="build/sim/rope_yarn",
+    always=True,
+    timescale=("1ns", "1ps"),
+)
+xml = r.test(
+    hdl_toplevel="rope_yarn",
+    test_module="test_rope_yarn",
+    test_dir="tb",
+    build_dir="build/sim/rope_yarn",
+    results_xml="build/sim/rope_yarn/results.xml",
+)
+n, f = get_results(xml)
+assert n > 0 and f == 0, f"rope_yarn failed: {f}/{n}"
+print(f"rope_yarn cocotb: {n} passed")
+EOF
+
+echo "=== 5. online_softmax_sink (Streaming Online Softmax with Attention Sink) ==="
+"$PY" -m pytest -q model/test_softmax.py
+verilator --lint-only -Wall --top-module online_softmax_sink rtl/attn/online_softmax_sink.sv
+(cd formal && sby -f online_softmax_sink.sby)
+"$PY" - <<'EOF'
+from cocotb_tools.runner import get_runner, get_results
+r = get_runner("verilator")
+r.build(
+    sources=["rtl/attn/online_softmax_sink.sv"],
+    hdl_toplevel="online_softmax_sink",
+    build_args=["-Wno-fatal"],
+    build_dir="build/sim/online_softmax_sink",
+    always=True,
+    timescale=("1ns", "1ps"),
+)
+xml = r.test(
+    hdl_toplevel="online_softmax_sink",
+    test_module="test_online_softmax_sink",
+    test_dir="tb",
+    build_dir="build/sim/online_softmax_sink",
+    results_xml="build/sim/online_softmax_sink/results.xml",
+)
+n, f = get_results(xml)
+assert n > 0 and f == 0, f"online_softmax_sink failed: {f}/{n}"
+print(f"online_softmax_sink cocotb: {n} passed")
+EOF
+echo "=== ALL BLOCKS VERIFIED ==="

@@ -1,0 +1,13 @@
+[options]
+mode prove
+depth 12
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal rope_yarn.sv
+prep -top rope_yarn
+
+[files]
+../rtl/attn/rope_yarn.sv

@@ -1,0 +1,13 @@
+[options]
+mode prove
+depth 16
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal online_softmax_sink.sv
+prep -top online_softmax_sink
+
+[files]
+../rtl/attn/online_softmax_sink.sv

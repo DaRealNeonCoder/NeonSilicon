@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Run post-PnR routed gate-level simulation (Icarus + sky130_fd_sc_hd) on a hardened block.
-# Usage: tools/run_routed_gls.sh <tt_um_neon_mxdot|swiglu_pwl64|rmsnorm_lut> <netlist.nl.v>
+# Usage: tools/run_routed_gls.sh <tt_um_neon_mxdot|swiglu_pwl64|rmsnorm_lut|router_top4|rope_yarn|online_softmax_sink> <netlist.nl.v>
 set -euo pipefail
 
-export PATH="$HOME/tools/mxdot-venv/bin:$HOME/tools/oss-cad-suite/bin:/usr/local/bin:/usr/bin:/bin"
+export PATH="$HOME/tools/mxdot-venv/bin:$HOME/tools/oss-cad-suite/bin:/opt/oss-cad-suite/bin:/usr/local/bin:/usr/bin:/bin"
 export PDK_ROOT="${PDK_ROOT:-$HOME/tools/pdk}"
 if [ -f /lib/x86_64-linux-gnu/libexpat.so.1 ]; then
     export LD_PRELOAD=/lib/x86_64-linux-gnu/libexpat.so.1
@@ -23,8 +23,11 @@ fi
 
 cd "$ROOT"
 case "$BLOCK" in
-    swiglu_pwl64) TEST_MOD="test_swiglu_pwl64" ;;
-    rmsnorm_lut)  TEST_MOD="test_rmsnorm_lut"  ;;
+    swiglu_pwl64)        TEST_MOD="test_swiglu_pwl64"        ;;
+    rmsnorm_lut)         TEST_MOD="test_rmsnorm_lut"         ;;
+    router_top4)         TEST_MOD="test_router_top4"         ;;
+    rope_yarn)           TEST_MOD="test_rope_yarn"           ;;
+    online_softmax_sink) TEST_MOD="test_online_softmax_sink" ;;
     *) echo "Unknown block: $BLOCK" >&2; exit 1 ;;
 esac
 
