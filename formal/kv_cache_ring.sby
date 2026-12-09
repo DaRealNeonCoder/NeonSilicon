@@ -1,0 +1,14 @@
+[options]
+mode prove
+depth 10
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal kv_cache_ring.sv
+chparam -set NUM_LAYERS 4 kv_cache_ring
+prep -top kv_cache_ring
+
+[files]
+../rtl/attn/kv_cache_ring.sv

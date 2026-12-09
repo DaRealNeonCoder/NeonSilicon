@@ -1,0 +1,76 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+140 (git sha1 0aea618d4, Release, Clang /usr/bin/clang++ 21.1.8)
+
+-- Executing script file `design_prep.ys' --
+
+1. Executing RTLIL frontend.
+Input filename: design.il
+
+2. Executing SCC pass (detecting logic loops).
+Found 0 SCCs in module kv_cache_ring.
+Found 0 SCCs.
+
+3. Executing SIMPLEMAP pass (map simple cells to gate primitives).
+
+4. Executing MEMORY_NORDFF pass (extracting $dff cells from memories).
+
+5. Executing ASYNC2SYNC pass.
+
+6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \kv_cache_ring..
+Removed 53 unused cells and 53 unused wires.
+<suppressed ~54 debug messages>
+
+7. Executing FORMALFF pass.
+Setting unused undefined initial value of kv_cache_ring.$procdff$1249 ($dff) from 1'x to 1'0
+
+8. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \kv_cache_ring..
+Removed 1 unused cells and 1 unused wires.
+<suppressed ~2 debug messages>
+
+9. Executing CHECK pass (checking for obvious problems).
+Checking module kv_cache_ring...
+Found and reported 0 problems.
+
+10. Executing SETUNDEF pass (replace undef values with defined constants).
+
+11. Executing OPT pass (performing simple optimizations).
+
+11.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module kv_cache_ring.
+
+11.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\kv_cache_ring'.
+Computing hashes of 278 cells of `\kv_cache_ring'.
+Finding duplicate cells in `\kv_cache_ring'.
+Computing hashes of 268 cells of `\kv_cache_ring'.
+Finding duplicate cells in `\kv_cache_ring'.
+<suppressed ~30 debug messages>
+Removed a total of 10 cells.
+
+11.3. Executing OPT_DFF pass (perform DFF optimizations).
+
+11.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \kv_cache_ring..
+Removed 0 unused cells and 10 unused wires.
+<suppressed ~1 debug messages>
+
+11.5. Finished fast OPT passes.
+
+12. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \kv_cache_ring..
+Removed 0 unused cells and 34 unused wires.
+<suppressed ~1 debug messages>
+
+13. Executing RTLIL backend.
+Output filename: ../model/design_prep.il
+
+End of script. Logfile hash: ce6fad9959, time: 0.12s, user: 0.06s, system: 0.05s, MEM: 18.89 MB peak
+Yosys 0.71+140 (git sha1 0aea618d4, Release, Clang /usr/bin/clang++ 21.1.8)
+Time spent: 43% 4x opt_clean (0 sec), 12% 2x write_rtlil (0 sec), ...

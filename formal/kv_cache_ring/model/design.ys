@@ -1,0 +1,9 @@
+# running in kv_cache_ring/src/
+read -formal kv_cache_ring.sv
+chparam -set NUM_LAYERS 4 kv_cache_ring
+prep -top kv_cache_ring
+
+hierarchy -smtcheck
+rename -witness
+write_jny -no-connections ../model/design.json
+write_rtlil ../model/design.il

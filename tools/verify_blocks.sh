@@ -138,4 +138,31 @@ n, f = get_results(xml)
 assert n > 0 and f == 0, f"online_softmax_sink failed: {f}/{n}"
 print(f"online_softmax_sink cocotb: {n} passed")
 EOF
+
+echo "=== 6. kv_cache_ring (24-Layer Sliding/Full KV Cache Ring Controller) ==="
+"$PY" -m pytest -q model/test_kv_cache.py
+verilator --lint-only -Wall --top-module kv_cache_ring rtl/attn/kv_cache_ring.sv
+(cd formal && sby -f kv_cache_ring.sby)
+"$PY" - <<'EOF'
+from cocotb_tools.runner import get_runner, get_results
+r = get_runner("verilator")
+r.build(
+    sources=["rtl/attn/kv_cache_ring.sv"],
+    hdl_toplevel="kv_cache_ring",
+    build_args=["-Wno-fatal"],
+    build_dir="build/sim/kv_cache_ring",
+    always=True,
+    timescale=("1ns", "1ps"),
+)
+xml = r.test(
+    hdl_toplevel="kv_cache_ring",
+    test_module="test_kv_cache_ring",
+    test_dir="tb",
+    build_dir="build/sim/kv_cache_ring",
+    results_xml="build/sim/kv_cache_ring/results.xml",
+)
+n, f = get_results(xml)
+assert n > 0 and f == 0, f"kv_cache_ring failed: {f}/{n}"
+print(f"kv_cache_ring cocotb: {n} passed")
+EOF
 echo "=== ALL BLOCKS VERIFIED ==="

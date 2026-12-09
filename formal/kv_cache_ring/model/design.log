@@ -1,0 +1,762 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+140 (git sha1 0aea618d4, Release, Clang /usr/bin/clang++ 21.1.8)
+
+-- Executing script file `../model/design.ys' --
+
+1. Executing Verilog-2005 frontend: kv_cache_ring.sv
+Parsing formal SystemVerilog input from `kv_cache_ring.sv' to AST representation.
+Storing AST representation for module `$abstract\kv_cache_ring'.
+Successfully finished Verilog frontend.
+Parameter \NUM_LAYERS = 4
+
+2. Executing AST frontend in derive mode using pre-parsed AST for module `\kv_cache_ring'.
+Parameter \NUM_LAYERS = 4
+Generating RTLIL representation for module `$paramod\kv_cache_ring\NUM_LAYERS=s32'00000000000000000000000000000100'.
+
+3. Executing PREP pass.
+
+3.1. Executing HIERARCHY pass (managing design hierarchy).
+
+3.2. Executing AST frontend in derive mode using pre-parsed AST for module `\kv_cache_ring'.
+Generating RTLIL representation for module `\kv_cache_ring'.
+
+3.2.1. Analyzing design hierarchy..
+Top module:  \kv_cache_ring
+
+3.2.2. Analyzing design hierarchy..
+Top module:  \kv_cache_ring
+Removing unused module `$abstract\kv_cache_ring'.
+Removed 1 unused modules.
+Module kv_cache_ring directly or indirectly contains formal properties -> setting "keep" attribute.
+
+3.3. Executing PROC pass (convert processes to netlists).
+
+3.3.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.3.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Marked 13 switch rules as full_case in process $kv_cache_ring.sv:60$proc$288 in module kv_cache_ring.
+Removed a total of 0 dead cases.
+
+3.3.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 4 redundant assignments.
+Promoted 43 assignments to connections.
+
+3.3.4. Executing PROC_INIT pass (extract init attributes).
+Found init rule in `\kv_cache_ring.$kv_cache_ring.sv:182$proc$518'.
+  Set init value: \f_past_valid = 1'0
+
+3.3.5. Executing PROC_ARST pass (detect async resets in processes).
+
+3.3.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+<suppressed ~20 debug messages>
+
+3.3.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `\kv_cache_ring.$kv_cache_ring.sv:182$proc$518'.
+Creating decoders for process `\kv_cache_ring.$kv_cache_ring.sv:184$proc$476'.
+     1/12: $kv_cache_ring.sv:211$assert$514_EN
+     2/12: $kv_cache_ring.sv:210$assert$512_EN
+     3/12: $kv_cache_ring.sv:209$assert$510_EN
+     4/12: $kv_cache_ring.sv:208$assert$508_EN
+     5/12: $kv_cache_ring.sv:207$assert$506_EN
+     6/12: $kv_cache_ring.sv:204$assert$504_EN
+     7/12: $kv_cache_ring.sv:203$assert$502_EN
+     8/12: $kv_cache_ring.sv:202$assert$500_EN
+     9/12: $kv_cache_ring.sv:199$assert$497_EN
+    10/12: $kv_cache_ring.sv:197$assert$492_EN
+    11/12: $kv_cache_ring.sv:196$assert$490_EN
+    12/12: $kv_cache_ring.sv:188$assume$479_EN
+Creating decoders for process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+     1/98: $5$mem2bits$\wr_ptr$kv_cache_ring.sv:143$284[11:0]$460
+     2/98: $4$mem2bits$\wr_ptr$kv_cache_ring.sv:143$284[11:0]$457
+     3/98: $3$mem2bits$\wr_ptr$kv_cache_ring.sv:143$284[11:0]$449
+     4/98: $2$mem2bits$\wr_ptr$kv_cache_ring.sv:143$284[11:0]$439
+     5/98: $4$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$435
+     6/98: $4$memwr$\count$kv_cache_ring.sv:123$283_DATA[12:0]$434
+     7/98: $4$memwr$\count$kv_cache_ring.sv:123$283_ADDR[4:0]$433
+     8/98: $4$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$423
+     9/98: $4$memwr$\count$kv_cache_ring.sv:116$281_DATA[12:0]$422
+    10/98: $4$memwr$\count$kv_cache_ring.sv:116$281_ADDR[4:0]$421
+    11/98: $3$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$407
+    12/98: $3$memwr$\count$kv_cache_ring.sv:116$281_DATA[12:0]$406
+    13/98: $3$memwr$\count$kv_cache_ring.sv:116$281_ADDR[4:0]$405
+    14/98: $3$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$404
+    15/98: $3$memwr$\wr_ptr$kv_cache_ring.sv:111$280_DATA[11:0]$403
+    16/98: $3$memwr$\wr_ptr$kv_cache_ring.sv:111$280_ADDR[4:0]$402
+    17/98: $3$mem2bits$\wr_ptr$kv_cache_ring.sv:113$279[11:0]$401
+    18/98: $3$mem2bits$\wr_ptr$kv_cache_ring.sv:109$278[11:0]$400
+    19/98: $3$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$413
+    20/98: $3$memwr$\count$kv_cache_ring.sv:123$283_DATA[12:0]$412
+    21/98: $3$memwr$\count$kv_cache_ring.sv:123$283_ADDR[4:0]$411
+    22/98: $3$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$410
+    23/98: $3$memwr$\wr_ptr$kv_cache_ring.sv:121$282_DATA[11:0]$409
+    24/98: $3$memwr$\wr_ptr$kv_cache_ring.sv:121$282_ADDR[4:0]$408
+    25/98: $2$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$396
+    26/98: $2$memwr$\count$kv_cache_ring.sv:123$283_DATA[12:0]$395
+    27/98: $2$memwr$\count$kv_cache_ring.sv:123$283_ADDR[4:0]$394
+    28/98: $2$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$393
+    29/98: $2$memwr$\wr_ptr$kv_cache_ring.sv:121$282_DATA[11:0]$392
+    30/98: $2$memwr$\wr_ptr$kv_cache_ring.sv:121$282_ADDR[4:0]$391
+    31/98: $2$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$390
+    32/98: $2$memwr$\count$kv_cache_ring.sv:116$281_DATA[12:0]$389
+    33/98: $2$memwr$\count$kv_cache_ring.sv:116$281_ADDR[4:0]$388
+    34/98: $2$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$387
+    35/98: $2$memwr$\wr_ptr$kv_cache_ring.sv:111$280_DATA[11:0]$386
+    36/98: $2$memwr$\wr_ptr$kv_cache_ring.sv:111$280_ADDR[4:0]$385
+    37/98: $2$mem2bits$\wr_ptr$kv_cache_ring.sv:113$279[11:0]$384
+    38/98: $2$mem2bits$\wr_ptr$kv_cache_ring.sv:109$278[11:0]$383
+    39/98: $2$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$382
+    40/98: $2$memwr$\total_len$kv_cache_ring.sv:106$277_DATA[15:0]$381
+    41/98: $2$memwr$\total_len$kv_cache_ring.sv:106$277_ADDR[4:0]$380
+    42/98: $2$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$371
+    43/98: $2$memwr$\total_len$kv_cache_ring.sv:89$276_ADDR[4:0]$370
+    44/98: $2$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$369
+    45/98: $2$memwr$\count$kv_cache_ring.sv:88$275_ADDR[4:0]$368
+    46/98: $2$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$367
+    47/98: $2$memwr$\wr_ptr$kv_cache_ring.sv:87$274_ADDR[4:0]$366
+    48/98: $0\wr_valid[0:0]
+    49/98: $1$fordecl_block$1.i[31:0]$328
+    50/98: $1$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$340
+    51/98: $1$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$339
+    52/98: $1$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$338
+    53/98: $1$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$337
+    54/98: $1$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$336
+    55/98: $1$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$335
+    56/98: $1$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$334
+    57/98: $1$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$333
+    58/98: $1$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$332
+    59/98: $1$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$331
+    60/98: $1$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$330
+    61/98: $1$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$329
+    62/98: $1$mem2bits$\wr_ptr$kv_cache_ring.sv:143$284[11:0]$364
+    63/98: $1$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$363
+    64/98: $1$memwr$\count$kv_cache_ring.sv:123$283_DATA[12:0]$362
+    65/98: $1$memwr$\count$kv_cache_ring.sv:123$283_ADDR[4:0]$361
+    66/98: $1$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$360
+    67/98: $1$memwr$\wr_ptr$kv_cache_ring.sv:121$282_DATA[11:0]$359
+    68/98: $1$memwr$\wr_ptr$kv_cache_ring.sv:121$282_ADDR[4:0]$358
+    69/98: $1$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$357
+    70/98: $1$memwr$\count$kv_cache_ring.sv:116$281_DATA[12:0]$356
+    71/98: $1$memwr$\count$kv_cache_ring.sv:116$281_ADDR[4:0]$355
+    72/98: $1$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$354
+    73/98: $1$memwr$\wr_ptr$kv_cache_ring.sv:111$280_DATA[11:0]$353
+    74/98: $1$memwr$\wr_ptr$kv_cache_ring.sv:111$280_ADDR[4:0]$352
+    75/98: $1$mem2bits$\wr_ptr$kv_cache_ring.sv:113$279[11:0]$351
+    76/98: $1$mem2bits$\wr_ptr$kv_cache_ring.sv:109$278[11:0]$350
+    77/98: $1$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$349
+    78/98: $1$memwr$\total_len$kv_cache_ring.sv:106$277_DATA[15:0]$348
+    79/98: $1$memwr$\total_len$kv_cache_ring.sv:106$277_ADDR[4:0]$347
+    80/98: $1$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$346
+    81/98: $1$memwr$\total_len$kv_cache_ring.sv:89$276_ADDR[4:0]$345
+    82/98: $1$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$344
+    83/98: $1$memwr$\count$kv_cache_ring.sv:88$275_ADDR[4:0]$343
+    84/98: $1$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$342
+    85/98: $1$memwr$\wr_ptr$kv_cache_ring.sv:87$274_ADDR[4:0]$341
+    86/98: $0\iter_sliding_r[0:0]
+    87/98: $0\iter_rem[12:0]
+    88/98: $0\rd_is_last[0:0]
+    89/98: $0\rd_is_first[0:0]
+    90/98: $0\rd_token_pos[15:0]
+    91/98: $0\rd_slot_idx[11:0]
+    92/98: $0\rd_layer[4:0]
+    93/98: $0\rd_valid[0:0]
+    94/98: $0\iter_busy[0:0]
+    95/98: $0\wr_evicted[0:0]
+    96/98: $0\wr_token_pos[15:0]
+    97/98: $0\wr_slot_idx[11:0]
+    98/98: $0\wr_layer[4:0]
+
+3.3.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+
+3.3.9. Executing PROC_DFF pass (convert process syncs to FFs).
+Creating register for signal `\kv_cache_ring.\f_past_valid' using process `\kv_cache_ring.$kv_cache_ring.sv:184$proc$476'.
+  created $dff cell `$procdff$1248' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$past$kv_cache_ring.sv:206$261$0' using process `\kv_cache_ring.$kv_cache_ring.sv:184$proc$476'.
+  created $dff cell `$procdff$1249' with positive edge clock.
+Creating register for signal `\kv_cache_ring.\wr_valid' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1250' with positive edge clock.
+Creating register for signal `\kv_cache_ring.\wr_layer' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1251' with positive edge clock.
+Creating register for signal `\kv_cache_ring.\wr_slot_idx' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1252' with positive edge clock.
+Creating register for signal `\kv_cache_ring.\wr_token_pos' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1253' with positive edge clock.
+Creating register for signal `\kv_cache_ring.\wr_evicted' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1254' with positive edge clock.
+Creating register for signal `\kv_cache_ring.\iter_busy' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1255' with positive edge clock.
+Creating register for signal `\kv_cache_ring.\rd_valid' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1256' with positive edge clock.
+Creating register for signal `\kv_cache_ring.\rd_layer' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1257' with positive edge clock.
+Creating register for signal `\kv_cache_ring.\rd_slot_idx' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1258' with positive edge clock.
+Creating register for signal `\kv_cache_ring.\rd_token_pos' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1259' with positive edge clock.
+Creating register for signal `\kv_cache_ring.\rd_is_first' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1260' with positive edge clock.
+Creating register for signal `\kv_cache_ring.\rd_is_last' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1261' with positive edge clock.
+Creating register for signal `\kv_cache_ring.\iter_rem' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1262' with positive edge clock.
+Creating register for signal `\kv_cache_ring.\iter_sliding_r' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1263' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$fordecl_block$1.i' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1264' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1265' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\count$kv_cache_ring.sv:64$263_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1266' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\total_len$kv_cache_ring.sv:65$264_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1267' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1268' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\count$kv_cache_ring.sv:64$266_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1269' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\total_len$kv_cache_ring.sv:65$267_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1270' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1271' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\count$kv_cache_ring.sv:64$269_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1272' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\total_len$kv_cache_ring.sv:65$270_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1273' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1274' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\count$kv_cache_ring.sv:64$272_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1275' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\total_len$kv_cache_ring.sv:65$273_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1276' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\wr_ptr$kv_cache_ring.sv:87$274_ADDR' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1277' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1278' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\count$kv_cache_ring.sv:88$275_ADDR' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1279' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\count$kv_cache_ring.sv:88$275_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1280' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\total_len$kv_cache_ring.sv:89$276_ADDR' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1281' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\total_len$kv_cache_ring.sv:89$276_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1282' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\total_len$kv_cache_ring.sv:106$277_ADDR' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1283' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\total_len$kv_cache_ring.sv:106$277_DATA' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1284' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\total_len$kv_cache_ring.sv:106$277_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1285' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$mem2bits$\wr_ptr$kv_cache_ring.sv:109$278' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1286' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$mem2bits$\wr_ptr$kv_cache_ring.sv:113$279' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1287' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\wr_ptr$kv_cache_ring.sv:111$280_ADDR' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1288' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\wr_ptr$kv_cache_ring.sv:111$280_DATA' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1289' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1290' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\count$kv_cache_ring.sv:116$281_ADDR' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1291' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\count$kv_cache_ring.sv:116$281_DATA' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1292' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\count$kv_cache_ring.sv:116$281_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1293' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\wr_ptr$kv_cache_ring.sv:121$282_ADDR' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1294' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\wr_ptr$kv_cache_ring.sv:121$282_DATA' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1295' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1296' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\count$kv_cache_ring.sv:123$283_ADDR' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1297' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\count$kv_cache_ring.sv:123$283_DATA' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1298' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$memwr$\count$kv_cache_ring.sv:123$283_EN' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1299' with positive edge clock.
+Creating register for signal `\kv_cache_ring.$mem2bits$\wr_ptr$kv_cache_ring.sv:143$284' using process `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+  created $dff cell `$procdff$1300' with positive edge clock.
+
+3.3.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+3.3.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Removing empty process `kv_cache_ring.$kv_cache_ring.sv:182$proc$518'.
+Found and cleaned up 5 empty switches in `\kv_cache_ring.$kv_cache_ring.sv:184$proc$476'.
+Removing empty process `kv_cache_ring.$kv_cache_ring.sv:184$proc$476'.
+Found and cleaned up 15 empty switches in `\kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+Removing empty process `kv_cache_ring.$kv_cache_ring.sv:60$proc$288'.
+Cleaned up 20 empty switches.
+
+3.3.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module kv_cache_ring.
+<suppressed ~20 debug messages>
+
+3.4. Executing FUTURE pass.
+
+3.5. Executing OPT_EXPR pass (perform const folding).
+Optimizing module kv_cache_ring.
+
+3.6. Executing CHECK pass (checking for obvious problems).
+Checking module kv_cache_ring...
+Found and reported 0 problems.
+
+3.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \kv_cache_ring..
+Removed 68 unused cells and 478 unused wires.
+<suppressed ~69 debug messages>
+
+3.8. Executing OPT pass (performing simple optimizations).
+
+3.8.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module kv_cache_ring.
+
+3.8.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\kv_cache_ring'.
+Computing hashes of 368 cells of `\kv_cache_ring'.
+Finding duplicate cells in `\kv_cache_ring'.
+Computing hashes of 344 cells of `\kv_cache_ring'.
+Finding duplicate cells in `\kv_cache_ring'.
+Computing hashes of 342 cells of `\kv_cache_ring'.
+Finding duplicate cells in `\kv_cache_ring'.
+<suppressed ~78 debug messages>
+Removed a total of 26 cells.
+
+3.8.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \kv_cache_ring..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+    dead port 1/2 on $mux $procmux$937.
+    dead port 1/2 on $mux $procmux$931.
+    dead port 1/2 on $mux $procmux$925.
+    dead port 1/2 on $mux $procmux$919.
+    dead port 1/2 on $mux $procmux$913.
+    dead port 1/2 on $mux $procmux$907.
+    dead port 1/2 on $mux $procmux$901.
+    dead port 1/2 on $mux $procmux$895.
+    dead port 1/2 on $mux $procmux$889.
+    dead port 1/2 on $mux $procmux$871.
+    dead port 1/2 on $mux $procmux$865.
+    dead port 1/2 on $mux $procmux$859.
+    dead port 1/2 on $mux $procmux$853.
+    dead port 1/2 on $mux $procmux$847.
+    dead port 1/2 on $mux $procmux$841.
+    dead port 1/2 on $mux $procmux$835.
+    dead port 1/2 on $mux $procmux$829.
+    dead port 1/2 on $mux $procmux$823.
+    dead port 1/2 on $mux $procmux$817.
+    dead port 1/2 on $mux $procmux$811.
+    dead port 1/2 on $mux $procmux$805.
+    dead port 1/2 on $mux $procmux$799.
+    dead port 2/2 on $mux $procmux$796.
+    dead port 1/2 on $mux $procmux$790.
+    dead port 2/2 on $mux $procmux$787.
+    dead port 1/2 on $mux $procmux$781.
+    dead port 2/2 on $mux $procmux$778.
+    dead port 1/2 on $mux $procmux$772.
+    dead port 2/2 on $mux $procmux$769.
+    dead port 1/2 on $mux $procmux$763.
+    dead port 2/2 on $mux $procmux$760.
+    dead port 1/2 on $mux $procmux$754.
+    dead port 2/2 on $mux $procmux$751.
+    dead port 1/2 on $mux $procmux$727.
+    dead port 2/2 on $mux $procmux$724.
+    dead port 1/2 on $mux $procmux$718.
+    dead port 2/2 on $mux $procmux$715.
+    dead port 1/2 on $mux $procmux$709.
+    dead port 2/2 on $mux $procmux$706.
+    dead port 1/2 on $mux $procmux$700.
+    dead port 2/2 on $mux $procmux$697.
+    dead port 1/2 on $mux $procmux$691.
+    dead port 2/2 on $mux $procmux$688.
+    dead port 1/2 on $mux $procmux$682.
+    dead port 2/2 on $mux $procmux$679.
+    dead port 1/2 on $mux $procmux$673.
+    dead port 2/2 on $mux $procmux$670.
+    dead port 2/2 on $mux $procmux$668.
+    dead port 1/2 on $mux $procmux$661.
+    dead port 2/2 on $mux $procmux$658.
+    dead port 2/2 on $mux $procmux$656.
+    dead port 1/2 on $mux $procmux$649.
+    dead port 2/2 on $mux $procmux$646.
+    dead port 2/2 on $mux $procmux$644.
+    dead port 1/2 on $mux $procmux$637.
+    dead port 2/2 on $mux $procmux$634.
+    dead port 1/2 on $mux $procmux$632.
+    dead port 1/2 on $mux $procmux$625.
+    dead port 2/2 on $mux $procmux$622.
+    dead port 1/2 on $mux $procmux$620.
+    dead port 1/2 on $mux $procmux$613.
+    dead port 2/2 on $mux $procmux$610.
+    dead port 1/2 on $mux $procmux$608.
+Removed 63 multiplexer ports.
+<suppressed ~323 debug messages>
+
+3.8.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \kv_cache_ring.
+    Consolidated identical input bits for $mux cell $procmux$982:
+      Old ports: A=12'000000000000, B=12'111111111111, Y=$0$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$290
+      New ports: A=1'0, B=1'1, Y=$0$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$290 [0]
+      New connections: $0$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$290 [11:1] = { $0$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$290 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$290 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$290 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$290 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$290 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$290 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$290 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$290 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$290 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$290 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$262_EN[11:0]$290 [0] }
+    Consolidated identical input bits for $mux cell $procmux$979:
+      Old ports: A=13'0000000000000, B=13'1111111111111, Y=$0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291
+      New ports: A=1'0, B=1'1, Y=$0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291 [0]
+      New connections: $0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291 [12:1] = { $0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291 [0] $0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291 [0] $0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291 [0] $0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291 [0] $0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291 [0] $0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291 [0] $0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291 [0] $0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291 [0] $0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291 [0] $0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291 [0] $0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291 [0] $0$memwr$\count$kv_cache_ring.sv:64$263_EN[12:0]$291 [0] }
+    Consolidated identical input bits for $mux cell $procmux$976:
+      Old ports: A=16'0000000000000000, B=16'1111111111111111, Y=$0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292
+      New ports: A=1'0, B=1'1, Y=$0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0]
+      New connections: $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [15:1] = { $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$264_EN[15:0]$292 [0] }
+    Consolidated identical input bits for $mux cell $procmux$973:
+      Old ports: A=12'000000000000, B=12'111111111111, Y=$0$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$293
+      New ports: A=1'0, B=1'1, Y=$0$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$293 [0]
+      New connections: $0$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$293 [11:1] = { $0$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$293 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$293 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$293 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$293 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$293 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$293 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$293 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$293 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$293 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$293 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$265_EN[11:0]$293 [0] }
+    Consolidated identical input bits for $mux cell $procmux$970:
+      Old ports: A=13'0000000000000, B=13'1111111111111, Y=$0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294
+      New ports: A=1'0, B=1'1, Y=$0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294 [0]
+      New connections: $0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294 [12:1] = { $0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294 [0] $0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294 [0] $0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294 [0] $0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294 [0] $0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294 [0] $0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294 [0] $0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294 [0] $0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294 [0] $0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294 [0] $0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294 [0] $0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294 [0] $0$memwr$\count$kv_cache_ring.sv:64$266_EN[12:0]$294 [0] }
+    Consolidated identical input bits for $mux cell $procmux$967:
+      Old ports: A=16'0000000000000000, B=16'1111111111111111, Y=$0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295
+      New ports: A=1'0, B=1'1, Y=$0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0]
+      New connections: $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [15:1] = { $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$267_EN[15:0]$295 [0] }
+    Consolidated identical input bits for $mux cell $procmux$964:
+      Old ports: A=12'000000000000, B=12'111111111111, Y=$0$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$296
+      New ports: A=1'0, B=1'1, Y=$0$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$296 [0]
+      New connections: $0$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$296 [11:1] = { $0$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$296 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$296 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$296 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$296 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$296 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$296 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$296 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$296 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$296 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$296 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$268_EN[11:0]$296 [0] }
+    Consolidated identical input bits for $mux cell $procmux$961:
+      Old ports: A=13'0000000000000, B=13'1111111111111, Y=$0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297
+      New ports: A=1'0, B=1'1, Y=$0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297 [0]
+      New connections: $0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297 [12:1] = { $0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297 [0] $0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297 [0] $0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297 [0] $0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297 [0] $0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297 [0] $0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297 [0] $0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297 [0] $0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297 [0] $0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297 [0] $0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297 [0] $0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297 [0] $0$memwr$\count$kv_cache_ring.sv:64$269_EN[12:0]$297 [0] }
+    Consolidated identical input bits for $mux cell $procmux$958:
+      Old ports: A=16'0000000000000000, B=16'1111111111111111, Y=$0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298
+      New ports: A=1'0, B=1'1, Y=$0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0]
+      New connections: $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [15:1] = { $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$270_EN[15:0]$298 [0] }
+    Consolidated identical input bits for $mux cell $procmux$955:
+      Old ports: A=12'000000000000, B=12'111111111111, Y=$0$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$299
+      New ports: A=1'0, B=1'1, Y=$0$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$299 [0]
+      New connections: $0$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$299 [11:1] = { $0$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$299 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$299 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$299 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$299 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$299 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$299 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$299 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$299 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$299 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$299 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:63$271_EN[11:0]$299 [0] }
+    Consolidated identical input bits for $mux cell $procmux$952:
+      Old ports: A=13'0000000000000, B=13'1111111111111, Y=$0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300
+      New ports: A=1'0, B=1'1, Y=$0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300 [0]
+      New connections: $0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300 [12:1] = { $0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300 [0] $0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300 [0] $0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300 [0] $0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300 [0] $0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300 [0] $0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300 [0] $0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300 [0] $0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300 [0] $0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300 [0] $0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300 [0] $0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300 [0] $0$memwr$\count$kv_cache_ring.sv:64$272_EN[12:0]$300 [0] }
+    Consolidated identical input bits for $mux cell $procmux$949:
+      Old ports: A=16'0000000000000000, B=16'1111111111111111, Y=$0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301
+      New ports: A=1'0, B=1'1, Y=$0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0]
+      New connections: $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [15:1] = { $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] $0$memwr$\total_len$kv_cache_ring.sv:65$273_EN[15:0]$301 [0] }
+    Consolidated identical input bits for $mux cell $procmux$928:
+      Old ports: A=12'000000000000, B=12'111111111111, Y=$procmux$928_Y
+      New ports: A=1'0, B=1'1, Y=$procmux$928_Y [0]
+      New connections: $procmux$928_Y [11:1] = { $procmux$928_Y [0] $procmux$928_Y [0] $procmux$928_Y [0] $procmux$928_Y [0] $procmux$928_Y [0] $procmux$928_Y [0] $procmux$928_Y [0] $procmux$928_Y [0] $procmux$928_Y [0] $procmux$928_Y [0] $procmux$928_Y [0] }
+    Consolidated identical input bits for $mux cell $procmux$916:
+      Old ports: A=13'0000000000000, B=13'1111111111111, Y=$procmux$916_Y
+      New ports: A=1'0, B=1'1, Y=$procmux$916_Y [0]
+      New connections: $procmux$916_Y [12:1] = { $procmux$916_Y [0] $procmux$916_Y [0] $procmux$916_Y [0] $procmux$916_Y [0] $procmux$916_Y [0] $procmux$916_Y [0] $procmux$916_Y [0] $procmux$916_Y [0] $procmux$916_Y [0] $procmux$916_Y [0] $procmux$916_Y [0] $procmux$916_Y [0] }
+    Consolidated identical input bits for $mux cell $procmux$904:
+      Old ports: A=16'0000000000000000, B=16'1111111111111111, Y=$procmux$904_Y
+      New ports: A=1'0, B=1'1, Y=$procmux$904_Y [0]
+      New connections: $procmux$904_Y [15:1] = { $procmux$904_Y [0] $procmux$904_Y [0] $procmux$904_Y [0] $procmux$904_Y [0] $procmux$904_Y [0] $procmux$904_Y [0] $procmux$904_Y [0] $procmux$904_Y [0] $procmux$904_Y [0] $procmux$904_Y [0] $procmux$904_Y [0] $procmux$904_Y [0] $procmux$904_Y [0] $procmux$904_Y [0] $procmux$904_Y [0] }
+    Consolidated identical input bits for $mux cell $procmux$886:
+      Old ports: A=16'0000000000000000, B=16'1111111111111111, Y=$procmux$886_Y
+      New ports: A=1'0, B=1'1, Y=$procmux$886_Y [0]
+      New connections: $procmux$886_Y [15:1] = { $procmux$886_Y [0] $procmux$886_Y [0] $procmux$886_Y [0] $procmux$886_Y [0] $procmux$886_Y [0] $procmux$886_Y [0] $procmux$886_Y [0] $procmux$886_Y [0] $procmux$886_Y [0] $procmux$886_Y [0] $procmux$886_Y [0] $procmux$886_Y [0] $procmux$886_Y [0] $procmux$886_Y [0] $procmux$886_Y [0] }
+    Consolidated identical input bits for $mux cell $procmux$776:
+      Old ports: A=12'111111111111, B=12'000000000000, Y=$procmux$776_Y
+      New ports: A=1'1, B=1'0, Y=$procmux$776_Y [0]
+      New connections: $procmux$776_Y [11:1] = { $procmux$776_Y [0] $procmux$776_Y [0] $procmux$776_Y [0] $procmux$776_Y [0] $procmux$776_Y [0] $procmux$776_Y [0] $procmux$776_Y [0] $procmux$776_Y [0] $procmux$776_Y [0] $procmux$776_Y [0] $procmux$776_Y [0] }
+    Consolidated identical input bits for $mux cell $procmux$704:
+      Old ports: A=12'000000000000, B=12'111111111111, Y=$procmux$704_Y
+      New ports: A=1'0, B=1'1, Y=$procmux$704_Y [0]
+      New connections: $procmux$704_Y [11:1] = { $procmux$704_Y [0] $procmux$704_Y [0] $procmux$704_Y [0] $procmux$704_Y [0] $procmux$704_Y [0] $procmux$704_Y [0] $procmux$704_Y [0] $procmux$704_Y [0] $procmux$704_Y [0] $procmux$704_Y [0] $procmux$704_Y [0] }
+    Consolidated identical input bits for $mux cell $procmux$642:
+      Old ports: A=13'0000000000000, B=13'1111111111111, Y=$procmux$642_Y
+      New ports: A=1'0, B=1'1, Y=$procmux$642_Y [0]
+      New connections: $procmux$642_Y [12:1] = { $procmux$642_Y [0] $procmux$642_Y [0] $procmux$642_Y [0] $procmux$642_Y [0] $procmux$642_Y [0] $procmux$642_Y [0] $procmux$642_Y [0] $procmux$642_Y [0] $procmux$642_Y [0] $procmux$642_Y [0] $procmux$642_Y [0] $procmux$642_Y [0] }
+    Consolidated identical input bits for $mux cell $procmux$605:
+      Old ports: A=13'0000000000000, B=13'1111111111111, Y=$procmux$605_Y
+      New ports: A=1'0, B=1'1, Y=$procmux$605_Y [0]
+      New connections: $procmux$605_Y [12:1] = { $procmux$605_Y [0] $procmux$605_Y [0] $procmux$605_Y [0] $procmux$605_Y [0] $procmux$605_Y [0] $procmux$605_Y [0] $procmux$605_Y [0] $procmux$605_Y [0] $procmux$605_Y [0] $procmux$605_Y [0] $procmux$605_Y [0] $procmux$605_Y [0] }
+  Optimizing cells in module \kv_cache_ring.
+    Consolidated identical input bits for $mux cell $procmux$856:
+      Old ports: A=12'000000000000, B=$3$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$404, Y=$procmux$856_Y
+      New ports: A=1'0, B=$procmux$704_Y [0], Y=$procmux$856_Y [0]
+      New connections: $procmux$856_Y [11:1] = { $procmux$856_Y [0] $procmux$856_Y [0] $procmux$856_Y [0] $procmux$856_Y [0] $procmux$856_Y [0] $procmux$856_Y [0] $procmux$856_Y [0] $procmux$856_Y [0] $procmux$856_Y [0] $procmux$856_Y [0] $procmux$856_Y [0] }
+    Consolidated identical input bits for $mux cell $procmux$820:
+      Old ports: A=12'000000000000, B=$3$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$410, Y=$procmux$820_Y
+      New ports: A=1'0, B=$procmux$776_Y [0], Y=$procmux$820_Y [0]
+      New connections: $procmux$820_Y [11:1] = { $procmux$820_Y [0] $procmux$820_Y [0] $procmux$820_Y [0] $procmux$820_Y [0] $procmux$820_Y [0] $procmux$820_Y [0] $procmux$820_Y [0] $procmux$820_Y [0] $procmux$820_Y [0] $procmux$820_Y [0] $procmux$820_Y [0] }
+    Consolidated identical input bits for $mux cell $procmux$749:
+      Old ports: A=$4$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$435, B=13'0000000000000, Y=$procmux$749_Y
+      New ports: A=$procmux$605_Y [0], B=1'0, Y=$procmux$749_Y [0]
+      New connections: $procmux$749_Y [12:1] = { $procmux$749_Y [0] $procmux$749_Y [0] $procmux$749_Y [0] $procmux$749_Y [0] $procmux$749_Y [0] $procmux$749_Y [0] $procmux$749_Y [0] $procmux$749_Y [0] $procmux$749_Y [0] $procmux$749_Y [0] $procmux$749_Y [0] $procmux$749_Y [0] }
+    Consolidated identical input bits for $mux cell $procmux$677:
+      Old ports: A=13'0000000000000, B=$4$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$423, Y=$procmux$677_Y
+      New ports: A=1'0, B=$procmux$642_Y [0], Y=$procmux$677_Y [0]
+      New connections: $procmux$677_Y [12:1] = { $procmux$677_Y [0] $procmux$677_Y [0] $procmux$677_Y [0] $procmux$677_Y [0] $procmux$677_Y [0] $procmux$677_Y [0] $procmux$677_Y [0] $procmux$677_Y [0] $procmux$677_Y [0] $procmux$677_Y [0] $procmux$677_Y [0] $procmux$677_Y [0] }
+    Consolidated identical input bits for $mux cell $procmux$1051:
+      Old ports: A=$2$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$367, B=12'000000000000, Y=$0$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$303
+      New ports: A=$procmux$928_Y [0], B=1'0, Y=$0$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$303 [0]
+      New connections: $0$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$303 [11:1] = { $0$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$303 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$303 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$303 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$303 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$303 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$303 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$303 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$303 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$303 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$303 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:87$274_EN[11:0]$303 [0] }
+    Consolidated identical input bits for $mux cell $procmux$1045:
+      Old ports: A=$2$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$369, B=13'0000000000000, Y=$0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305
+      New ports: A=$procmux$916_Y [0], B=1'0, Y=$0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305 [0]
+      New connections: $0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305 [12:1] = { $0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305 [0] $0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305 [0] $0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305 [0] $0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305 [0] $0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305 [0] $0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305 [0] $0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305 [0] $0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305 [0] $0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305 [0] $0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305 [0] $0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305 [0] $0$memwr$\count$kv_cache_ring.sv:88$275_EN[12:0]$305 [0] }
+    Consolidated identical input bits for $mux cell $procmux$1039:
+      Old ports: A=$2$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$371, B=16'0000000000000000, Y=$0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307
+      New ports: A=$procmux$904_Y [0], B=1'0, Y=$0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0]
+      New connections: $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [15:1] = { $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] $0$memwr$\total_len$kv_cache_ring.sv:89$276_EN[15:0]$307 [0] }
+    Consolidated identical input bits for $mux cell $procmux$1030:
+      Old ports: A=$2$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$382, B=16'0000000000000000, Y=$0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310
+      New ports: A=$procmux$886_Y [0], B=1'0, Y=$0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0]
+      New connections: $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [15:1] = { $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] $0$memwr$\total_len$kv_cache_ring.sv:106$277_EN[15:0]$310 [0] }
+  Optimizing cells in module \kv_cache_ring.
+    Consolidated identical input bits for $mux cell $procmux$997:
+      Old ports: A=$2$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$393, B=12'000000000000, Y=$0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$321
+      New ports: A=$procmux$820_Y [0], B=1'0, Y=$0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$321 [0]
+      New connections: $0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$321 [11:1] = { $0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$321 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$321 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$321 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$321 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$321 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$321 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$321 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$321 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$321 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$321 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_EN[11:0]$321 [0] }
+    Consolidated identical input bits for $mux cell $procmux$838:
+      Old ports: A=13'0000000000000, B=$3$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$407, Y=$procmux$838_Y
+      New ports: A=1'0, B=$procmux$677_Y [0], Y=$procmux$838_Y [0]
+      New connections: $procmux$838_Y [12:1] = { $procmux$838_Y [0] $procmux$838_Y [0] $procmux$838_Y [0] $procmux$838_Y [0] $procmux$838_Y [0] $procmux$838_Y [0] $procmux$838_Y [0] $procmux$838_Y [0] $procmux$838_Y [0] $procmux$838_Y [0] $procmux$838_Y [0] $procmux$838_Y [0] }
+    Consolidated identical input bits for $mux cell $procmux$802:
+      Old ports: A=13'0000000000000, B=$3$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$413, Y=$procmux$802_Y
+      New ports: A=1'0, B=$procmux$749_Y [0], Y=$procmux$802_Y [0]
+      New connections: $procmux$802_Y [12:1] = { $procmux$802_Y [0] $procmux$802_Y [0] $procmux$802_Y [0] $procmux$802_Y [0] $procmux$802_Y [0] $procmux$802_Y [0] $procmux$802_Y [0] $procmux$802_Y [0] $procmux$802_Y [0] $procmux$802_Y [0] $procmux$802_Y [0] $procmux$802_Y [0] }
+    Consolidated identical input bits for $mux cell $procmux$1015:
+      Old ports: A=$2$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$387, B=12'000000000000, Y=$0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$315
+      New ports: A=$procmux$856_Y [0], B=1'0, Y=$0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$315 [0]
+      New connections: $0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$315 [11:1] = { $0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$315 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$315 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$315 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$315 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$315 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$315 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$315 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$315 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$315 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$315 [0] $0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_EN[11:0]$315 [0] }
+  Optimizing cells in module \kv_cache_ring.
+    Consolidated identical input bits for $mux cell $procmux$1006:
+      Old ports: A=$2$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$390, B=13'0000000000000, Y=$0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318
+      New ports: A=$procmux$838_Y [0], B=1'0, Y=$0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318 [0]
+      New connections: $0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318 [12:1] = { $0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318 [0] $0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318 [0] $0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318 [0] $0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318 [0] $0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318 [0] $0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318 [0] $0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318 [0] $0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318 [0] $0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318 [0] $0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318 [0] $0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318 [0] $0$memwr$\count$kv_cache_ring.sv:116$281_EN[12:0]$318 [0] }
+    Consolidated identical input bits for $mux cell $procmux$988:
+      Old ports: A=$2$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$396, B=13'0000000000000, Y=$0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324
+      New ports: A=$procmux$802_Y [0], B=1'0, Y=$0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324 [0]
+      New connections: $0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324 [12:1] = { $0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324 [0] $0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324 [0] $0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324 [0] $0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324 [0] $0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324 [0] $0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324 [0] $0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324 [0] $0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324 [0] $0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324 [0] $0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324 [0] $0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324 [0] $0$memwr$\count$kv_cache_ring.sv:123$283_EN[12:0]$324 [0] }
+  Optimizing cells in module \kv_cache_ring.
+Performed a total of 34 changes.
+
+3.8.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\kv_cache_ring'.
+Computing hashes of 279 cells of `\kv_cache_ring'.
+Finding duplicate cells in `\kv_cache_ring'.
+Computing hashes of 256 cells of `\kv_cache_ring'.
+Finding duplicate cells in `\kv_cache_ring'.
+Computing hashes of 245 cells of `\kv_cache_ring'.
+Finding duplicate cells in `\kv_cache_ring'.
+<suppressed ~102 debug messages>
+Removed a total of 34 cells.
+
+3.8.6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \kv_cache_ring..
+Removed 0 unused cells and 123 unused wires.
+<suppressed ~1 debug messages>
+
+3.8.7. Executing OPT_EXPR pass (perform const folding).
+Optimizing module kv_cache_ring.
+
+3.8.8. Rerunning OPT passes. (Maybe there is more to do..)
+
+3.8.9. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \kv_cache_ring..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~203 debug messages>
+
+3.8.10. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \kv_cache_ring.
+Performed a total of 0 changes.
+
+3.8.11. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\kv_cache_ring'.
+Computing hashes of 245 cells of `\kv_cache_ring'.
+Finding duplicate cells in `\kv_cache_ring'.
+Removed a total of 0 cells.
+
+3.8.12. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \kv_cache_ring..
+
+3.8.13. Executing OPT_EXPR pass (perform const folding).
+Optimizing module kv_cache_ring.
+
+3.8.14. Finished fast OPT passes. (There is nothing left to do.)
+
+3.9. Executing WREDUCE pass (reducing word size of cells).
+Removed top 30 address bits (of 32) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1301 (wr_ptr).
+Removed top 30 address bits (of 32) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1302 (count).
+Removed top 30 address bits (of 32) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1303 (total_len).
+Removed top 30 address bits (of 32) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1304 (wr_ptr).
+Removed top 30 address bits (of 32) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1305 (count).
+Removed top 30 address bits (of 32) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1306 (total_len).
+Removed top 30 address bits (of 32) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1307 (wr_ptr).
+Removed top 30 address bits (of 32) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1308 (count).
+Removed top 30 address bits (of 32) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1309 (total_len).
+Removed top 30 address bits (of 32) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1310 (wr_ptr).
+Removed top 30 address bits (of 32) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1311 (count).
+Removed top 30 address bits (of 32) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1312 (total_len).
+Removed top 3 address bits (of 5) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1313 (wr_ptr).
+Removed top 3 address bits (of 5) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1314 (count).
+Removed top 3 address bits (of 5) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1315 (total_len).
+Removed top 3 address bits (of 5) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1316 (total_len).
+Removed top 3 address bits (of 5) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1317 (wr_ptr).
+Removed top 3 address bits (of 5) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1318 (count).
+Removed top 3 address bits (of 5) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1319 (wr_ptr).
+Removed top 3 address bits (of 5) from memory read port kv_cache_ring.$kv_cache_ring.sv:149$memrd$464$\wr_ptr (wr_ptr).
+Removed top 3 address bits (of 5) from memory read port kv_cache_ring.$kv_cache_ring.sv:148$memrd$462$\count (count).
+Removed top 3 address bits (of 5) from memory read port kv_cache_ring.$kv_cache_ring.sv:137$memrd$452$\total_len (total_len).
+Removed top 3 address bits (of 5) from memory init port kv_cache_ring.$auto$proc_memwr.cc:46:proc_memwr$1320 (count).
+Removed top 3 address bits (of 5) from memory read port kv_cache_ring.$kv_cache_ring.sv:123$memrd$436$\count (count).
+Removed top 3 address bits (of 5) from memory read port kv_cache_ring.$kv_cache_ring.sv:121$memrd$429$\wr_ptr (wr_ptr).
+Removed top 3 address bits (of 5) from memory read port kv_cache_ring.$kv_cache_ring.sv:106$memrd$398$\total_len (total_len).
+Removed top 26 bits (of 32) from port A of cell kv_cache_ring.$kv_cache_ring.sv:56$lt$285 ($lt).
+Removed top 28 bits (of 32) from port B of cell kv_cache_ring.$kv_cache_ring.sv:56$lt$285 ($lt).
+Converting cell kv_cache_ring.$kv_cache_ring.sv:56$lt$285 ($lt) from signed to unsigned.
+Removed top 1 bits (of 6) from port A of cell kv_cache_ring.$kv_cache_ring.sv:56$lt$285 ($lt).
+Removed top 1 bits (of 4) from port B of cell kv_cache_ring.$kv_cache_ring.sv:56$lt$285 ($lt).
+Removed top 26 bits (of 32) from port A of cell kv_cache_ring.$kv_cache_ring.sv:57$lt$286 ($lt).
+Removed top 28 bits (of 32) from port B of cell kv_cache_ring.$kv_cache_ring.sv:57$lt$286 ($lt).
+Converting cell kv_cache_ring.$kv_cache_ring.sv:57$lt$286 ($lt) from signed to unsigned.
+Removed top 1 bits (of 6) from port A of cell kv_cache_ring.$kv_cache_ring.sv:57$lt$286 ($lt).
+Removed top 1 bits (of 4) from port B of cell kv_cache_ring.$kv_cache_ring.sv:57$lt$286 ($lt).
+Removed top 26 bits (of 32) from port A of cell kv_cache_ring.$kv_cache_ring.sv:58$lt$287 ($lt).
+Removed top 28 bits (of 32) from port B of cell kv_cache_ring.$kv_cache_ring.sv:58$lt$287 ($lt).
+Converting cell kv_cache_ring.$kv_cache_ring.sv:58$lt$287 ($lt) from signed to unsigned.
+Removed top 1 bits (of 6) from port A of cell kv_cache_ring.$kv_cache_ring.sv:58$lt$287 ($lt).
+Removed top 1 bits (of 4) from port B of cell kv_cache_ring.$kv_cache_ring.sv:58$lt$287 ($lt).
+Removed top 15 bits (of 16) from port B of cell kv_cache_ring.$kv_cache_ring.sv:106$add$399 ($add).
+Removed top 5 bits (of 13) from port B of cell kv_cache_ring.$kv_cache_ring.sv:110$ge$416 ($ge).
+Removed top 6 bits (of 7) from port B of cell kv_cache_ring.$kv_cache_ring.sv:113$add$418 ($add).
+Removed top 5 bits (of 13) from port B of cell kv_cache_ring.$kv_cache_ring.sv:115$lt$420 ($lt).
+Removed top 11 bits (of 12) from port B of cell kv_cache_ring.$kv_cache_ring.sv:121$add$430 ($add).
+Removed top 12 bits (of 13) from port B of cell kv_cache_ring.$kv_cache_ring.sv:123$add$437 ($add).
+Removed top 12 bits (of 13) from port B of cell kv_cache_ring.$kv_cache_ring.sv:130$gt$442 ($gt).
+Removed top 12 bits (of 13) from port B of cell kv_cache_ring.$kv_cache_ring.sv:136$sub$451 ($sub).
+Removed top 3 bits (of 16) from port B of cell kv_cache_ring.$kv_cache_ring.sv:137$sub$454 ($sub).
+Removed top 12 bits (of 13) from port B of cell kv_cache_ring.$kv_cache_ring.sv:139$eq$456 ($eq).
+Removed top 5 bits (of 13) from port B of cell kv_cache_ring.$kv_cache_ring.sv:142$eq$459 ($eq).
+Removed top 12 bits (of 13) from port B of cell kv_cache_ring.$kv_cache_ring.sv:163$sub$471 ($sub).
+Removed top 15 bits (of 16) from port B of cell kv_cache_ring.$kv_cache_ring.sv:164$add$472 ($add).
+Removed top 12 bits (of 13) from port B of cell kv_cache_ring.$kv_cache_ring.sv:166$eq$473 ($eq).
+Removed top 6 bits (of 7) from port B of cell kv_cache_ring.$kv_cache_ring.sv:170$add$474 ($add).
+Removed top 11 bits (of 12) from port B of cell kv_cache_ring.$kv_cache_ring.sv:173$add$475 ($add).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$994 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$1003 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$1012 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$1021 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$1036 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$1054 ($mux).
+Removed top 5 bits (of 12) from mux cell kv_cache_ring.$procmux$1160 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$814 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$832 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$850 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$868 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$898 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$934 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$695 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$722 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$767 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$794 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$629 ($mux).
+Removed top 3 bits (of 5) from mux cell kv_cache_ring.$procmux$666 ($mux).
+Removed top 3 bits (of 5) from wire kv_cache_ring.$4$memwr$\count$kv_cache_ring.sv:116$281_ADDR[4:0]$421.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$3$memwr$\count$kv_cache_ring.sv:123$283_ADDR[4:0]$411.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$3$memwr$\wr_ptr$kv_cache_ring.sv:121$282_ADDR[4:0]$408.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$3$memwr$\count$kv_cache_ring.sv:116$281_ADDR[4:0]$405.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$3$memwr$\wr_ptr$kv_cache_ring.sv:111$280_ADDR[4:0]$402.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$2$memwr$\count$kv_cache_ring.sv:123$283_ADDR[4:0]$394.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$2$memwr$\wr_ptr$kv_cache_ring.sv:121$282_ADDR[4:0]$391.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$2$memwr$\count$kv_cache_ring.sv:116$281_ADDR[4:0]$388.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$2$memwr$\wr_ptr$kv_cache_ring.sv:111$280_ADDR[4:0]$385.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$2$memwr$\total_len$kv_cache_ring.sv:106$277_ADDR[4:0]$380.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$2$memwr$\count$kv_cache_ring.sv:88$275_ADDR[4:0]$368.
+Removed top 5 bits (of 12) from wire kv_cache_ring.$procmux$1160_Y.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$0$memwr$\count$kv_cache_ring.sv:123$283_ADDR[4:0]$322.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$0$memwr$\wr_ptr$kv_cache_ring.sv:121$282_ADDR[4:0]$319.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$0$memwr$\count$kv_cache_ring.sv:116$281_ADDR[4:0]$316.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$0$memwr$\wr_ptr$kv_cache_ring.sv:111$280_ADDR[4:0]$313.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$0$memwr$\total_len$kv_cache_ring.sv:106$277_ADDR[4:0]$308.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$0$memwr$\count$kv_cache_ring.sv:88$275_ADDR[4:0]$304.
+Removed top 3 bits (of 5) from wire kv_cache_ring.$4$memwr$\count$kv_cache_ring.sv:123$283_ADDR[4:0]$433.
+
+3.10. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \kv_cache_ring..
+Removed 0 unused cells and 19 unused wires.
+<suppressed ~1 debug messages>
+
+3.11. Executing MEMORY_COLLECT pass (generating $mem cells).
+
+3.12. Executing OPT pass (performing simple optimizations).
+
+3.12.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module kv_cache_ring.
+
+3.12.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\kv_cache_ring'.
+Computing hashes of 222 cells of `\kv_cache_ring'.
+Finding duplicate cells in `\kv_cache_ring'.
+Removed a total of 0 cells.
+
+3.12.3. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \kv_cache_ring..
+
+3.12.4. Finished fast OPT passes.
+
+3.13. Executing SORT pass.
+
+3.14. Printing statistics.
+
+=== kv_cache_ring ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      222 wires
+     1276 wire bits
+       30 public wires
+      114 public wire bits
+       24 ports
+       96 port bits
+      222 cells
+        7   $add
+       15   $check
+       16   $dff
+       10   $eq
+        2   $ge
+        1   $gt
+       13   $logic_and
+       14   $logic_not
+        4   $logic_or
+        5   $lt
+        3   $mem_v2
+      129   $mux
+        3   $sub
+
+3.15. Executing CHECK pass (checking for obvious problems).
+Checking module kv_cache_ring...
+Found and reported 0 problems.
+
+4. Executing HIERARCHY pass (managing design hierarchy).
+Attribute `top' found on module `kv_cache_ring'. Setting top module to kv_cache_ring.
+
+4.1. Analyzing design hierarchy..
+Top module:  \kv_cache_ring
+
+4.2. Analyzing design hierarchy..
+Top module:  \kv_cache_ring
+Removed 0 unused modules.
+Module kv_cache_ring directly or indirectly contains formal properties -> setting "keep" attribute.
+
+5. Executing jny backend.
+
+6. Executing RTLIL backend.
+Output filename: ../model/design.il
+
+End of script. Logfile hash: 438d21f45b, time: 0.46s, user: 0.22s, system: 0.08s, MEM: 23.14 MB peak
+Yosys 0.71+140 (git sha1 0aea618d4, Release, Clang /usr/bin/clang++ 21.1.8)
+Time spent: 14% 1x chparam (0 sec), 12% 5x opt_clean (0 sec), ...

@@ -1,0 +1,2872 @@
+{
+  "$schema": "https://raw.githubusercontent.com/YosysHQ/yosys/main/misc/jny.schema.json",
+  "generator": "Yosys 0.71+140 (git sha1 0aea618d4, Release, Clang /usr/bin/clang++ 21.1.8)",
+  "version": "0.0.1",
+  "invocation": "write_jny -no-connections ../model/design.json ",
+  "features": ["attributes", "properties"],
+  "modules": [
+      {
+        "name": "kv_cache_ring",
+        "cell_sorts": [
+          {
+            "type": "$mem_v2",
+            "ports": [
+                {
+                  "name": "RD_ADDR",
+                  "direction": "io",
+                  "range": [4, 0]
+                },
+                {
+                  "name": "RD_ARST",
+                  "direction": "io",
+                  "range": [2, 0]
+                },
+                {
+                  "name": "RD_CLK",
+                  "direction": "io",
+                  "range": [2, 0]
+                },
+                {
+                  "name": "RD_DATA",
+                  "direction": "",
+                  "range": [26, 0]
+                },
+                {
+                  "name": "RD_EN",
+                  "direction": "io",
+                  "range": [2, 0]
+                },
+                {
+                  "name": "RD_SRST",
+                  "direction": "io",
+                  "range": [2, 0]
+                },
+                {
+                  "name": "WR_ADDR",
+                  "direction": "io",
+                  "range": [14, 0]
+                },
+                {
+                  "name": "WR_CLK",
+                  "direction": "io",
+                  "range": [7, 0]
+                },
+                {
+                  "name": "WR_DATA",
+                  "direction": "io",
+                  "range": [91, 0]
+                },
+                {
+                  "name": "WR_EN",
+                  "direction": "io",
+                  "range": [91, 0]
+                }
+            ],
+            "cells": [
+                {
+                  "name": "count",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:46.24-46.29"
+                  },
+                  "parameters": {
+                    "ABITS": "00000000000000000000000000000010",
+                    "INIT": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "MEMID": "\\count",
+                    "OFFSET": "00000000000000000000000000000000",
+                    "RD_ARST_VALUE": "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "RD_CE_OVER_SRST": "00",
+                    "RD_CLK_ENABLE": "00",
+                    "RD_CLK_POLARITY": "00",
+                    "RD_COLLISION_X_MASK": "00000000000000",
+                    "RD_INIT_VALUE": "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "RD_PORTS": "00000000000000000000000000000010",
+                    "RD_SRST_VALUE": "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "RD_TRANSPARENCY_MASK": "00000000000000",
+                    "RD_WIDE_CONTINUATION": "00",
+                    "SIZE": "00000000000000000000000000000100",
+                    "WIDTH": "00000000000000000000000000001101",
+                    "WR_CLK_ENABLE": "1111111",
+                    "WR_CLK_POLARITY": "1111111",
+                    "WR_PORTS": "00000000000000000000000000000111",
+                    "WR_PRIORITY_MASK": "0010000001000000000000000111000001100000010000000",
+                    "WR_WIDE_CONTINUATION": "0000000"
+                  }
+                },
+                {
+                  "name": "total_len",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:47.24-47.33"
+                  },
+                  "parameters": {
+                    "ABITS": "00000000000000000000000000000010",
+                    "INIT": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "MEMID": "\\total_len",
+                    "OFFSET": "00000000000000000000000000000000",
+                    "RD_ARST_VALUE": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "RD_CE_OVER_SRST": "00",
+                    "RD_CLK_ENABLE": "00",
+                    "RD_CLK_POLARITY": "00",
+                    "RD_COLLISION_X_MASK": "000000000000",
+                    "RD_INIT_VALUE": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "RD_PORTS": "00000000000000000000000000000010",
+                    "RD_SRST_VALUE": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "RD_TRANSPARENCY_MASK": "000000000000",
+                    "RD_WIDE_CONTINUATION": "00",
+                    "SIZE": "00000000000000000000000000000100",
+                    "WIDTH": "00000000000000000000000000010000",
+                    "WR_CLK_ENABLE": "111111",
+                    "WR_CLK_POLARITY": "111111",
+                    "WR_PORTS": "00000000000000000000000000000110",
+                    "WR_PRIORITY_MASK": "010000000000000111000011000001000000",
+                    "WR_WIDE_CONTINUATION": "000000"
+                  }
+                },
+                {
+                  "name": "wr_ptr",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:45.24-45.30"
+                  },
+                  "parameters": {
+                    "ABITS": "00000000000000000000000000000010",
+                    "INIT": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "MEMID": "\\wr_ptr",
+                    "OFFSET": "00000000000000000000000000000000",
+                    "RD_ARST_VALUE": "xxxxxxxxxxxxxxxxxxxxxxxx",
+                    "RD_CE_OVER_SRST": "00",
+                    "RD_CLK_ENABLE": "00",
+                    "RD_CLK_POLARITY": "00",
+                    "RD_COLLISION_X_MASK": "00000000000000",
+                    "RD_INIT_VALUE": "xxxxxxxxxxxxxxxxxxxxxxxx",
+                    "RD_PORTS": "00000000000000000000000000000010",
+                    "RD_SRST_VALUE": "xxxxxxxxxxxxxxxxxxxxxxxx",
+                    "RD_TRANSPARENCY_MASK": "00000000000000",
+                    "RD_WIDE_CONTINUATION": "00",
+                    "SIZE": "00000000000000000000000000000100",
+                    "WIDTH": "00000000000000000000000000001100",
+                    "WR_CLK_ENABLE": "1111111",
+                    "WR_CLK_POLARITY": "1111111",
+                    "WR_PORTS": "00000000000000000000000000000111",
+                    "WR_PRIORITY_MASK": "0010000001000000000000000111000001100000010000000",
+                    "WR_WIDE_CONTINUATION": "0000000"
+                  }
+                }
+            ]
+          },
+          {
+            "type": "$mux",
+            "ports": [
+                {
+                  "name": "A",
+                  "direction": "io",
+                  "range": [12, 0]
+                },
+                {
+                  "name": "B",
+                  "direction": "io",
+                  "range": [12, 0]
+                },
+                {
+                  "name": "S",
+                  "direction": "io",
+                  "range": [0, 0]
+                },
+                {
+                  "name": "Y",
+                  "direction": "",
+                  "range": [12, 0]
+                }
+            ],
+            "cells": [
+                {
+                  "name": "$procmux$1000",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$1003",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$1006",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1009",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$1012",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$1015",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1018",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$1021",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$1030",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1033",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000010000"
+                  }
+                },
+                {
+                  "name": "$procmux$1036",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$1051",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1054",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$1057",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:90.21-90.62|kv_cache_ring.sv:90.17-97.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1059",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:86.17-86.52|kv_cache_ring.sv:86.13-98.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1062",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:156.21-156.35|kv_cache_ring.sv:156.17-175.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1064",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:155.26-155.109|kv_cache_ring.sv:155.22-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1068",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:130.21-131.93|kv_cache_ring.sv:130.17-154.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1070",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:129.17-129.27|kv_cache_ring.sv:129.13-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1073",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1076",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:90.21-90.62|kv_cache_ring.sv:90.17-97.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$1078",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:86.17-86.52|kv_cache_ring.sv:86.13-98.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$1081",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:156.21-156.35|kv_cache_ring.sv:156.17-175.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$1083",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:155.26-155.109|kv_cache_ring.sv:155.22-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$1087",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:130.21-131.93|kv_cache_ring.sv:130.17-154.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$1089",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:129.17-129.27|kv_cache_ring.sv:129.13-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$1092",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$1095",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:90.21-90.62|kv_cache_ring.sv:90.17-97.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1097",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:86.17-86.52|kv_cache_ring.sv:86.13-98.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1100",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:156.21-156.35|kv_cache_ring.sv:156.17-175.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1102",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:155.26-155.109|kv_cache_ring.sv:155.22-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1106",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:130.21-131.93|kv_cache_ring.sv:130.17-154.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1108",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:129.17-129.27|kv_cache_ring.sv:129.13-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1111",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1114",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:90.21-90.62|kv_cache_ring.sv:90.17-97.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1116",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:86.17-86.52|kv_cache_ring.sv:86.13-98.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1120",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:155.26-155.109|kv_cache_ring.sv:155.22-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1124",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:130.21-131.93|kv_cache_ring.sv:130.17-154.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1126",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:129.17-129.27|kv_cache_ring.sv:129.13-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1129",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1132",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:156.21-156.35|kv_cache_ring.sv:156.17-175.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000010000"
+                  }
+                },
+                {
+                  "name": "$procmux$1134",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:155.26-155.109|kv_cache_ring.sv:155.22-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000010000"
+                  }
+                },
+                {
+                  "name": "$procmux$1138",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:130.21-131.93|kv_cache_ring.sv:130.17-154.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000010000"
+                  }
+                },
+                {
+                  "name": "$procmux$1140",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:129.17-129.27|kv_cache_ring.sv:129.13-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000010000"
+                  }
+                },
+                {
+                  "name": "$procmux$1143",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000010000"
+                  }
+                },
+                {
+                  "name": "$procmux$1146",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:167.25-167.39|kv_cache_ring.sv:167.21-174.24"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$1149",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:156.21-156.35|kv_cache_ring.sv:156.17-175.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$1151",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:155.26-155.109|kv_cache_ring.sv:155.22-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$1156",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:148.29-148.62|kv_cache_ring.sv:148.25-152.28"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$1160",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:142.29-142.61|kv_cache_ring.sv:142.25-146.28"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000111"
+                  }
+                },
+                {
+                  "name": "$procmux$1162",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:141.25-141.40|kv_cache_ring.sv:141.21-153.24"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$1164",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:130.21-131.93|kv_cache_ring.sv:130.17-154.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$1166",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:129.17-129.27|kv_cache_ring.sv:129.13-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$1169",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$1173",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:130.21-131.93|kv_cache_ring.sv:130.17-154.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000101"
+                  }
+                },
+                {
+                  "name": "$procmux$1175",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:129.17-129.27|kv_cache_ring.sv:129.13-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000101"
+                  }
+                },
+                {
+                  "name": "$procmux$1178",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000101"
+                  }
+                },
+                {
+                  "name": "$procmux$1181",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:90.21-90.62|kv_cache_ring.sv:90.17-97.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1183",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:86.17-86.52|kv_cache_ring.sv:86.13-98.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1186",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:156.21-156.35|kv_cache_ring.sv:156.17-175.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1188",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:155.26-155.109|kv_cache_ring.sv:155.22-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1192",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:130.21-131.93|kv_cache_ring.sv:130.17-154.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1194",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:129.17-129.27|kv_cache_ring.sv:129.13-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1197",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1200",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:90.21-90.62|kv_cache_ring.sv:90.17-97.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1202",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:86.17-86.52|kv_cache_ring.sv:86.13-98.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1205",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:156.21-156.35|kv_cache_ring.sv:156.17-175.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1207",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:155.26-155.109|kv_cache_ring.sv:155.22-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1211",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:130.21-131.93|kv_cache_ring.sv:130.17-154.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1213",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:129.17-129.27|kv_cache_ring.sv:129.13-176.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1216",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1220",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:108.21-108.38|kv_cache_ring.sv:108.17-125.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1222",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1225",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$1228",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000010000"
+                  }
+                },
+                {
+                  "name": "$procmux$1231",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000010000"
+                  }
+                },
+                {
+                  "name": "$procmux$1235",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:108.21-108.38|kv_cache_ring.sv:108.17-125.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$1237",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$1240",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$1243",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000101"
+                  }
+                },
+                {
+                  "name": "$procmux$1246",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000101"
+                  }
+                },
+                {
+                  "name": "$procmux$535",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:206.17-206.43|kv_cache_ring.sv:206.13-212.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$537",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:194.13-194.25|kv_cache_ring.sv:194.9-213.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$547",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:201.17-201.27|kv_cache_ring.sv:201.13-205.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$549",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:194.13-194.25|kv_cache_ring.sv:194.9-213.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$551",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:198.17-198.44|kv_cache_ring.sv:198.13-200.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$553",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:194.13-194.25|kv_cache_ring.sv:194.9-213.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$557",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:194.13-194.25|kv_cache_ring.sv:194.9-213.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$559",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:187.13-187.26|kv_cache_ring.sv:187.9-189.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$605",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:122.25-122.59|kv_cache_ring.sv:122.21-124.24"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$617",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:122.25-122.59|kv_cache_ring.sv:122.21-124.24"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$629",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:122.25-122.59|kv_cache_ring.sv:122.21-124.24"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$642",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:115.25-115.58|kv_cache_ring.sv:115.21-117.24"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$654",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:115.25-115.58|kv_cache_ring.sv:115.21-117.24"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$666",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:115.25-115.58|kv_cache_ring.sv:115.21-117.24"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$677",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:108.21-108.38|kv_cache_ring.sv:108.17-125.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$686",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:108.21-108.38|kv_cache_ring.sv:108.17-125.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$695",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:108.21-108.38|kv_cache_ring.sv:108.17-125.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$704",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:108.21-108.38|kv_cache_ring.sv:108.17-125.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$713",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:108.21-108.38|kv_cache_ring.sv:108.17-125.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$722",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:108.21-108.38|kv_cache_ring.sv:108.17-125.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$749",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:108.21-108.38|kv_cache_ring.sv:108.17-125.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$758",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:108.21-108.38|kv_cache_ring.sv:108.17-125.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$767",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:108.21-108.38|kv_cache_ring.sv:108.17-125.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$776",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:108.21-108.38|kv_cache_ring.sv:108.17-125.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$785",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:108.21-108.38|kv_cache_ring.sv:108.17-125.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$794",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:108.21-108.38|kv_cache_ring.sv:108.17-125.20"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$802",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$808",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$814",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$820",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$826",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$832",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$838",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$844",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$850",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$856",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$862",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procmux$868",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$892",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000010000"
+                  }
+                },
+                {
+                  "name": "$procmux$898",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$928",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:86.17-86.52|kv_cache_ring.sv:86.13-98.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$934",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:86.17-86.52|kv_cache_ring.sv:86.13-98.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$940",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:101.17-102.91|kv_cache_ring.sv:101.13-126.16"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$982",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$988",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procmux$991",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procmux$994",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000010"
+                  }
+                },
+                {
+                  "name": "$procmux$997",
+                  "attributes": {
+                    "full_case": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:61.13-61.32|kv_cache_ring.sv:61.9-177.12"
+                  },
+                  "parameters": {
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                }
+            ]
+          },
+          {
+            "type": "$logic_or",
+            "ports": [
+                {
+                  "name": "A",
+                  "direction": "io",
+                  "range": [0, 0]
+                },
+                {
+                  "name": "B",
+                  "direction": "io",
+                  "range": [0, 0]
+                },
+                {
+                  "name": "Y",
+                  "direction": "",
+                  "range": [0, 0]
+                }
+            ],
+            "cells": [
+                {
+                  "name": "$kv_cache_ring.sv:190$logic_or$483",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:190.17-190.49"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:191$logic_or$486",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:191.17-191.53"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:192$logic_or$489",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:192.17-192.45"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:206$logic_or$517",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:206.23-206.42"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                }
+            ]
+          },
+          {
+            "type": "$sub",
+            "ports": [
+                {
+                  "name": "A",
+                  "direction": "io",
+                  "range": [13, 0]
+                },
+                {
+                  "name": "B",
+                  "direction": "io",
+                  "range": [0, 0]
+                },
+                {
+                  "name": "Y",
+                  "direction": "",
+                  "range": [13, 0]
+                }
+            ],
+            "cells": [
+                {
+                  "name": "$kv_cache_ring.sv:136$sub$451",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:136.39-136.81"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:137$sub$454",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:137.39-137.107"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000010000",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000001101",
+                    "Y_WIDTH": "00000000000000000000000000010000"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:163$sub$471",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:163.37-163.70"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000001101"
+                  }
+                }
+            ]
+          },
+          {
+            "type": "$gt",
+            "ports": [
+                {
+                  "name": "A",
+                  "direction": "io",
+                  "range": [13, 0]
+                },
+                {
+                  "name": "B",
+                  "direction": "io",
+                  "range": [0, 0]
+                },
+                {
+                  "name": "Y",
+                  "direction": "",
+                  "range": [0, 0]
+                }
+            ],
+            "cells": [
+                {
+                  "name": "$kv_cache_ring.sv:130$gt$442",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:130.53-130.75"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                }
+            ]
+          },
+          {
+            "type": "$dff",
+            "ports": [
+                {
+                  "name": "CLK",
+                  "direction": "io",
+                  "range": [0, 0]
+                },
+                {
+                  "name": "D",
+                  "direction": "io",
+                  "range": [0, 0]
+                },
+                {
+                  "name": "Q",
+                  "direction": "",
+                  "range": [0, 0]
+                }
+            ],
+            "cells": [
+                {
+                  "name": "$procdff$1248",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:184.5-214.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procdff$1249",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:184.5-214.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procdff$1250",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:60.5-178.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procdff$1251",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:60.5-178.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000000101"
+                  }
+                },
+                {
+                  "name": "$procdff$1252",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:60.5-178.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procdff$1253",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:60.5-178.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000010000"
+                  }
+                },
+                {
+                  "name": "$procdff$1254",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:60.5-178.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procdff$1255",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:60.5-178.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procdff$1256",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:60.5-178.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procdff$1257",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:60.5-178.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000000101"
+                  }
+                },
+                {
+                  "name": "$procdff$1258",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:60.5-178.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$procdff$1259",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:60.5-178.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000010000"
+                  }
+                },
+                {
+                  "name": "$procdff$1260",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:60.5-178.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procdff$1261",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:60.5-178.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$procdff$1262",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:60.5-178.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$procdff$1263",
+                  "attributes": {
+                    "always_ff": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:60.5-178.8"
+                  },
+                  "parameters": {
+                    "CLK_POLARITY": "1",
+                    "WIDTH": "00000000000000000000000000000001"
+                  }
+                }
+            ]
+          },
+          {
+            "type": "$lt",
+            "ports": [
+                {
+                  "name": "A",
+                  "direction": "io",
+                  "range": [13, 0]
+                },
+                {
+                  "name": "B",
+                  "direction": "io",
+                  "range": [8, 0]
+                },
+                {
+                  "name": "Y",
+                  "direction": "",
+                  "range": [0, 0]
+                }
+            ],
+            "cells": [
+                {
+                  "name": "$kv_cache_ring.sv:115$lt$420",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:115.25-115.58"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000001000",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:122$lt$432",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:122.25-122.59"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000001101",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:56$lt$285",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:56.31-56.62"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000011",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:57$lt$286",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:57.31-57.64"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000011",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:58$lt$287",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:58.31-58.60"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000011",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                }
+            ]
+          },
+          {
+            "type": "$ge",
+            "ports": [
+                {
+                  "name": "A",
+                  "direction": "io",
+                  "range": [13, 0]
+                },
+                {
+                  "name": "B",
+                  "direction": "io",
+                  "range": [8, 0]
+                },
+                {
+                  "name": "Y",
+                  "direction": "",
+                  "range": [0, 0]
+                }
+            ],
+            "cells": [
+                {
+                  "name": "$kv_cache_ring.sv:110$ge$416",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:110.37-110.71"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000001000",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:120$ge$428",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:120.37-120.72"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000001101",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                }
+            ]
+          },
+          {
+            "type": "$add",
+            "ports": [
+                {
+                  "name": "A",
+                  "direction": "io",
+                  "range": [16, 0]
+                },
+                {
+                  "name": "B",
+                  "direction": "io",
+                  "range": [0, 0]
+                },
+                {
+                  "name": "Y",
+                  "direction": "",
+                  "range": [16, 0]
+                }
+            ],
+            "cells": [
+                {
+                  "name": "$kv_cache_ring.sv:106$add$399",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:106.44-106.75"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000010000",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000010000"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:113$add$418",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:113.26-113.85"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000111",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000111"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:121$add$430",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:121.45-121.94"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001100",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000001100"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:123$add$437",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:123.48-123.92"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000001101"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:164$add$472",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:164.37-164.57"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000010000",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000010000"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:170$add$474",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:170.30-170.80"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000111",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000111"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:173$add$475",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:173.40-173.80"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001100",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000001100"
+                  }
+                }
+            ]
+          },
+          {
+            "type": "$logic_not",
+            "ports": [
+                {
+                  "name": "A",
+                  "direction": "io",
+                  "range": [0, 0]
+                },
+                {
+                  "name": "Y",
+                  "direction": "",
+                  "range": [0, 0]
+                }
+            ],
+            "cells": [
+                {
+                  "name": "$kv_cache_ring.sv:102$logic_not$378",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:102.17-102.91"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:131$logic_not$447",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:131.21-131.93"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:155$logic_not$468",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:155.39-155.109"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:190$logic_not$482",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:190.17-190.30"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:191$logic_not$485",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:191.17-191.35"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:192$logic_not$488",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:192.17-192.28"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:197$eq$493",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:197.50-197.64"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001101",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:199$eq$498",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:199.25-199.58"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000101",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:206$logic_not$516",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:206.23-206.29"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:207$logic_not$507",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:207.25-207.35"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:208$logic_not$509",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:208.25-208.34"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:209$logic_not$511",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:209.25-209.34"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:210$logic_not$513",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:210.25-210.37"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:211$logic_not$515",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:211.25-211.36"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                }
+            ]
+          },
+          {
+            "type": "$eq",
+            "ports": [
+                {
+                  "name": "A",
+                  "direction": "io",
+                  "range": [5, 0]
+                },
+                {
+                  "name": "B",
+                  "direction": "io",
+                  "range": [5, 0]
+                },
+                {
+                  "name": "Y",
+                  "direction": "",
+                  "range": [0, 0]
+                }
+            ],
+            "cells": [
+                {
+                  "name": "$kv_cache_ring.sv:102$eq$376",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:102.59-102.89"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000101",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:131$eq$445",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:131.63-131.91"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000101",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:139$eq$456",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:139.40-139.83"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:142$eq$459",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:142.29-142.61"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000001000",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:148$eq$463",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:148.29-148.62"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000001101",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:155$eq$466",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:155.81-155.107"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000101",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:166$eq$473",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:166.38-166.72"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000001101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:196$eq$491",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:196.21-196.42"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:197$eq$495",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:197.21-197.66"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:90$eq$372",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:90.35-90.61"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000101",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000101",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                }
+            ]
+          },
+          {
+            "type": "$check",
+            "ports": [
+                {
+                  "name": "A",
+                  "direction": "io",
+                  "range": [0, 0]
+                },
+                {
+                  "name": "ARGS",
+                  "direction": "io",
+                  "range": [0, 0]
+                },
+                {
+                  "name": "EN",
+                  "direction": "io",
+                  "range": [0, 0]
+                },
+                {
+                  "name": "TRG",
+                  "direction": "io",
+                  "range": [0, 0]
+                }
+            ],
+            "cells": [
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_188_assume_479",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_188_assume_479",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:188.13-188.28"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assume",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111111111",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_190_assume_481",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_190_assume_481",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:190.9-190.50"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assume",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111111110",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_191_assume_484",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_191_assume_484",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:191.9-191.54"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assume",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111111101",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_192_assume_487",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_192_assume_487",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:192.9-192.46"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assume",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111111100",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_196_assert_490",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_196_assert_490",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:196.13-196.43"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assert",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111111011",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_197_assert_492",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_197_assert_492",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:197.13-197.67"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assert",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111111010",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_199_assert_497",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_199_assert_497",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:199.17-199.59"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assert",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111111001",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_202_assert_500",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_202_assert_500",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:202.17-202.35"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assert",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111111000",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_203_assert_502",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_203_assert_502",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:203.17-203.38"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assert",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111110111",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_204_assert_504",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_204_assert_504",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:204.17-204.37"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assert",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111110110",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_207_assert_506",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_207_assert_506",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:207.17-207.36"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assert",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111110101",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_208_assert_508",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_208_assert_508",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:208.17-208.35"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assert",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111110100",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_209_assert_510",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_209_assert_510",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:209.17-209.35"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assert",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111110011",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_210_assert_512",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_210_assert_512",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:210.17-210.38"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assert",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111110010",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "_witness_.check_kv_cache_ring_sv_211_assert_514",
+                  "attributes": {
+                    "hdlname": "_witness_ check_kv_cache_ring_sv_211_assert_514",
+                    "keep": "00000000000000000000000000000001",
+                    "src": "kv_cache_ring.sv:211.17-211.37"
+                  },
+                  "parameters": {
+                    "ARGS_WIDTH": "00000000000000000000000000000000",
+                    "FLAVOR": "assert",
+                    "FORMAT": true,
+                    "PRIORITY": "11111111111111111111111111110001",
+                    "TRG_ENABLE": "00000000000000000000000000000001",
+                    "TRG_POLARITY": "1",
+                    "TRG_WIDTH": "00000000000000000000000000000001"
+                  }
+                }
+            ]
+          },
+          {
+            "type": "$logic_and",
+            "ports": [
+                {
+                  "name": "A",
+                  "direction": "io",
+                  "range": [0, 0]
+                },
+                {
+                  "name": "B",
+                  "direction": "io",
+                  "range": [0, 0]
+                },
+                {
+                  "name": "Y",
+                  "direction": "",
+                  "range": [0, 0]
+                }
+            ],
+            "cells": [
+                {
+                  "name": "$kv_cache_ring.sv:101$logic_and$374",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:101.17-101.48"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:101$logic_and$379",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:101.17-102.91"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:102$logic_and$377",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:102.19-102.90"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:130$logic_and$440",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:130.21-130.48"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:130$logic_and$443",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:130.21-130.76"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:130$logic_and$448",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:130.21-131.93"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:131$logic_and$446",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:131.23-131.92"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:155$logic_and$465",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:155.41-155.76"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:155$logic_and$467",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:155.41-155.108"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:155$logic_and$469",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:155.26-155.109"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:197$logic_and$494",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:197.36-197.65"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:198$logic_and$496",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:198.17-198.44"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                },
+                {
+                  "name": "$kv_cache_ring.sv:90$logic_and$373",
+                  "attributes": {
+                    "src": "kv_cache_ring.sv:90.21-90.62"
+                  },
+                  "parameters": {
+                    "A_SIGNED": "00000000000000000000000000000000",
+                    "A_WIDTH": "00000000000000000000000000000001",
+                    "B_SIGNED": "00000000000000000000000000000000",
+                    "B_WIDTH": "00000000000000000000000000000001",
+                    "Y_WIDTH": "00000000000000000000000000000001"
+                  }
+                }
+            ]
+          }
+        ],
+        "attributes": {
+            "keep": "00000000000000000000000000000001",
+            "hdlname": "kv_cache_ring",
+            "dynports": "32sd 1",
+            "top": "00000000000000000000000000000001",
+            "src": "kv_cache_ring.sv:3.1-217.10"
+        }
+      }
+  ]
+}
