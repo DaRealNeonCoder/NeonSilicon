@@ -7,6 +7,7 @@ from typing import Callable
 
 from model.gpt_oss_top import GptOssTopModel
 from model.weight_dma import DmaDescriptor, stream_weights
+from neon_mxdot.model.mxdot_model import block_dot
 
 
 @dataclass(frozen=True)
@@ -62,3 +63,21 @@ class GptOssSocModel:
     ) -> list[tuple[int, bool]]:
         desc = self.gemv_descriptor(op, layer, expert_slot)
         return stream_weights(read_word, desc)
+
+    def expected_gemv_dots(
+        self,
+        read_word: Callable[[int], int],
+        op: int,
+        layer: int,
+        expert_slot: int,
+        xq: list[int],
+        e_in: int,
+    ) -> list[tuple[int, int]]:
+        """Return list of (signed_dot_17bit, e_out) for each 4-word (16-byte) block."""
+        words = [w for w, _ in self.expected_gemv_stream(read_word, op, layer, expert_slot)]
+        out: list[tuple[int, int]] = []
+        for i in range(0, len(words) - (len(words) % 4), 4):
+            codes = b"".join(words[i + k].to_bytes(4, "little") for k in range(4))
+            dot = block_dot(codes, xq)
+            out.append((dot, e_in & 0xFF))
+        return out

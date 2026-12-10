@@ -27,6 +27,7 @@ module gpt_oss_soc #(
     parameter int ROW_W              = 13,
     parameter int COL_W              = 9,
     parameter int DQ_W               = 16,
+    parameter int GEMV_ROWS          = 1,
     parameter logic [COUNT_W-1:0]      QKV_NUM_WORDS      = 16'd8,
     parameter logic [COUNT_W-1:0]      O_PROJ_NUM_WORDS   = 16'd4,
     parameter logic [COUNT_W-1:0]      EXPERT_NUM_WORDS   = 16'd4,
@@ -58,6 +59,13 @@ module gpt_oss_soc #(
     input  logic                    weight_out_ready,
     output logic [31:0]             weight_out_data,
     output logic                    weight_out_last,
+
+    // MXFP4 x INT8 GEMV datapath (mxdot_wide_array)
+    input  logic [255:0]            gemv_xq_blk,
+    input  logic [GEMV_ROWS*8-1:0]  gemv_e_flat,
+    output logic                    gemv_dot_valid,
+    output logic [GEMV_ROWS*17-1:0] gemv_dot_flat,
+    output logic [GEMV_ROWS*8-1:0]  gemv_e_out_flat,
 
     // RMSNorm streaming interface
     output logic                    rmsnorm_req_valid,
@@ -401,6 +409,56 @@ module gpt_oss_soc #(
         .sd_dq_in  (sdram_dq_in),
         .sd_dq_oe  (sdram_dq_oe),
         .sd_cke    (sdram_cke)
+    );
+
+    // ------------------------------------------------------------------
+    // 4. mxdot_wide_array (consumes 32-bit weight_dma stream)
+    // ------------------------------------------------------------------
+    localparam int GEMV_WORDS_PER_BLK = GEMV_ROWS * 4;
+    localparam int GEMV_WORD_IDX_W    = (GEMV_WORDS_PER_BLK > 1) ? $clog2(GEMV_WORDS_PER_BLK) : 1;
+
+    logic [GEMV_WORD_IDX_W-1:0]   mxdot_word_idx;
+    logic [GEMV_ROWS*128-1:0]     mxdot_codes_buf;
+    logic [GEMV_ROWS*128-1:0]     mxdot_codes_flat;
+    logic                         mxdot_in_valid;
+
+    always_ff @(posedge clk) begin
+        if (!rst_n) begin
+            mxdot_word_idx   <= '0;
+            mxdot_codes_buf  <= '0;
+            mxdot_codes_flat <= '0;
+            mxdot_in_valid   <= 1'b0;
+        end else begin
+            mxdot_in_valid <= 1'b0;
+
+            if (dma_desc_valid && dma_desc_ready) begin
+                mxdot_word_idx <= '0;
+            end else if (weight_out_valid && weight_out_ready) begin
+                if (mxdot_word_idx == GEMV_WORD_IDX_W'(GEMV_WORDS_PER_BLK - 1)) begin
+                    mxdot_codes_flat <= mxdot_codes_buf;
+                    mxdot_codes_flat[32*(GEMV_WORDS_PER_BLK-1) +: 32] <= weight_out_data;
+                    mxdot_in_valid   <= 1'b1;
+                    mxdot_word_idx   <= '0;
+                end else begin
+                    mxdot_codes_buf[32*mxdot_word_idx +: 32] <= weight_out_data;
+                    mxdot_word_idx <= weight_out_last ? '0 : (mxdot_word_idx + 1'b1);
+                end
+            end
+        end
+    end
+
+    mxdot_wide_array #(
+        .ROWS (GEMV_ROWS)
+    ) u_mxdot_wide_array (
+        .clk        (clk),
+        .rst_n      (rst_n),
+        .in_valid   (mxdot_in_valid),
+        .xq_blk     (gemv_xq_blk),
+        .codes_flat (mxdot_codes_flat),
+        .e_flat     (gemv_e_flat),
+        .out_valid  (gemv_dot_valid),
+        .dots_flat  (gemv_dot_flat),
+        .e_out_flat (gemv_e_out_flat)
     );
 
 endmodule

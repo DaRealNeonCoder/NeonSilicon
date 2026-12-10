@@ -39,6 +39,7 @@ class SocHarness:
         self.dut = dut
         self.chip = SdramChip()
         self.mem_words: dict[int, int] = {}
+        self.observed_dots: list[tuple[int, int]] = []
 
     def write_backing_word(self, byte_addr: int, word: int) -> None:
         word_addr = byte_addr & ~0x3
@@ -64,6 +65,10 @@ class SocHarness:
         dq_in = int(d.sdram_dq_out.value) if int(d.sdram_dq_oe.value) else 0
         dq = self.chip.step(cmd, ba=ba, a=a, dqm=dqm, dq_in=dq_in)
         d.sdram_dq_in.value = dq if dq is not None else 0
+        if int(d.rst_n.value) == 1 and int(d.gemv_dot_valid.value) == 1:
+            raw_dot = int(d.gemv_dot_flat.value) & 0x1FFFF
+            signed_dot = raw_dot - 0x20000 if (raw_dot & 0x10000) else raw_dot
+            self.observed_dots.append((signed_dot, int(d.gemv_e_out_flat.value) & 0xFF))
 
     async def reset(self) -> None:
         d = self.dut
@@ -72,6 +77,8 @@ class SocHarness:
         d.num_layers.value = 0
         d.token_pos_in.value = 0
         d.weight_out_ready.value = 1
+        d.gemv_xq_blk.value = 0
+        d.gemv_e_flat.value = 0
         d.rmsnorm_in_valid.value = 0
         d.rmsnorm_op.value = 0
         d.rmsnorm_x_in.value = 0
@@ -143,6 +150,14 @@ async def test_soc_2layer_token_pass(dut) -> None:
 
     dut.num_layers.value = num_layers
     dut.token_pos_in.value = token_pos_in
+
+    # Drive deterministic INT8 activation block and E8M0 scale for mxdot_wide_array
+    xq = [((i * 7 + 3) % 21) - 10 for i in range(32)]
+    xq_packed = int.from_bytes(bytes((v & 0xFF) for v in xq), "little")
+    e_in = 0x7F
+    dut.gemv_xq_blk.value = xq_packed
+    dut.gemv_e_flat.value = e_in
+
     dut.start.value = 1
     await h.step_sdram()
     await RisingEdge(dut.clk)
@@ -234,6 +249,7 @@ async def test_soc_2layer_token_pass(dut) -> None:
         f"Stage sequence mismatch:\n  observed={observed_seq}\n  expected={expected_seq}"
     )
 
+    expected_dots: list[tuple[int, int]] = []
     for layer in range(num_layers):
         for state_name, op, slot in [
             ("S_QKV_PROJ", 0, 0),
@@ -250,6 +266,13 @@ async def test_soc_2layer_token_pass(dut) -> None:
                 f"  got={gemv_streams.get(key)}\n"
                 f"  exp={exp_stream}"
             )
+            expected_dots.extend(
+                model.expected_gemv_dots(h.read_backing_word, op, layer, slot, xq, e_in)
+            )
+
+    assert h.observed_dots == expected_dots, (
+        f"mxdot_wide_array dot mismatch:\n  got={h.observed_dots}\n  exp={expected_dots}"
+    )
 
 
 def test_gpt_oss_soc() -> None:
@@ -273,6 +296,10 @@ def test_gpt_oss_soc() -> None:
         REPO_ROOT / "rtl/top/gpt_oss_top.sv",
         REPO_ROOT / "rtl/mem/weight_dma.sv",
         REPO_ROOT / "rtl/mem/sdram_ctrl.sv",
+        REPO_ROOT / "neon_mxdot/rtl/mxdot_lane.sv",
+        REPO_ROOT / "neon_mxdot/rtl/mxdot_dotpath.sv",
+        REPO_ROOT / "neon_mxdot/rtl/mxdot_wide_row.sv",
+        REPO_ROOT / "neon_mxdot/rtl/mxdot_wide_array.sv",
         REPO_ROOT / "rtl/top/gpt_oss_soc.sv",
     ]
 

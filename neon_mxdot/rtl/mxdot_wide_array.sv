@@ -39,7 +39,7 @@ module mxdot_wide_array #(
     endgenerate
 
     assign out_valid = row_valid[0];
-    wire _unused = &{row_valid[ROWS-1:1], 1'b0};
+    wire _unused = &{row_valid, 1'b0};
 endmodule
 
 `default_nettype wire
