@@ -1,0 +1,9 @@
+# running in sdram_ctrl/src/
+read -formal sdram_ctrl.sv
+chparam -set REF_INTERVAL 8 sdram_ctrl
+prep -top sdram_ctrl
+
+hierarchy -smtcheck
+rename -witness
+write_jny -no-connections ../model/design.json
+write_rtlil ../model/design.il

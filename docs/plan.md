@@ -64,6 +64,10 @@ If that ever changes, buying a ULX3S or a Tiny Tapeout tile drops in without tou
 ### Phase 4: Full accelerator in simulation
 
 - Your own SDRAM controller and SDRAM model, plus logic to stream the weights.
+  *Done: chip model (`model/sdram.py`) and controller (`rtl/mem/sdram_ctrl.sv`),
+  32 MiB / 4-bank / 16-bit part, 32-bit word interface, open-row policy,
+  refresh, verified by cocotb and k-induction (see README row). Next: the
+  weight-streaming DMA in front of it.*
 - An array of MX engines, plus the softmax, norm, RoPE and SwiGLU units, the router and the KV cache.
 - A small sequencer or your own RV32I core to run the layer loop.
 - Train a model sized for it with `NeonML`'s trainer.

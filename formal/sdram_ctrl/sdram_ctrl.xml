@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+<testsuite timestamp="2026-12-09T21:33:11" hostname="AzAy" package="sdram_ctrl" id="0" name="default" tests="14" errors="0" failures="0" time="111" skipped="0">
+<properties>
+<property name="os" value="Linux"/>
+<property name="expect" value="PASS"/>
+<property name="status" value="PASS"/>
+</properties>
+<testcase classname="default" name="build execution" time="0">
+</testcase>
+<testcase classname="default" name="Property ASSERT in sdram_ctrl at sdram_ctrl.sv:359.17-359.42" time="0" type="ASSERT" location="sdram_ctrl.sv:359.17-359.42" id="_witness_.check_sdram_ctrl_sv_359_assert_1023">
+</testcase>
+<testcase classname="default" name="Property ASSERT in sdram_ctrl at sdram_ctrl.sv:360.17-361.58" time="0" type="ASSERT" location="sdram_ctrl.sv:360.17-361.58" id="_witness_.check_sdram_ctrl_sv_360_assert_1026">
+</testcase>
+<testcase classname="default" name="Property ASSERT in sdram_ctrl at sdram_ctrl.sv:364.17-364.41" time="0" type="ASSERT" location="sdram_ctrl.sv:364.17-364.41" id="_witness_.check_sdram_ctrl_sv_364_assert_1040">
+</testcase>
+<testcase classname="default" name="Property ASSERT in sdram_ctrl at sdram_ctrl.sv:365.17-365.50" time="0" type="ASSERT" location="sdram_ctrl.sv:365.17-365.50" id="_witness_.check_sdram_ctrl_sv_365_assert_1042">
+</testcase>
+<testcase classname="default" name="Property ASSERT in sdram_ctrl at sdram_ctrl.sv:368.17-368.47" time="0" type="ASSERT" location="sdram_ctrl.sv:368.17-368.47" id="_witness_.check_sdram_ctrl_sv_368_assert_1048">
+</testcase>
+<testcase classname="default" name="Property ASSERT in sdram_ctrl at sdram_ctrl.sv:371.17-371.35" time="0" type="ASSERT" location="sdram_ctrl.sv:371.17-371.35" id="_witness_.check_sdram_ctrl_sv_371_assert_1052">
+</testcase>
+<testcase classname="default" name="Property ASSERT in sdram_ctrl at sdram_ctrl.sv:374.17-374.35" time="0" type="ASSERT" location="sdram_ctrl.sv:374.17-374.35" id="_witness_.check_sdram_ctrl_sv_374_assert_1056">
+</testcase>
+<testcase classname="default" name="Property ASSERT in sdram_ctrl at sdram_ctrl.sv:378.17-378.46" time="0" type="ASSERT" location="sdram_ctrl.sv:378.17-378.46" id="_witness_.check_sdram_ctrl_sv_378_assert_1059">
+</testcase>
+<testcase classname="default" name="Property ASSERT in sdram_ctrl at sdram_ctrl.sv:379.17-379.53" time="0" type="ASSERT" location="sdram_ctrl.sv:379.17-379.53" id="_witness_.check_sdram_ctrl_sv_379_assert_1061">
+</testcase>
+<testcase classname="default" name="Property ASSERT in sdram_ctrl at sdram_ctrl.sv:380.17-380.52" time="0" type="ASSERT" location="sdram_ctrl.sv:380.17-380.52" id="_witness_.check_sdram_ctrl_sv_380_assert_1064">
+</testcase>
+<testcase classname="default" name="Property ASSERT in sdram_ctrl at sdram_ctrl.sv:383.17-383.39" time="0" type="ASSERT" location="sdram_ctrl.sv:383.17-383.39" id="_witness_.check_sdram_ctrl_sv_383_assert_1070">
+</testcase>
+<testcase classname="default" name="Property ASSERT in sdram_ctrl at sdram_ctrl.sv:384.17-384.45" time="0" type="ASSERT" location="sdram_ctrl.sv:384.17-384.45" id="_witness_.check_sdram_ctrl_sv_384_assert_1072">
+</testcase>
+<testcase classname="default" name="Property ASSERT in sdram_ctrl at sdram_ctrl.sv:385.17-385.48" time="0" type="ASSERT" location="sdram_ctrl.sv:385.17-385.48" id="_witness_.check_sdram_ctrl_sv_385_assert_1075">
+</testcase>
+<testcase classname="default" name="Property ASSERT in sdram_ctrl at sdram_ctrl.sv:388.17-388.35" time="0" type="ASSERT" location="sdram_ctrl.sv:388.17-388.35" id="_witness_.check_sdram_ctrl_sv_388_assert_1079">
+</testcase>
+<system-out>SBY 21:31:54 [sdram_ctrl] Removing directory '/mnt/c/Users/ZyBros/Documents/GitHub/NeonSilicon/formal/sdram_ctrl'.
+SBY 21:31:54 [sdram_ctrl] Copy '/mnt/c/Users/ZyBros/Documents/GitHub/NeonSilicon/formal/../rtl/mem/sdram_ctrl.sv' to '/mnt/c/Users/ZyBros/Documents/GitHub/NeonSilicon/formal/sdram_ctrl/src/sdram_ctrl.sv'.
+SBY 21:31:54 [sdram_ctrl] engine_0: smtbmc boolector
+SBY 21:31:54 [sdram_ctrl] base: starting process &quot;cd sdram_ctrl/src; yosys -ql ../model/design.log ../model/design.ys&quot;
+SBY 21:31:56 [sdram_ctrl] base: finished (returncode=0)
+SBY 21:31:56 [sdram_ctrl] prep: starting process &quot;cd sdram_ctrl/model; yosys -ql design_prep.log design_prep.ys&quot;
+SBY 21:31:56 [sdram_ctrl] prep: finished (returncode=0)
+SBY 21:31:56 [sdram_ctrl] smt2: starting process &quot;cd sdram_ctrl/model; yosys -ql design_smt2.log design_smt2.ys&quot;
+SBY 21:31:56 [sdram_ctrl] smt2: finished (returncode=0)
+SBY 21:31:56 [sdram_ctrl] engine_0.basecase: starting process &quot;cd sdram_ctrl; yosys-smtbmc -s boolector --presat --unroll --noprogress -t 16  --append 0 --dump-vcd engine_0/trace.vcd --dump-yw engine_0/trace.yw --dump-vlogtb engine_0/trace_tb.v --dump-smtc engine_0/trace.smtc model/design_smt2.smt2&quot;
+SBY 21:31:56 [sdram_ctrl] engine_0.induction: starting process &quot;cd sdram_ctrl; yosys-smtbmc -s boolector --presat --unroll -i --noprogress -t 16  --append 0 --dump-vcd engine_0/trace_induct.vcd --dump-yw engine_0/trace_induct.yw --dump-vlogtb engine_0/trace_induct_tb.v --dump-smtc engine_0/trace_induct.smtc model/design_smt2.smt2&quot;
+SBY 21:31:57 [sdram_ctrl] engine_0.basecase: ##   0:00:00  Solver: boolector
+SBY 21:31:57 [sdram_ctrl] engine_0.induction: ##   0:00:00  Solver: boolector
+SBY 21:31:57 [sdram_ctrl] engine_0.basecase: ##   0:00:00  Checking assumptions in step 0..
+SBY 21:31:57 [sdram_ctrl] engine_0.basecase: ##   0:00:00  Checking assertions in step 0..
+SBY 21:31:57 [sdram_ctrl] engine_0.induction: ##   0:00:00  Trying induction in step 16..
+SBY 21:31:57 [sdram_ctrl] engine_0.basecase: ##   0:00:00  Checking assumptions in step 1..
+SBY 21:31:57 [sdram_ctrl] engine_0.basecase: ##   0:00:00  Checking assertions in step 1..
+SBY 21:31:57 [sdram_ctrl] engine_0.induction: ##   0:00:00  Trying induction in step 15..
+SBY 21:31:57 [sdram_ctrl] engine_0.basecase: ##   0:00:00  Checking assumptions in step 2..
+SBY 21:31:57 [sdram_ctrl] engine_0.basecase: ##   0:00:00  Checking assertions in step 2..
+SBY 21:31:57 [sdram_ctrl] engine_0.induction: ##   0:00:00  Trying induction in step 14..
+SBY 21:31:57 [sdram_ctrl] engine_0.basecase: ##   0:00:00  Checking assumptions in step 3..
+SBY 21:31:57 [sdram_ctrl] engine_0.basecase: ##   0:00:00  Checking assertions in step 3..
+SBY 21:31:58 [sdram_ctrl] engine_0.basecase: ##   0:00:00  Checking assumptions in step 4..
+SBY 21:31:58 [sdram_ctrl] engine_0.basecase: ##   0:00:00  Checking assertions in step 4..
+SBY 21:31:58 [sdram_ctrl] engine_0.induction: ##   0:00:00  Trying induction in step 13..
+SBY 21:31:58 [sdram_ctrl] engine_0.basecase: ##   0:00:00  Checking assumptions in step 5..
+SBY 21:31:58 [sdram_ctrl] engine_0.basecase: ##   0:00:01  Checking assertions in step 5..
+SBY 21:31:58 [sdram_ctrl] engine_0.basecase: ##   0:00:01  Checking assumptions in step 6..
+SBY 21:31:58 [sdram_ctrl] engine_0.induction: ##   0:00:01  Trying induction in step 12..
+SBY 21:31:58 [sdram_ctrl] engine_0.basecase: ##   0:00:01  Checking assertions in step 6..
+SBY 21:31:58 [sdram_ctrl] engine_0.basecase: ##   0:00:01  Checking assumptions in step 7..
+SBY 21:31:58 [sdram_ctrl] engine_0.basecase: ##   0:00:01  Checking assertions in step 7..
+SBY 21:31:58 [sdram_ctrl] engine_0.basecase: ##   0:00:01  Checking assumptions in step 8..
+SBY 21:31:58 [sdram_ctrl] engine_0.induction: ##   0:00:01  Trying induction in step 11..
+SBY 21:31:59 [sdram_ctrl] engine_0.basecase: ##   0:00:01  Checking assertions in step 8..
+SBY 21:31:59 [sdram_ctrl] engine_0.basecase: ##   0:00:02  Checking assumptions in step 9..
+SBY 21:31:59 [sdram_ctrl] engine_0.basecase: ##   0:00:02  Checking assertions in step 9..
+SBY 21:32:00 [sdram_ctrl] engine_0.basecase: ##   0:00:02  Checking assumptions in step 10..
+SBY 21:32:00 [sdram_ctrl] engine_0.basecase: ##   0:00:03  Checking assertions in step 10..
+SBY 21:32:00 [sdram_ctrl] engine_0.induction: ##   0:00:03  Trying induction in step 10..
+SBY 21:32:01 [sdram_ctrl] engine_0.basecase: ##   0:00:03  Checking assumptions in step 11..
+SBY 21:32:01 [sdram_ctrl] engine_0.basecase: ##   0:00:04  Checking assertions in step 11..
+SBY 21:32:03 [sdram_ctrl] engine_0.induction: ##   0:00:05  Trying induction in step 9..
+SBY 21:32:03 [sdram_ctrl] engine_0.basecase: ##   0:00:06  Checking assumptions in step 12..
+SBY 21:32:04 [sdram_ctrl] engine_0.induction: ##   0:00:07  Trying induction in step 8..
+SBY 21:32:04 [sdram_ctrl] engine_0.basecase: ##   0:00:07  Checking assertions in step 12..
+SBY 21:32:06 [sdram_ctrl] engine_0.basecase: ##   0:00:09  Checking assumptions in step 13..
+SBY 21:32:07 [sdram_ctrl] engine_0.basecase: ##   0:00:10  Checking assertions in step 13..
+SBY 21:32:08 [sdram_ctrl] engine_0.induction: ##   0:00:10  Trying induction in step 7..
+SBY 21:32:10 [sdram_ctrl] engine_0.basecase: ##   0:00:13  Checking assumptions in step 14..
+SBY 21:32:13 [sdram_ctrl] engine_0.basecase: ##   0:00:16  Checking assertions in step 14..
+SBY 21:32:13 [sdram_ctrl] engine_0.induction: ##   0:00:16  Trying induction in step 6..
+SBY 21:32:18 [sdram_ctrl] engine_0.induction: ##   0:00:21  Trying induction in step 5..
+SBY 21:32:22 [sdram_ctrl] engine_0.basecase: ##   0:00:24  Checking assumptions in step 15..
+SBY 21:32:23 [sdram_ctrl] engine_0.basecase: ##   0:00:26  Checking assertions in step 15..
+SBY 21:32:28 [sdram_ctrl] engine_0.induction: ##   0:00:31  Trying induction in step 4..
+SBY 21:32:30 [sdram_ctrl] engine_0.basecase: ##   0:00:33  Status: passed
+SBY 21:32:30 [sdram_ctrl] engine_0.basecase: finished (returncode=0)
+SBY 21:32:30 [sdram_ctrl] engine_0.basecase: Status returned by engine for basecase: pass
+SBY 21:32:40 [sdram_ctrl] engine_0.induction: ##   0:00:43  Trying induction in step 3..
+SBY 21:32:47 [sdram_ctrl] engine_0.induction: ##   0:00:49  Trying induction in step 2..
+SBY 21:32:54 [sdram_ctrl] engine_0.induction: ##   0:00:56  Trying induction in step 1..
+SBY 21:33:09 [sdram_ctrl] engine_0.induction: ##   0:01:12  Trying induction in step 0..
+SBY 21:33:11 [sdram_ctrl] engine_0.induction: ##   0:01:13  Temporal induction successful.
+SBY 21:33:11 [sdram_ctrl] engine_0.induction: ##   0:01:14  Status: passed
+SBY 21:33:11 [sdram_ctrl] engine_0.induction: finished (returncode=0)
+SBY 21:33:11 [sdram_ctrl] engine_0.induction: Status returned by engine for induction: pass
+SBY 21:33:11 [sdram_ctrl] summary: Elapsed clock time [H:MM:SS (secs)]: 0:01:14 (74)
+SBY 21:33:11 [sdram_ctrl] summary: Elapsed process time [H:MM:SS (secs)]: 0:01:51 (111)
+SBY 21:33:11 [sdram_ctrl] summary: engine_0 (smtbmc boolector) returned pass for basecase
+SBY 21:33:11 [sdram_ctrl] summary: engine_0 (smtbmc boolector) returned pass for induction
+SBY 21:33:11 [sdram_ctrl] summary: engine_0 did not produce any traces
+SBY 21:33:11 [sdram_ctrl] summary: successful proof by k-induction.
+SBY 21:33:11 [sdram_ctrl] DONE (PASS, rc=0)
+</system-out>
+<system-err>
+</system-err>
+</testsuite>
+</testsuites>

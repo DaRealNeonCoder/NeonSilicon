@@ -14,7 +14,7 @@ The phases are in [docs/plan.md](docs/plan.md).
 
 | Path | What |
 |---|---|
-| `rtl/` | Synthesizable SystemVerilog (`rtl/mx/`: MX number-format arithmetic) |
+| `rtl/` | Synthesizable SystemVerilog (`rtl/mx/`: MX number-format arithmetic, `rtl/mem/`: SDRAM controller) |
 | `model/` | Golden models, written from the spec tables, plus their own tests |
 | `tb/` | cocotb testbenches, run through pytest |
 | `formal/` | SymbiYosys proofs |
@@ -24,6 +24,7 @@ The phases are in [docs/plan.md](docs/plan.md).
 | `emu/` | Bit-exact GPU (Triton/CUDA) & CPU hardware-contract emulator for `openai/gpt-oss-20b` (`gpt_oss_asic_emu.py`, 50k-corner test suite, Colab/Kaggle verification & real-weight exporter notebook) |
 | `neon_mxdot/` | Self-contained chip design with its own Makefile and flow: MXFP4 x INT8 decode GEMV engine (spec, golden model, bundled `mxfp4_ref.py` MXFP4/int8 reference, RTL + BIST, cocotb, formal, synthesis, LibreLane GDS + signoff report) |
 | `docs/ASIC_GUIDE.md`, `docs/ASIC_FROM_ZERO.md` | Learning guides: how industry builds an ASIC, mapped to `neon_mxdot` (the second one starts from zero) |
+| `docs/SDRAM.md` | SDR SDRAM chip contract (command table, timing rules, address map) and the request spec the controller is written from |
 
 ## Setup (once)
 
@@ -70,6 +71,7 @@ Or inside WSL: `source env.sh`, then `make lint`, `make test`, `make formal`, `m
 | `rope_yarn` (`rtl/attn/`, 7-stage FP32 RoPE + YaRN) | directed + YaRN `head_dim=64` + 1,000 random FP32 pairs bit-exact (Verilator + **routed GLS**; `rel_rmse < 5e-5`) | k-induction proven (`formal/rope_yarn.sby`) | 252,975 µm² routed (`40,085` cells, `459,879 µm²` die) | **Hardened SKY130 GDS**: 0 DRC, 0 LVS, 0 antenna, **0 setup & 0 hold vio across all 9 corners @ 50 MHz** (`+2.206 ns` `max_ss_100C_1v60`, `+10.922 ns` TT r2r, `67.9 mW`) |
 | `online_softmax_sink` (`rtl/attn/`, Online Softmax + Sink) | directed sink + 30 no-sink MoE Top-4 + 15×32 random attention sequences bit-exact (Verilator + **routed GLS**; `rel_rmse < 1e-4`) | k-induction proven (`formal/online_softmax_sink.sby`) | 149,376 µm² routed (`23,187` cells, `263,654 µm²` die) | **Hardened SKY130 GDS**: 0 DRC, 0 LVS, 0 antenna, **0 setup & 0 hold vio across all 9 corners @ 50 MHz** (`+0.756 ns` `max_ss_100C_1v60`, `+10.284 ns` TT r2r, `32.7 mW`) |
 | `kv_cache_ring` (`rtl/attn/`, 24-Layer Sliding/Full KV Cache Ring) | directed + 300-token 24-layer alternating trace bit-exact (Verilator + **routed GLS**, 2/2) | k-induction proven (`formal/kv_cache_ring.sby`, yices) | 120,880 µm² routed (`18,053` cells, `184,399 µm²` die) | **Hardened SKY130 GDS**: 0 DRC, 0 LVS, 0 antenna, **0 setup & 0 hold vio across all 9 corners @ 50 MHz** (`+1.765 ns` `max_ss_100C_1v60`, `+8.853 ns` TT) |
+| `sdram_ctrl` (`rtl/mem/`, 32-bit word, open-row, refresh) | 5 cocotb tests: directed, row hit/miss, 1,200-transaction random soak (720 reads / 480 writes, 26 REF) and refresh-under-load, all bit-exact vs the Python SDR SDRAM chip model with **0 protocol violations** | k-induction proven (`formal/sdram_ctrl.sby`, boolector): no ACT to an open bank, no RD/WR to a closed or wrong row, tRCD/tRAS/tRC/tRRD respected, REF only with all banks precharged | 1,213 generic cells, 78 flops | 32 MiB 16-bit part, 4 banks × 8,192 rows × 512 columns; model and controller written independently from `docs/SDRAM.md` (`tools/verify_sdram.sh`) |
 | `mxdot_wide_array` (`neon_mxdot/`, M7 `P=32, R=16`) | 200 cycles × 512 weights (102,400 weights) bit-exact | — | 619,659 µm² synth (`0.62 mm²`, 87,057 cells, 9.4% seq) | 512 MXFP4 weights/cycle (1,210 µm²/lane incl. 32→1 adder tree) |
 | `emu/` (`gpt_oss_asic_emu.py`, `run_20b_full_gen_gpu.py`) | 50k adversarial FMA corners + full 24-layer `openai/gpt-oss-20b` on Colab A100-40GB | — | — | **Full 24-layer 20B ASIC emulation**: `96/96` (100%) MoE Top-4 overlap, `0.9999944` 201k-vocab logit `cos_sim` (`0.000395 nats` KL), `32/32` identical free-running tokens on Fibonacci & SRAM/DRAM, `95/96` (99.0%) teacher-forced Top-1 |
 

@@ -1,0 +1,6 @@
+Elapsed clock time [H:MM:SS (secs)]: 0:01:14 (74)
+Elapsed process time [H:MM:SS (secs)]: 0:01:51 (111)
+engine_0 (smtbmc boolector) returned pass for basecase
+engine_0 (smtbmc boolector) returned pass for induction
+engine_0 did not produce any traces
+successful proof by k-induction.

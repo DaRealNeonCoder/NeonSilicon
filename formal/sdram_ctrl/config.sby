@@ -1,0 +1,14 @@
+[options]
+mode prove
+depth 16
+
+[engines]
+smtbmc boolector
+
+[script]
+read -formal sdram_ctrl.sv
+chparam -set REF_INTERVAL 8 sdram_ctrl
+prep -top sdram_ctrl
+
+[files]
+../rtl/mem/sdram_ctrl.sv
