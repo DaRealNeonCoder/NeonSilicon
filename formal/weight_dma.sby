@@ -1,0 +1,14 @@
+[options]
+mode bmc
+depth 25
+
+[engines]
+smtbmc boolector
+
+[script]
+read -formal weight_dma.sv
+chparam -set COUNT_W 4 weight_dma
+prep -top weight_dma
+
+[files]
+../rtl/mem/weight_dma.sv

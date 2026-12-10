@@ -64,12 +64,14 @@ If that ever changes, buying a ULX3S or a Tiny Tapeout tile drops in without tou
 ### Phase 4: Full accelerator in simulation
 
 - Your own SDRAM controller and SDRAM model, plus logic to stream the weights.
-  *Done: chip model (`model/sdram.py`) and controller (`rtl/mem/sdram_ctrl.sv`),
-  32 MiB / 4-bank / 16-bit part, 32-bit word interface, open-row policy,
-  refresh, verified by cocotb and k-induction (see README row). Next: the
-  weight-streaming DMA in front of it.*
+  *Done: chip model (`model/sdram.py`), controller (`rtl/mem/sdram_ctrl.sv`),
+  and weight-streaming DMA (`rtl/mem/weight_dma.sv`) verified by cocotb and
+  formal proofs.*
 - An array of MX engines, plus the softmax, norm, RoPE and SwiGLU units, the router and the KV cache.
+  *Done: all leaf units hardened to SKY130 GDS, plus `rtl/norm/vec_add_fp32.sv`
+  and top-level integration `rtl/top/gpt_oss_top.sv` verified by cocotb.*
 - A small sequencer or your own RV32I core to run the layer loop.
+  *Done: `rtl/ctrl/layer_sequencer.sv` verified by cocotb (24-layer) and k-induction.*
 - Train a model sized for it with `NeonML`'s trainer.
 - Done when Verilator generates text with logits matching the C++ model exactly. Report the cycles per token, and tokens per second at the ECP5 fmax.
 

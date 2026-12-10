@@ -1,0 +1,19 @@
+[tasks]
+prove
+bmc
+
+[options]
+prove: mode prove
+prove: depth 12
+bmc: mode bmc
+bmc: depth 20
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal -sv vec_add_fp32.sv
+prep -top vec_add_fp32
+
+[files]
+../rtl/norm/vec_add_fp32.sv

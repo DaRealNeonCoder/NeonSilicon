@@ -1,0 +1,15 @@
+[options]
+mode prove
+depth 20
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal layer_sequencer.sv
+read -formal layer_sequencer_fv.sv
+prep -top layer_sequencer_fv
+
+[files]
+../rtl/ctrl/layer_sequencer.sv
+layer_sequencer_fv.sv
