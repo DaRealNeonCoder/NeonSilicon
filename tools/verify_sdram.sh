@@ -44,4 +44,4 @@ echo "=== sdram_ctrl: generic synthesis (Yosys) ==="
 mkdir -p build
 yosys -q -l build/synth_sdram_ctrl.log \
   -p "read_verilog -sv rtl/mem/sdram_ctrl.sv; synth -top sdram_ctrl; tee -o build/synth_sdram_ctrl.txt stat"
-grep -E 'Number of cells|Number of wires|Number of wire bits' build/synth_sdram_ctrl.txt | head -3
+grep -E ' cells$| wire bits$' build/synth_sdram_ctrl.txt | head -3
