@@ -122,15 +122,18 @@ class SocHarness:
         await RisingEdge(d.clk)
 
 
-@cocotb.test()
-async def test_soc_2layer_token_pass(dut) -> None:
-    """Verify a 2-layer token pass through gpt_oss_soc with SDRAM weight streaming."""
+async def _run_soc_token_pass(
+    dut,
+    *,
+    num_layers: int,
+    token_pos_in: int,
+    max_cycles: int,
+) -> None:
+    """Run and verify a full multi-layer token pass through gpt_oss_soc."""
     cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
     h = SocHarness(dut)
     await h.reset()
 
-    num_layers = 2
-    token_pos_in = 7
     addr_map = SocAddrMap()
     model = GptOssSocModel(addr_map)
     expected_seq = model.expected_stage_sequence(num_layers)
@@ -170,7 +173,6 @@ async def test_soc_2layer_token_pass(dut) -> None:
     b_bits = fp32_to_bits(2.5)
     expected_res_bits = fp32_add_bits(a_bits, b_bits)
 
-    max_cycles = 6000
     for _ in range(max_cycles):
         await h.step_sdram()
 
@@ -273,6 +275,18 @@ async def test_soc_2layer_token_pass(dut) -> None:
     assert h.observed_dots == expected_dots, (
         f"mxdot_wide_array dot mismatch:\n  got={h.observed_dots}\n  exp={expected_dots}"
     )
+
+
+@cocotb.test()
+async def test_soc_2layer_token_pass(dut) -> None:
+    """Verify a 2-layer token pass through gpt_oss_soc with SDRAM weight streaming."""
+    await _run_soc_token_pass(dut, num_layers=2, token_pos_in=7, max_cycles=6000)
+
+
+@cocotb.test()
+async def test_soc_24layer_gpt_oss_token_pass(dut) -> None:
+    """Verify a full 24-layer gpt-oss-20b token pass through gpt_oss_soc."""
+    await _run_soc_token_pass(dut, num_layers=24, token_pos_in=15, max_cycles=80000)
 
 
 def test_gpt_oss_soc() -> None:
