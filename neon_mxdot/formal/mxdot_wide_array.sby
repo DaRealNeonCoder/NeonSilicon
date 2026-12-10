@@ -1,0 +1,16 @@
+[options]
+mode prove
+depth 10
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal mxdot_lane.sv mxdot_wide_row.sv mxdot_wide_array.sv mxdot_wide_array_check.sv
+prep -top mxdot_wide_array_check
+
+[files]
+../rtl/mxdot_lane.sv
+../rtl/mxdot_wide_row.sv
+../rtl/mxdot_wide_array.sv
+mxdot_wide_array_check.sv
