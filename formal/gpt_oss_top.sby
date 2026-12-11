@@ -1,0 +1,31 @@
+[options]
+mode prove
+depth 4
+
+[engines]
+smtbmc z3
+
+[script]
+read -sv layer_sequencer.sv
+read -sv rmsnorm_lut.sv
+read -sv rope_yarn.sv
+read -sv kv_cache_ring.sv
+read -sv online_softmax_sink.sv
+read -sv router_top4.sv
+read -sv swiglu_pwl64.sv
+read -sv vec_add_fp32.sv
+read -sv gpt_oss_top.sv
+read -formal gpt_oss_top_fv.sv
+prep -top gpt_oss_top_fv
+
+[files]
+../rtl/ctrl/layer_sequencer.sv
+../rtl/norm/rmsnorm_lut.sv
+../rtl/attn/rope_yarn.sv
+../rtl/attn/kv_cache_ring.sv
+../rtl/attn/online_softmax_sink.sv
+../rtl/moe/router_top4.sv
+../rtl/act/swiglu_pwl64.sv
+../rtl/norm/vec_add_fp32.sv
+../rtl/top/gpt_oss_top.sv
+gpt_oss_top_fv.sv
