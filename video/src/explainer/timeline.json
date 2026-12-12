@@ -1,0 +1,482 @@
+{
+ "fps": 30,
+ "duration": 344.8,
+ "scenes": [
+  {
+   "id": "hook",
+   "v": "HookSilicon",
+   "chapter": "The $0 AI Chip",
+   "src": "SKY130 130nm GDS · tt_um_neon_mxdot & emu/gpt_oss_20b_full_asic_report.json",
+   "start": 0.0,
+   "end": 17.667,
+   "lines": [
+    {
+     "text": "This is a custom *AI chip* we built from scratch for a *20-billion-parameter* LLM.",
+     "start": 0.28,
+     "end": 5.407
+    },
+    {
+     "text": "*Twelve* hardened silicon blocks, over *135,000* standard cells, and *zero* design errors.",
+     "start": 5.527,
+     "end": 11.147
+    },
+    {
+     "text": "Running real *GPT-OSS-20B* matched an A100 to *0.999994*—with *32 of 32* identical tokens.",
+     "start": 11.267,
+     "end": 17.237
+    }
+   ]
+  },
+  {
+   "id": "zerodollar",
+   "v": "ZeroDollar",
+   "src": "NeonSilicon README.md & docs/ASIC_FROM_ZERO.md",
+   "start": 17.667,
+   "end": 28.933,
+   "lines": [
+    {
+     "text": "Normally, building an ASIC takes *millions of dollars* and a team of *fifty engineers*.",
+     "start": 17.947,
+     "end": 23.36
+    },
+    {
+     "text": "We did it for *$0*—in *WSL* on Windows, with under *1 GB* left on the C: drive.",
+     "start": 23.48,
+     "end": 28.496
+    }
+   ]
+  },
+  {
+   "id": "whatisasic",
+   "v": "WhatIsAsic",
+   "chapter": "What Is an ASIC?",
+   "start": 28.933,
+   "end": 50.467,
+   "lines": [
+    {
+     "text": "An *ASIC* is a chip frozen in silicon to do *one job* forever.",
+     "start": 29.213,
+     "end": 33.098
+    },
+    {
+     "text": "A CPU is a *Swiss Army knife*. A GPU is *1,000 line cooks*. An FPGA is a *Lego kitchen*.",
+     "start": 33.218,
+     "end": 38.623
+    },
+    {
+     "text": "An ASIC is a *welded donut factory*—zero extra knobs, *10 to 100×* less energy.",
+     "start": 38.743,
+     "end": 43.824
+    },
+    {
+     "text": "The catch? A software bug costs a *recompile*. A silicon bug costs a *million-dollar paperweight*.",
+     "start": 43.944,
+     "end": 50.035
+    }
+   ]
+  },
+  {
+   "id": "gptoss",
+   "v": "GptOssIntro",
+   "chapter": "Why GPT-OSS-20B?",
+   "src": "openai/gpt-oss-20b (Apache 2.0 · 20.9B total / 3.6B active)",
+   "start": 50.467,
+   "end": 62.933,
+   "lines": [
+    {
+     "text": "So why build one for *GPT-OSS-20B*? It has *20.9 billion* parameters, but wakes only *3.6 billion* per word.",
+     "start": 50.747,
+     "end": 57.37
+    },
+    {
+     "text": "And it uses *two wild tricks* that make it practically *beg* for custom silicon.",
+     "start": 57.49,
+     "end": 62.503
+    }
+   ]
+  },
+  {
+   "id": "moe",
+   "v": "MoeHospital",
+   "src": "Layer 0 real router trace: Experts [1, 23, 28, 22]",
+   "start": 62.933,
+   "end": 73.733,
+   "lines": [
+    {
+     "text": "Trick one: *Mixture of Experts*. Picture a *32-specialist hospital*.",
+     "start": 63.213,
+     "end": 67.54
+    },
+    {
+     "text": "When a word walks in, the *receptionist* wakes only *4 doctors*—the other *28 stay asleep*.",
+     "start": 67.66,
+     "end": 73.313
+    }
+   ]
+  },
+  {
+   "id": "mxfp4",
+   "v": "Mxfp4Palette",
+   "src": "OCP Microscaling Formats (MX) v1.0 · E2M1 + E8M0",
+   "start": 73.733,
+   "end": 85.6,
+   "lines": [
+    {
+     "text": "Trick two: *MXFP4*—just *4 bits* per weight, meaning only *16 possible numbers*.",
+     "start": 74.013,
+     "end": 78.962
+    },
+    {
+     "text": "Like painting by numbers with *16 colors*, except every *32 tiles* gets its own *brightness dial*.",
+     "start": 79.082,
+     "end": 85.159
+    }
+   ]
+  },
+  {
+   "id": "stack",
+   "v": "ZeroDollarStack",
+   "chapter": "The $0 Open-Source Factory",
+   "src": "OSS CAD Suite · LibreLane 3.0.17 · SkyWater SKY130 PDK",
+   "start": 85.6,
+   "end": 97.8,
+   "lines": [
+    {
+     "text": "Our rule was simple: *$0*. No Synopsys, no Cadence, no FPGA boards, no paid cloud EDA.",
+     "start": 85.88,
+     "end": 91.35
+    },
+    {
+     "text": "Everything ran on *free open-source tools*—from SystemVerilog to real *SKY130 130nm* layouts.",
+     "start": 91.47,
+     "end": 97.376
+    }
+   ]
+  },
+  {
+   "id": "highway",
+   "v": "MemoryHighway",
+   "start": 97.8,
+   "end": 109.4,
+   "lines": [
+    {
+     "text": "When an LLM generates one word at a time, GPUs aren't even limited by *math*.",
+     "start": 98.08,
+     "end": 102.936
+    },
+    {
+     "text": "They're stuck hauling nearly *2 gigabytes* of active weights from RAM for *every single token*.",
+     "start": 103.056,
+     "end": 108.951
+    }
+   ]
+  },
+  {
+   "id": "zeromul",
+   "v": "ZeroMultiplier",
+   "chapter": "The Zero-Multiplier Hack",
+   "src": "neon_mxdot/rtl/mxdot_lane.sv",
+   "start": 109.4,
+   "end": 126.433,
+   "lines": [
+    {
+     "text": "And here's the *hardware hack*: because MXFP4 only has *16 values*, you need *zero multipliers*.",
+     "start": 109.68,
+     "end": 115.568
+    },
+    {
+     "text": "Instead of a giant calculator, build an *abacus*: pick *x* or *3x*, slide the bits left, flip the sign.",
+     "start": 115.688,
+     "end": 121.926
+    },
+    {
+     "text": "The entire math lane takes just *2.7%* of the chip's area.",
+     "start": 122.046,
+     "end": 125.991
+    }
+   ]
+  },
+  {
+   "id": "brick1",
+   "v": "BrickOne",
+   "src": "rtl/mx/e2m1_mul.sv · SKY130 72×83 µm die",
+   "start": 126.433,
+   "end": 138.767,
+   "lines": [
+    {
+     "text": "So we built *Brick #1*: `e2m1_mul`—tested on all *4,096* possible inputs and *formally proven*.",
+     "start": 126.713,
+     "end": 132.48
+    },
+    {
+     "text": "Out of LibreLane came a real *72 by 83 micron* silicon layout—*thinner than a human hair*.",
+     "start": 132.6,
+     "end": 138.334
+    }
+   ]
+  },
+  {
+   "id": "rtl",
+   "v": "RtlVsSoftware",
+   "chapter": "How a Chip Is Born",
+   "src": "neon_mxdot/model/mxdot_model.py & neon_mxdot/rtl/",
+   "start": 138.767,
+   "end": 153.167,
+   "lines": [
+    {
+     "text": "Next was *neon_mxdot*: a full 4-row MXFP4 engine. First, a pure-integer *Golden Model*—our *answer key*.",
+     "start": 139.047,
+     "end": 145.317
+    },
+    {
+     "text": "Then *RTL* in SystemVerilog. It looks like code, *but it's not*—*every wire runs at once*, locked to a *50 MHz metronome*.",
+     "start": 145.437,
+     "end": 152.721
+    }
+   ]
+  },
+  {
+   "id": "formal",
+   "v": "FormalProof",
+   "src": "SymbiYosys + Yices · Yosys + ABC dsec",
+   "start": 153.167,
+   "end": 164.3,
+   "lines": [
+    {
+     "text": "Normal *simulation* is like test-driving a car on *1,000 roads*.",
+     "start": 153.447,
+     "end": 157.545
+    },
+    {
+     "text": "*Formal verification* mathematically proves the brakes can *never fail on any road in the universe*.",
+     "start": 157.665,
+     "end": 163.871
+    }
+   ]
+  },
+  {
+   "id": "pnr",
+   "v": "PlaceAndRoute",
+   "src": "LibreLane / OpenROAD · Zero-to-ASIC 4-stage PnR",
+   "start": 164.3,
+   "end": 177.633,
+   "lines": [
+    {
+     "text": "*Synthesis* turns your code into a *Lego parts list* of 12,075 standard cells.",
+     "start": 164.58,
+     "end": 169.554
+    },
+    {
+     "text": "Then *Place & Route* pulls cells into a *nebula*, snaps them into *parking rows*, maps *highways*, and weaves *5 copper layers*.",
+     "start": 169.674,
+     "end": 177.211
+    }
+   ]
+  },
+  {
+   "id": "easy",
+   "v": "EasyRight",
+   "chapter": "When Physics Fights Back",
+   "src": "neon_mxdot/docs/DESIGN_REPORT.md · GRT-0116",
+   "start": 177.633,
+   "end": 195.6,
+   "lines": [
+    {
+     "text": "Tests pass, formal is green, push the button and grab our Tiny Tapeout GDS. *Easy, right?*",
+     "start": 177.913,
+     "end": 183.612
+    },
+    {
+     "text": "*Wrong.* Our tight *3×2 tile* hit *84.5%* density and choked in a full *copper traffic jam*.",
+     "start": 183.732,
+     "end": 189.352
+    },
+    {
+     "text": "Expanding to a *4×2 tile* dropped density to *69.3%*—and routing finally came back *clean*.",
+     "start": 189.472,
+     "end": 195.149
+    }
+   ]
+  },
+  {
+   "id": "sauna",
+   "v": "TimingSauna",
+   "src": "OpenSTA 9-Corner Signoff · m5_9corner_d4",
+   "start": 195.6,
+   "end": 218.033,
+   "lines": [
+    {
+     "text": "Then came the real boss fight: *timing*. Every clock tick is a *relay race baton pass* inside *20 nanoseconds*.",
+     "start": 195.88,
+     "end": 202.55
+    },
+    {
+     "text": "We tested *9 worlds*—from a *-40°C icebox* to a *100°C sauna at 1.6V*. In the sauna, our FMA missed by *0.47 ns*.",
+     "start": 202.67,
+     "end": 209.615
+    },
+    {
+     "text": "So we split the slow adder into a *3-segment carry-select chain*, proved it *equivalent*, and closed *all 9 corners* at *4.10 mW*.",
+     "start": 209.735,
+     "end": 217.601
+    }
+   ]
+  },
+  {
+   "id": "bist",
+   "v": "BistInspector",
+   "src": "neon_mxdot/rtl/mxdot_bist.sv · CRC-32 0xC9DA5A58",
+   "start": 218.033,
+   "end": 230.0,
+   "lines": [
+    {
+     "text": "We even locked a tiny *QA inspector* inside the chip: *Built-In Self-Test*.",
+     "start": 218.313,
+     "end": 222.94
+    },
+    {
+     "text": "Flip one pin, and in *9 microseconds* it runs *450 random cycles* and verifies fingerprint *0xC9DA5A58*.",
+     "start": 223.06,
+     "end": 229.555
+    }
+   ]
+  },
+  {
+   "id": "normswiglu",
+   "v": "NormAndSwiglu",
+   "chapter": "Building the Whole Brain",
+   "src": "rtl/norm/rmsnorm_lut.sv & rtl/act/swiglu_pwl64.sv",
+   "start": 230.0,
+   "end": 250.7,
+   "lines": [
+    {
+     "text": "One dot-product engine isn't a full LLM—so we hardened *every block* of *GPT-OSS-20B* to GDS.",
+     "start": 230.28,
+     "end": 236.036
+    },
+    {
+     "text": "*RMSNorm* levels activations with a *256-entry cheat-sheet* plus 2 Newton steps—accurate to *2 bits* across *70 orders of magnitude*.",
+     "start": 236.156,
+     "end": 244.144
+    },
+    {
+     "text": "*SwiGLU* swaps costly exponentials for *64-piece connect-the-dots*, hitting *1 element per cycle*.",
+     "start": 244.264,
+     "end": 250.266
+    }
+   ]
+  },
+  {
+   "id": "attntrio",
+   "v": "AttentionTrio",
+   "src": "rtl/moe/router_top4.sv · rtl/attn/{rope_yarn,online_softmax_sink,kv_cache_ring}.sv",
+   "start": 250.7,
+   "end": 270.167,
+   "lines": [
+    {
+     "text": "Our *MoE Router* sorts Top-4 of 32 experts via a *bit-flip trick* with *zero FP subtractors*.",
+     "start": 250.98,
+     "end": 256.646
+    },
+    {
+     "text": "*RoPE* spins *2D arrows* so only relative angle matters; *Online Softmax* rescales live with an *overflow cup* sink.",
+     "start": 256.766,
+     "end": 263.633
+    },
+    {
+     "text": "And our *KV Cache Ring* spins like a *lazy Susan* across 24 alternating sliding and full layers.",
+     "start": 263.753,
+     "end": 269.73
+    }
+   ]
+  },
+  {
+   "id": "sdramsoc",
+   "v": "SdramAndSoc",
+   "src": "rtl/mem/{sdram_ctrl,weight_dma}.sv · rtl/top/gpt_oss_soc.sv",
+   "start": 270.167,
+   "end": 285.5,
+   "lines": [
+    {
+     "text": "Real *SDRAM* is a strict *warehouse librarian*—open aisle, wait, read, close, refresh. Our controller has *0 protocol violations*.",
+     "start": 270.447,
+     "end": 278.227
+    },
+    {
+     "text": "A tiny *478-cell conductor* wires all 12 blocks into *gpt_oss_soc*, verified on a full *24-layer* token pass.",
+     "start": 278.347,
+     "end": 285.078
+    }
+   ]
+  },
+  {
+   "id": "scale",
+   "v": "WideArrayScale",
+   "chapter": "Scaling Up & 20B Truth",
+   "src": "neon_mxdot/rtl/mxdot_wide_array.sv (P=32, R=16)",
+   "start": 285.5,
+   "end": 299.4,
+   "lines": [
+    {
+     "text": "Tiny Tapeout only gave us *8 input pins*. So we scaled up to *512 weights per cycle* in just *0.62 mm²*.",
+     "start": 285.78,
+     "end": 292.175
+    },
+    {
+     "text": "At 500 MHz, one tile matches an *RTX 3050* (*136 GB/s*). Four tiles hit *544 GB/s*—over *140 tokens/sec*.",
+     "start": 292.295,
+     "end": 298.958
+    }
+   ]
+  },
+  {
+   "id": "climax",
+   "v": "TwentyBClimax",
+   "src": "emu/gpt_oss_20b_full_asic_report.json · NVIDIA A100-SXM4-40GB",
+   "start": 299.4,
+   "end": 323.367,
+   "lines": [
+    {
+     "text": "The moment of truth: we loaded all *459 real tensors* (*13.8 GB*) of *GPT-OSS-20B* through our *0-bit-mismatch* ASIC emulator.",
+     "start": 299.68,
+     "end": 307.268
+    },
+    {
+     "text": "Across 24 layers: *96/96 (100%)* MoE router match, and *0.9999944* cosine similarity over *201,088* vocab logits.",
+     "start": 307.388,
+     "end": 314.772
+    },
+    {
+     "text": "*32/32 identical* free-running tokens on Fibonacci and SRAM/DRAM—plus real 20B weights verified on the *routed SKY130 netlist*.",
+     "start": 314.892,
+     "end": 322.916
+    }
+   ]
+  },
+  {
+   "id": "outro",
+   "v": "OutroGallery",
+   "chapter": "What $0 Built",
+   "src": "NeonSilicon · Open-Source SKY130 GDS",
+   "start": 323.367,
+   "end": 344.8,
+   "lines": [
+    {
+     "text": "We started with *$0* and one shift-add wire. We ended with *12 hardened GDS layouts* and a *24-layer 20B* accelerator.",
+     "start": 323.647,
+     "end": 330.917
+    },
+    {
+     "text": "Not on a physical wafer *yet*—that's the one part that costs money. But the *exact polygons* are ready for silicon.",
+     "start": 331.037,
+     "end": 338.05
+    },
+    {
+     "text": "Every line of SystemVerilog, every formal proof, and every GDS is *open source*. Go *tape it out*.",
+     "start": 338.17,
+     "end": 344.361
+    }
+   ]
+  }
+ ]
+}

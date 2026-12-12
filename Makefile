@@ -11,9 +11,25 @@ RTL   := rtl/mx/e2m1_mul.sv
 BUILD := build
 SIM   ?= verilator
 
-.PHONY: all lint test formal synth fpga asic clean
+.PHONY: all lint test formal synth fpga asic clean neongrid neongrid-sram
 
 all: lint test formal synth fpga
+
+# Lint the full cluster. Test the two deployment tile widths separately
+# from the smaller multi-block simulation to keep Verilator memory bounded.
+neongrid-sram:
+	slang --timescale 1ns/1ps --top neongrid_fabric -f rtl/top/neongrid_fabric.f -G C=2 -G ALL_SRAM=1 -G ENGINES=16 -G WIDTH=256
+	slang --timescale 1ns/1ps --top neongrid_fabric -f rtl/top/neongrid_fabric.f -G C=4 -G ALL_SRAM=1 -G ENGINES=16 -G WIDTH=256
+	verilator --lint-only -Wall -Wno-MULTITOP rtl/mem/grid_weight_sram.sv rtl/mem/grid_kv_sram.sv
+	python3 -m pytest -q tb/test_grid_sram.py model/test_grid_sram.py
+
+neongrid: neongrid-sram
+	slang --timescale 1ns/1ps --top neongrid_fabric -f rtl/top/neongrid_fabric.f -G C=1
+	slang --timescale 1ns/1ps --top neongrid_fabric -f rtl/top/neongrid_fabric.f -G C=2
+	verilator --lint-only -Wall -Wno-MULTITOP rtl/mem/grid_axi_read.sv rtl/ctrl/grid_commands.sv rtl/mem/grid_multicast.sv
+	verilator --lint-only -Wall -Wno-PINCONNECTEMPTY -Wno-TIMESCALEMOD -Wno-SYNCASYNCNET \
+	  --top-module gpt_oss_grid_top -f rtl/top/neongrid.f
+	python3 -m pytest -q model/test_grid_perf.py tb/test_grid_interfaces.py tb/test_grid_tile.py tb/test_grid_dispatch.py tb/test_neongrid.py
 
 lint:
 	verilator --lint-only -Wall --top-module e2m1_mul $(RTL)

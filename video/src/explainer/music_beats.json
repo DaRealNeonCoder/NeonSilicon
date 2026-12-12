@@ -1,0 +1,102 @@
+{
+ "segments": [
+  {
+   "start": 0.0,
+   "end": 17.547,
+   "style": "hype_neon",
+   "bpm": 173.9,
+   "energy": 0.98
+  },
+  {
+   "start": 17.547,
+   "end": 18.217,
+   "style": "deadpan_idle",
+   "bpm": 0,
+   "energy": 0.1
+  },
+  {
+   "start": 18.217,
+   "end": 28.933,
+   "style": "deadpan_idle",
+   "bpm": 80.0,
+   "energy": 0.45
+  },
+  {
+   "start": 28.933,
+   "end": 50.467,
+   "style": "honest_warm",
+   "bpm": 80.0,
+   "energy": 0.68
+  },
+  {
+   "start": 50.467,
+   "end": 85.6,
+   "style": "curious_chill",
+   "bpm": 90.2,
+   "energy": 0.78
+  },
+  {
+   "start": 85.6,
+   "end": 138.767,
+   "style": "honest_warm",
+   "bpm": 87.0,
+   "energy": 0.82
+  },
+  {
+   "start": 138.767,
+   "end": 177.633,
+   "style": "curious_chill",
+   "bpm": 90.2,
+   "energy": 0.76
+  },
+  {
+   "start": 177.633,
+   "end": 183.632,
+   "style": "easy_irony",
+   "bpm": 122.4,
+   "energy": 0.85
+  },
+  {
+   "start": 184.082,
+   "end": 209.685,
+   "style": "pain_crimson",
+   "bpm": 90.9,
+   "energy": 0.55
+  },
+  {
+   "start": 209.735,
+   "end": 230.0,
+   "style": "triumph_gold",
+   "bpm": 90.9,
+   "energy": 0.9
+  },
+  {
+   "start": 230.0,
+   "end": 250.7,
+   "style": "sleek_eng",
+   "bpm": 116.5,
+   "energy": 0.84
+  },
+  {
+   "start": 250.7,
+   "end": 285.5,
+   "style": "sleek_eng",
+   "bpm": 111.1,
+   "energy": 0.88
+  },
+  {
+   "start": 285.5,
+   "end": 323.367,
+   "style": "hype_neon",
+   "bpm": 133.3,
+   "energy": 0.98
+  },
+  {
+   "start": 323.367,
+   "end": 344.8,
+   "style": "triumph_gold",
+   "bpm": 137.9,
+   "energy": 0.72
+  }
+ ]
+}

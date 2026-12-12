@@ -40,6 +40,22 @@ All optimizations below are lint-clean (`verilator --lint-only -Wall`), **bit-ex
 
 ---
 
+### NeonBolt on-chip SRAM optimization
+
+Run `python tools/perf_sim.py --neonbolt-sram` to compare the original SRAM row above with the streaming designs. All three use batch 1, 512 tokens of context, all-MXFP4 weights, BF16 KV, 96 arrays at 1.5 GHz and 36 TB/s effective SRAM bandwidth. These are roofline estimates. Only the vector cluster has been simulated here at RTL level.
+
+| Vector cluster | tok/s | Gain | µs/token | Exposed vector µs | Estimated array + vector logic mm² |
+|---|---:|---:|---:|---:|---:|
+| 16 lanes, serialized | 9,931.3 | — | 100.691 | 47.057 | 0.5352 |
+| 16 lanes, streaming | 10,812.4 | +8.87% | 92.487 | 38.852 | 0.5352 |
+| 64 lanes, streaming | 12,513.1 | +26.00% | 79.917 | 26.282 | 0.6432 |
+
+[`neonbolt_sram_vec`](../rtl/top/neonbolt_sram_vec.sv) starts SwiGLU while gate/up GEMV is still producing later channels. For each expert, lay out matching gate and up rows in four tiles of 768, 704, 704 and 704 pairs. Each array handles 16 rows and each row takes 90 MXFP4 blocks. The first tile uses 96 arrays and the others use 88. At 24,000 bytes/cycle and 17 bytes/block, the modeled tile completion cycles are 98, 188, 278 and 368.
+
+On each tile handshake the controller starts reading completed pairs in channel order. Its last activation write finishes at cycle 419 (16 lanes) or 386 (64 lanes), including one SRAM read cycle and six SwiGLU stages. The simulator subtracts the 367.2 gate/up cycles already in the memory budget before charging this work to each of the 96 expert calls. The 64-lane design also widens normalization, RoPE and residual addition. Attention stays at the baseline modeled rate, so the gain falls to 10.54% at 4,096 tokens.
+
+Integration requires separately banked gate/up accumulators supporting reads during accumulation, plus a dedicated activation write port. At 64 lanes these ports read 512 bytes and write 256 bytes per active cycle in total. Area estimates exclude these memories, routing and controller overhead. The testbench supplies completed accumulator values and models synchronous reads. Full-chip timing, sustained bandwidth, the attention engine and die-to-die communication remain unverified. Run `python3 -m pytest -q model/test_neonbolt_sram.py tb/test_gpt_oss_vec_simd.py` with Verilator and cocotb to check the model and RTL.
+
 ## 2. Readiness Audit & Remaining Work — **NeonBolt** (Fast Single-Stream ASIC)
 
 ### What is Ready Today
@@ -49,7 +65,7 @@ All optimizations below are lint-clean (`verilator --lint-only -Wall`), **bit-ex
 
 ### What Remains Before `NeonBolt` Tapeout
 1. **Top-Level Integration (`rtl/top/gpt_oss_bolt_top.sv`):**
-   - Wire `layer_sequencer` + `gpt_oss_vec_simd` (`LANES=16`) + `N × mxdot_wide_array` + parallel `mxdot_fma` FP32 block accumulators + `weight_dma_burst` into one unified top-level accelerator (replacing the legacy 1-lane `gpt_oss_top` + 32-bit `sdram_ctrl` path in `gpt_oss_soc.sv`).
+   - Wire `layer_sequencer` + `gpt_oss_vec_simd` (or `neonbolt_sram_vec` for the streaming SRAM variant) + `N × mxdot_wide_array` + parallel `mxdot_fma` FP32 block accumulators + `weight_dma_burst` into one unified top-level accelerator (replacing the legacy 1-lane `gpt_oss_top` + 32-bit `sdram_ctrl` path in `gpt_oss_soc.sv`).
    - Add **pipelined stage overlap** in `layer_sequencer` so `weight_dma_burst` double-buffers the next projection/expert weights while the current GEMV/vector stage finishes.
 2. **Hardware Dynamic INT8 Activation Quantizer (`rtl/mx/act_quant_int8.sv`):**
    - Implement the on-chip 32-element block quantizer (`absmax = max(|x[0..31]|)`, `dx = absmax / 127`, `xq[i] = round(x[i] / dx)`) bridging FP32 `RMSNorm`/`SwiGLU` outputs directly into `mxdot_wide_array` without host intervention.
@@ -65,7 +81,11 @@ All optimizations below are lint-clean (`verilator --lint-only -Wall`), **bit-ex
 
 ---
 
-## 3. Remaining Work — **NeonGrid** (64–128× Concurrent Batched ASIC)
+## 3. NeonGrid (64–128 concurrent streams)
+
+The [all-SRAM configuration](NEONGRID_SRAM.md) adds an optional 256-tile fabric and wider write paths. It includes separate comparisons for changing memory and scaling compute, with a sensitivity analysis for clock and manufacturing cost.
+
+The [NeonGrid implementation and verification guide](NEONGRID.md) covers the [64/128-tile RTL fabric](../rtl/top/neongrid_fabric.sv), its INT8 KV path, weight multicast, host command queues and digital read adapters. Run `make neongrid` for elaboration, lint and tests. Physical HBM and PCIe integration and chip signoff remain open. The table in section 1 uses the earlier idealized array model at 2,048 context for NeonGrid and 512 for NeonBolt. The [current schedule](../tools/grid_perf.py) projects 24,784 aggregate tok/s at batch 128 and 2,048 context with 128 tiles and eight attention engines per cluster, assuming 1.5 GHz. That clock remains unverified.
 
 `NeonGrid` builds on **all 6 items above from `NeonBolt`**, plus **5 batch-specific architectural blocks** to turn memory-bound single-stream GEMV into high-utilization batched GEMM on **1 single 5 nm chip + 4× HBM3E (`144 GB`)**:
 

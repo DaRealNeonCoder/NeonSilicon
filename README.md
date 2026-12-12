@@ -83,6 +83,10 @@ Or inside WSL: `source env.sh`, then `make lint`, `make test`, `make formal`, `m
 | `emu/` (`gpt_oss_asic_emu.py`, `run_20b_full_gen_gpu.py`) | 50k adversarial FMA corners + full 24-layer `openai/gpt-oss-20b` on Colab A100-40GB | — | — | **Full 24-layer 20B ASIC emulation**: `96/96` (100%) MoE Top-4 overlap, `0.9999944` 201k-vocab logit `cos_sim` (`0.000395 nats` KL), `32/32` identical free-running tokens on Fibonacci & SRAM/DRAM, `95/96` (99.0%) teacher-forced Top-1 |
 
 ### 5 nm ASIC Roadmap (`NeonBolt` & `NeonGrid`)
+The [NeonGrid RTL guide](docs/NEONGRID.md) describes the 64/128-tile fabric, host interfaces, `make neongrid` verification target and [throughput projections](tools/grid_perf.py).
+
+The [all-SRAM variant](docs/NEONGRID_SRAM.md) adds resident weight and KV banks, 128/256-tile configurations, paired writes and a [package cost model](tools/neon_cost.py). Run `make neongrid-sram` for its focused tests.
+
 See [docs/ASIC_ARCHITECTURE_ROADMAP.md](docs/ASIC_ARCHITECTURE_ROADMAP.md) for the ASAP7 (7 nm FinFET) synthesis benchmarks, 5 nm `tok/s` & `tok/s/W` performance simulator (`tools/perf_sim.py`), and remaining engineering work for both **`NeonBolt`** (single-stream ultra-low-latency ASIC) and **`NeonGrid`** (64–128× concurrent batched serving ASIC).
 
 ## Phase 0 exercises (write these yourself)

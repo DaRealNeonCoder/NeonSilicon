@@ -3,18 +3,18 @@
 ##   0:00:00  Trying induction in step 15..
 ##   0:00:00  Trying induction in step 14..
 ##   0:00:00  Trying induction in step 13..
-##   0:00:01  Trying induction in step 12..
+##   0:00:00  Trying induction in step 12..
 ##   0:00:01  Trying induction in step 11..
 ##   0:00:03  Trying induction in step 10..
 ##   0:00:05  Trying induction in step 9..
-##   0:00:07  Trying induction in step 8..
+##   0:00:06  Trying induction in step 8..
 ##   0:00:10  Trying induction in step 7..
 ##   0:00:16  Trying induction in step 6..
-##   0:00:21  Trying induction in step 5..
-##   0:00:31  Trying induction in step 4..
-##   0:00:43  Trying induction in step 3..
-##   0:00:49  Trying induction in step 2..
-##   0:00:56  Trying induction in step 1..
-##   0:01:12  Trying induction in step 0..
-##   0:01:13  Temporal induction successful.
-##   0:01:14  Status: passed
+##   0:00:24  Trying induction in step 5..
+##   0:00:32  Trying induction in step 4..
+##   0:00:44  Trying induction in step 3..
+##   0:00:55  Trying induction in step 2..
+##   0:01:10  Trying induction in step 1..
+##   0:01:26  Trying induction in step 0..
+##   0:01:28  Temporal induction successful.
+##   0:01:28  Status: passed
