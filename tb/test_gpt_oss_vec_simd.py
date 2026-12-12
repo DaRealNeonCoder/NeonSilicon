@@ -1,4 +1,4 @@
-"""Cocotb + pytest bit-exact verification for rtl/top/gpt_oss_vec_simd.sv (LANES=16)."""
+"""Bit-exact vector cluster tests, including NeonBolt's SRAM tile schedule."""
 
 from __future__ import annotations
 
@@ -8,8 +8,9 @@ from pathlib import Path
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge
+from cocotb.triggers import RisingEdge, Timer
 from cocotb_tools.runner import get_runner
+import pytest
 
 from model.rmsnorm import f32_to_u32, fp32_mul_ftz, rsqrt_lut_nr_step
 from model.rope import rope_yarn_step
@@ -17,7 +18,7 @@ from model.swiglu import swiglu_pwl64_step
 from model.vec_add_fp32 import fp32_add_u32
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-LANES = 16
+LANES = int(os.getenv("TEST_VEC_LANES", "16"))
 
 
 def pack_u32_vec(vals: list[int]) -> int:
@@ -45,7 +46,10 @@ async def reset_dut(dut):
     dut.norm_scale_valid.value = 0
     dut.norm_x_flat.value = 0
     dut.norm_w_flat.value = 0
-    dut.swiglu_in_valid.value = 0
+    if hasattr(dut, "tile_valid"):
+        dut.tile_valid.value = 0
+    else:
+        dut.swiglu_in_valid.value = 0
     dut.swiglu_gate_flat.value = 0
     dut.swiglu_up_flat.value = 0
     dut.rope_in_valid.value = 0
@@ -63,8 +67,54 @@ async def reset_dut(dut):
     await RisingEdge(dut.clk)
 
 
+async def check_stream(dut, rng):
+    words = 2880 // LANES
+    # First expert at N5 SRAM bandwidth, then consecutive commits under
+    # backpressure. Model one synchronous read cycle from the accumulator.
+    for commits in [(98, 188, 278, 368), (0, 1, 2, 3)]:
+        inputs = [
+            ([f32_to_u32(rng.uniform(-9, 9)) for _ in range(LANES)],
+             [f32_to_u32(rng.uniform(-9, 9)) for _ in range(LANES)])
+            for _ in range(words)
+        ]
+        tile = reads = writes = 0
+        pending = None
+        for cycle in range(600):
+            valid = tile < 4 and cycle >= commits[tile]
+            dut.tile_valid.value = int(valid)
+            if pending is not None:
+                gate, up = inputs[pending]
+                dut.swiglu_gate_flat.value = pack_u32_vec(gate)
+                dut.swiglu_up_flat.value = pack_u32_vec(up)
+            await Timer(1, unit="ns")
+            if valid and int(dut.tile_ready.value):
+                tile += 1
+            pending = None
+            if int(dut.pair_rd_en.value):
+                assert reads < (0, 768, 1472, 2176, 2880)[tile] // LANES
+                assert int(dut.pair_rd_addr.value) == reads
+                pending = reads
+                reads += 1
+            assert int(dut.expert_act_last.value) == (
+                int(dut.swiglu_out_valid.value) and writes == words - 1
+            )
+            if int(dut.swiglu_out_valid.value):
+                assert int(dut.act_wr_addr.value) == writes
+                expected = [swiglu_pwl64_step(g, u) for g, u in zip(*inputs[writes])]
+                assert unpack_u32_vec(int(dut.swiglu_out_flat.value)) == expected
+                writes += 1
+            await RisingEdge(dut.clk)
+            if writes == words:
+                break
+        assert reads == writes == words
+        if commits[0]:
+            assert cycle + 1 == 368 + 704 // LANES + 7
+        else:
+            assert cycle + 1 == words + 7
+
+
 @cocotb.test()
-async def test_simd_16lane_all_ops(dut):
+async def test_simd_all_ops(dut):
     cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
     await reset_dut(dut)
     rng = random.Random(2026)
@@ -84,7 +134,7 @@ async def test_simd_16lane_all_ops(dut):
             break
     assert int(dut.rsqrt_inv_rms.value) == exp_inv_rms
 
-    n_norm_vecs = 2880 // LANES  # 180 vectors = full gpt-oss-20b d_model
+    n_norm_vecs = 2880 // LANES
     norm_in = [
         ([f32_to_u32(rng.uniform(-8.0, 8.0)) for _ in range(LANES)],
          [f32_to_u32(rng.uniform(-2.0, 2.0)) for _ in range(LANES)])
@@ -107,10 +157,17 @@ async def test_simd_16lane_all_ops(dut):
         cycles += 1
         if int(dut.norm_out_valid.value) == 1:
             norm_got.append(unpack_u32_vec(int(dut.norm_y_flat.value)))
-    assert norm_got == norm_exp, "RMSNorm 16-lane mismatch"
+    assert norm_got == norm_exp, "RMSNorm mismatch"
     assert cycles <= n_norm_vecs + 8
 
-    # 2. SwiGLU PWL64: 32 vectors = 512 elements
+    if hasattr(dut, "tile_valid"):
+        await check_stream(dut, rng)
+    else:
+        await check_swiglu(dut, rng)
+    await check_rope_and_add(dut, rng)
+
+
+async def check_swiglu(dut, rng):
     sw_in = [
         ([f32_to_u32(rng.uniform(-9.0, 9.0)) for _ in range(LANES)],
          [f32_to_u32(rng.uniform(-9.0, 9.0)) for _ in range(LANES)])
@@ -128,9 +185,9 @@ async def test_simd_16lane_all_ops(dut):
         await RisingEdge(dut.clk)
         if int(dut.swiglu_out_valid.value) == 1:
             sw_got.append(unpack_u32_vec(int(dut.swiglu_out_flat.value)))
-    assert sw_got == sw_exp, "SwiGLU 16-lane mismatch"
+    assert sw_got == sw_exp, "SwiGLU mismatch"
 
-    # 3. RoPE YaRN: 32 vectors = 512 complex pairs = 1024 elements
+async def check_rope_and_add(dut, rng):
     rp_in = [
         ([f32_to_u32(rng.uniform(-5.0, 5.0)) for _ in range(LANES)],
          [f32_to_u32(rng.uniform(-5.0, 5.0)) for _ in range(LANES)],
@@ -156,9 +213,9 @@ async def test_simd_16lane_all_ops(dut):
                 (tuple(unpack_u32_vec(int(dut.rope_y0_flat.value))),
                  tuple(unpack_u32_vec(int(dut.rope_y1_flat.value))))
             )
-    assert rp_got == rp_exp, "RoPE 16-lane mismatch"
+    assert rp_got == rp_exp, "RoPE mismatch"
 
-    # 4. 2-Stage Pipelined Residual VecAdd: 32 vectors = 512 elements w/ 30% backpressure
+    # 2-stage residual VecAdd with 30% backpressure
     va_in = [
         ([rng.getrandbits(32) for _ in range(LANES)],
          [rng.getrandbits(32) for _ in range(LANES)],
@@ -183,12 +240,16 @@ async def test_simd_16lane_all_ops(dut):
             idx += 1
         if int(dut.res_out_valid.value) and int(dut.res_out_ready.value):
             va_got.append((unpack_u32_vec(int(dut.res_y_flat.value)), int(dut.res_out_last.value)))
-    assert va_got == va_exp, "VecAdd 16-lane pipe2 mismatch"
+    assert va_got == va_exp, "VecAdd pipe2 mismatch"
 
 
-def test_gpt_oss_vec_simd():
+@pytest.mark.parametrize("top,lanes", [
+    ("gpt_oss_vec_simd", 16), ("neonbolt_sram_vec", 16), ("neonbolt_sram_vec", 64),
+])
+def test_gpt_oss_vec_simd(top, lanes):
     sim = os.getenv("SIM", "verilator")
     runner = get_runner(sim)
+    build = REPO_ROOT / "tb" / "build" / f"{top}_{lanes}"
     runner.build(
         sources=[
             REPO_ROOT / "rtl" / "norm" / "rmsnorm_lut.sv",
@@ -197,13 +258,16 @@ def test_gpt_oss_vec_simd():
             REPO_ROOT / "rtl" / "attn" / "rope_yarn.sv",
             REPO_ROOT / "rtl" / "norm" / "vec_add_fp32.sv",
             REPO_ROOT / "rtl" / "top" / "gpt_oss_vec_simd.sv",
+            REPO_ROOT / "rtl" / "top" / "neonbolt_sram_vec.sv",
         ],
-        hdl_toplevel="gpt_oss_vec_simd",
-        parameters={"LANES": LANES},
-        build_dir=str(REPO_ROOT / "tb" / "build" / "gpt_oss_vec_simd"),
+        hdl_toplevel=top,
+        parameters={"LANES": lanes},
+        build_dir=build,
+        timescale=("1ns", "1ps"),
         always=True,
     )
     runner.test(
-        hdl_toplevel="gpt_oss_vec_simd",
+        hdl_toplevel=top,
+        extra_env={"TEST_VEC_LANES": str(lanes)},
         test_module="tb.test_gpt_oss_vec_simd",
     )

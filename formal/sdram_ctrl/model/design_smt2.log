@@ -66,6 +66,6 @@ Module sdram_ctrl directly or indirectly contains formal properties -> setting "
 6.2. Executing DEMUXMAP pass.
 Creating SMT-LIBv2 representation of module sdram_ctrl.
 
-End of script. Logfile hash: c6d9dad637, time: 0.14s, user: 0.06s, system: 0.05s, MEM: 19.25 MB peak
+End of script. Logfile hash: c6d9dad637, time: 0.11s, user: 0.05s, system: 0.04s, MEM: 19.29 MB peak
 Yosys 0.71+140 (git sha1 0aea618d4, Release, Clang /usr/bin/clang++ 21.1.8)
-Time spent: 63% 2x write_smt2 (0 sec), 28% 2x read_rtlil (0 sec), ...
+Time spent: 63% 2x write_smt2 (0 sec), 26% 2x read_rtlil (0 sec), ...

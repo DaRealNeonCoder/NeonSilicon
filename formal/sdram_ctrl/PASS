@@ -1,5 +1,5 @@
-Elapsed clock time [H:MM:SS (secs)]: 0:01:14 (74)
-Elapsed process time [H:MM:SS (secs)]: 0:01:51 (111)
+Elapsed clock time [H:MM:SS (secs)]: 0:01:24 (84)
+Elapsed process time [H:MM:SS (secs)]: 0:02:08 (128)
 engine_0 (smtbmc boolector) returned pass for basecase
 engine_0 (smtbmc boolector) returned pass for induction
 engine_0 did not produce any traces

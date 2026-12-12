@@ -1206,6 +1206,6 @@ Module sdram_ctrl directly or indirectly contains formal properties -> setting "
 6. Executing RTLIL backend.
 Output filename: ../model/design.il
 
-End of script. Logfile hash: 21fb3b6a63, time: 0.94s, user: 0.67s, system: 0.25s, MEM: 24.97 MB peak
+End of script. Logfile hash: 21fb3b6a63, time: 0.67s, user: 0.58s, system: 0.12s, MEM: 24.94 MB peak
 Yosys 0.71+140 (git sha1 0aea618d4, Release, Clang /usr/bin/clang++ 21.1.8)
-Time spent: 19% 6x opt_clean (0 sec), 12% 1x chparam (0 sec), ...
+Time spent: 14% 1x chparam (0 sec), 13% 6x opt_clean (0 sec), ...

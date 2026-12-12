@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Cycle-accurate & roofline performance/power simulator for NeonSilicon gpt-oss-20b ASIC.
+"""Roofline performance/power estimates for the NeonSilicon gpt-oss-20b ASIC.
 
-Models the exact RTL datapath across:
+Models compute, bandwidth and vector timing across:
   - Unoptimized baseline RTL (1-lane scalar, 5-cycle rmsnorm_lut, 1-stage vec_add_fp32)
   - Optimized RTL (gpt_oss_vec_simd 16-lane, 1-cyc/lane rmsnorm_scale_pipe,
     2-stage vec_add_fp32, pipelined weight_dma_burst, balanced mxdot_wide_array)
@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+from math import ceil
 
 
 # ---------------------------------------------------------------------------
@@ -141,6 +142,8 @@ class MemoryConfig:
     n_arrays: int             # Number of 512-MAC mxdot_wide_array tiles
 
 
+SRAM = MemoryConfig("On-chip SRAM (multi-die/wafer)", 40000.0, 0.90, 250.0, 96)
+
 MEM_CONFIGS = [
     MemoryConfig("SDR SDRAM (32b @ 166MHz, RTL)", 0.664, 0.80, 1.5, 1),
     MemoryConfig("LPDDR5X-8533 (128-bit, Edge)", 136.5, 0.85, 8.0, 1),
@@ -148,12 +151,12 @@ MEM_CONFIGS = [
     MemoryConfig("GDDR7 (512-bit, 5090 class)", 1792.0, 0.85, 65.0, 4),
     MemoryConfig("1x HBM3E stack", 1200.0, 0.88, 30.0, 3),
     MemoryConfig("4x HBM3E stacks", 4800.0, 0.88, 110.0, 12),
-    MemoryConfig("On-chip SRAM (multi-die/wafer)", 40000.0, 0.90, 250.0, 96),
+    SRAM,
 ]
 
 
 # ---------------------------------------------------------------------------
-# 3. Cycle-Accurate RTL Timing Model
+# 3. RTL Timing Model
 # ---------------------------------------------------------------------------
 @dataclass
 class SimResult:
@@ -170,6 +173,26 @@ class SimResult:
     tok_per_s_per_w: float
 
 
+def sram_swiglu_cycles(lanes: int) -> float:
+    """Extra cycles per expert beyond gate/up already in the N5 SRAM roofline."""
+    if lanes not in (16, 64):
+        raise ValueError("NeonBolt SRAM supports 16 or 64 vector lanes")
+    # 90 MXFP4 blocks/row, 17 B/block. A tile fits in 96 arrays of
+    # 16 rows each. The accumulator banks feed the previous tile to SIMD.
+    blocks = ModelConfig().d_model // 32
+    bytes_per_cycle = SRAM.peak_bw_gbs * SRAM.eff_util / NODES["n5"].fmax_ghz
+    projected = drained = 0
+    roofline = 0.0
+    for pairs in (768, 704, 704, 704):
+        rows = 2 * pairs
+        transfer = rows * blocks * 17 / bytes_per_cycle
+        roofline += transfer
+        projected += max(ceil(transfer), ceil(rows / (SRAM.n_arrays * 16)) * blocks)
+        drained = max(drained, projected) + pairs // lanes
+    # Include tile rounding, one synchronous read and six SwiGLU stages.
+    return drained + 7 - roofline
+
+
 def simulate(
     model: ModelConfig,
     node: ProcessNode,
@@ -181,6 +204,7 @@ def simulate(
     rmsnorm_cycles_per_elem: int = 1,  # 5 for old rmsnorm_lut, 1 for rmsnorm_scale_pipe
     kv_bytes_per_elem: float = 2.0,    # 2.0 = BF16 KV, 1.0 = FP8/INT8 KV
     n_arrays_override: int | None = None,
+    sram_stream: bool = False,
 ) -> SimResult:
     clk_hz = node.fmax_ghz * 1e9
     n_arrays = n_arrays_override if n_arrays_override is not None else mem.n_arrays
@@ -203,19 +227,28 @@ def simulate(
     # 3. Non-GEMV RTL blocks (gpt_oss_vec_simd)
     eff_sliding = min(seq_len, model.sliding_window)
     avg_seq = (model.n_sliding_layers * eff_sliding + model.n_full_layers * seq_len) / model.n_layers
+    score_lanes = scalar_lanes
+    swiglu_cycles = model.d_ff / scalar_lanes
+    if sram_stream:
+        if (model != ModelConfig() or node != NODES["n5"] or mem != SRAM
+                or n_arrays != SRAM.n_arrays or batch_size != 1 or not all_mxfp4
+                or rmsnorm_cycles_per_elem != 1):
+            raise ValueError("Streaming requires the single-stream N5 all-MXFP4 SRAM design")
+        score_lanes = 16  # attention is outside neonbolt_sram_vec
+        swiglu_cycles = sram_swiglu_cycles(scalar_lanes)
     vec_cycles_per_layer = (
         2 * (13 + (model.d_model * rmsnorm_cycles_per_elem) / scalar_lanes)  # 2x RMSNorm
         + ((model.q_dim + model.kv_dim) / 2) / scalar_lanes + 7              # RoPE YaRN
-        + (model.n_q_heads * avg_seq) / scalar_lanes                         # Online Softmax
+        + (model.n_q_heads * avg_seq) / score_lanes                          # Online Softmax
         + (2 * model.d_model) / scalar_lanes                                 # 2x VecAdd
         + (model.n_experts + 4)                                              # Router Top-4
-        + (model.top_k * model.d_ff) / scalar_lanes                          # Clamped SwiGLU
+        + model.top_k * swiglu_cycles                                        # Clamped SwiGLU
     )
     final_norm_cycles = 13 + (model.d_model * rmsnorm_cycles_per_elem) / scalar_lanes
     total_vec_cycles = (model.n_layers * vec_cycles_per_layer + final_norm_cycles) * batch_size
     vec_ms = (total_vec_cycles / clk_hz) * 1e3
 
-    # Memory streaming overlaps with GEMV compute; vector ops serialize around GEMV
+    # vec_ms counts only work exposed after overlap with GEMV.
     total_ms = max(gemv_ms, mem_ms) + vec_ms
 
     if mem_ms >= gemv_ms and mem_ms >= vec_ms:
@@ -248,6 +281,20 @@ def simulate(
     )
 
 
+def compare_neonbolt_sram(seq_len: int) -> None:
+    print(f"NeonBolt N5 SRAM estimates | batch 1 | context {seq_len} | All-MXFP4 | BF16 KV")
+    print("Design           tok/s      Gain    us/tok   Vec us   Logic mm^2   Power W")
+    for lanes, stream in [(16, False), (16, True), (64, True)]:
+        r = simulate(ModelConfig(), NODES["n5"], SRAM, seq_len, all_mxfp4=True,
+                     scalar_lanes=lanes, sram_stream=stream)
+        if not stream:
+            baseline = r.total_tok_s
+        label = f"{lanes}L " + ("stream" if stream else "baseline")
+        print(f"{label:<13} {r.total_tok_s:8.1f} {r.total_tok_s / baseline - 1:+9.2%}"
+              f" {r.ms_per_step * 1000:9.3f} {r.vec_ms * 1000:8.3f}"
+              f" {r.logic_area_mm2:12.4f} {r.total_power_w:9.1f}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="NeonSilicon gpt-oss-20b ASIC performance simulator")
     parser.add_argument("--node", choices=list(NODES.keys()), default="n5")
@@ -258,7 +305,16 @@ def main() -> None:
     parser.add_argument("--legacy-rtl", action="store_true", help="Model old 1-lane 5-cyc rmsnorm RTL")
     parser.add_argument("--kv-fp8", action="store_true", help="Use FP8/INT8 KV cache (1 byte/elem)")
     parser.add_argument("--batch-sweep", action="store_true", help="Scope B=1, 16, 64, 128 multi-stream ASIC")
+    parser.add_argument("--neonbolt-sram", action="store_true",
+                        help="Compare baseline and streaming N5 SRAM designs (batch 1, all-MXFP4, BF16 KV)")
     args = parser.parse_args()
+
+    if args.neonbolt_sram:
+        if (args.node != "n5" or args.batch != 1 or args.batch_sweep or args.legacy_rtl
+                or args.kv_fp8 or args.scalar_lanes != 16 or args.seq_len < 1):
+            parser.error("--neonbolt-sram uses a fixed comparison, set only --seq-len (positive)")
+        compare_neonbolt_sram(args.seq_len)
+        return
 
     model = ModelConfig()
     node = NODES[args.node]
