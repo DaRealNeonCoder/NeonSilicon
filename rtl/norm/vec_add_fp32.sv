@@ -4,11 +4,16 @@
 // Features:
 //   - Full IEEE-754 binary32 Round-to-Nearest-Even (RNE)
 //   - Handles normal, subnormal, +/-0, +/-inf, and canonical qNaN (0x7FC0_0000)
-//   - 1-cycle registered output with elastic valid/ready/last handshake
+//   - Parameterized pipeline depth (PIPE_STAGES = 1 or 2):
+//       PIPE_STAGES=1: 1-cycle registered output (backwards-compatible default)
+//       PIPE_STAGES=2: 2-stage elastic pipeline splitting align+add (Stage 1)
+//                      from LZC+normalize+RNE-round (Stage 2) for ~1.8-2x Fmax
 //   - Bit-exact against model/vec_add_fp32.py
 `default_nettype none
 
-module vec_add_fp32 (
+module vec_add_fp32 #(
+    parameter int PIPE_STAGES = 1
+) (
     input  logic        clk,
     input  logic        rst_n,
 
@@ -26,9 +31,13 @@ module vec_add_fp32 (
     localparam logic [31:0] QNAN_U32 = 32'h7FC0_0000;
 
     // ------------------------------------------------------------------
-    // Combinational IEEE-754 binary32 RNE addition
+    // Stage 1 combinational: unpack, special-case detect, swap, align, add/sub
     // ------------------------------------------------------------------
-    logic [31:0] y_comb;
+    logic        s1_special_c;
+    logic [31:0] s1_special_val_c;
+    logic        s1_s_l_c;
+    logic [7:0]  s1_e_l_c;
+    logic [27:0] s1_sum_28_c;
 
     always_comb begin
         logic        sa, sb;
@@ -49,23 +58,6 @@ module vec_add_fp32 (
         logic [26:0] m_s_ext, m_s_shifted, m_s_final, m_l_final;
         logic        sticky;
         logic [27:0] sum_28;
-
-        logic [4:0]  lzc;
-        logic [7:0]  max_shift, sh;
-        logic [26:0] norm_m;
-        logic [8:0]  norm_e;
-
-        logic        g, r, s, lsb, round_up;
-        logic [24:0] rounded_m;
-        logic [8:0]  final_e;
-        logic [7:0]  out_exp;
-        logic [22:0] out_frac;
-
-        y_comb    = 32'd0;
-        max_shift = 8'd0;
-        sh        = 8'd0;
-        out_exp   = 8'd0;
-        out_frac  = 23'd0;
 
         sa = a[31];
         ea = a[30:23];
@@ -114,22 +106,138 @@ module vec_add_fp32 (
         sum_28 = eff_sub ? ({1'b0, m_l_final} - {1'b0, m_s_final})
                          : ({1'b0, m_l_final} + {1'b0, m_s_final});
 
-        // Leading-zero counter on sum_28[26:0]
+        s1_s_l_c         = s_l;
+        s1_e_l_c         = e_l;
+        s1_sum_28_c      = sum_28;
+        s1_special_c     = 1'b0;
+        s1_special_val_c = 32'd0;
+
+        if (a_nan || b_nan) begin
+            s1_special_c     = 1'b1;
+            s1_special_val_c = QNAN_U32;
+        end else if (a_inf && b_inf) begin
+            s1_special_c     = 1'b1;
+            s1_special_val_c = (sa != sb) ? QNAN_U32 : a;
+        end else if (a_inf) begin
+            s1_special_c     = 1'b1;
+            s1_special_val_c = a;
+        end else if (b_inf) begin
+            s1_special_c     = 1'b1;
+            s1_special_val_c = b;
+        end else if (a_zero && b_zero) begin
+            s1_special_c     = 1'b1;
+            s1_special_val_c = {sa & sb, 31'd0};
+        end else if (sum_28 == 28'd0) begin
+            s1_special_c     = 1'b1;
+            s1_special_val_c = 32'h0000_0000;
+        end
+    end
+
+    // ------------------------------------------------------------------
+    // Optional intermediate pipeline register (PIPE_STAGES == 2)
+    // ------------------------------------------------------------------
+    logic        s2_in_valid;
+    logic        s2_in_last;
+    logic        s2_special;
+    logic [31:0] s2_special_val;
+    logic        s2_s_l;
+    logic [7:0]  s2_e_l;
+    logic [27:0] s2_sum_28;
+    logic        s2_ready;
+
+    assign s2_ready = !out_valid || out_ready;
+
+    generate
+        if (PIPE_STAGES >= 2) begin : g_pipe2
+            logic        mid_valid;
+            logic        mid_last;
+            logic        mid_special;
+            logic [31:0] mid_special_val;
+            logic        mid_s_l;
+            logic [7:0]  mid_e_l;
+            logic [27:0] mid_sum_28;
+
+            assign in_ready = !mid_valid || s2_ready;
+
+            always_ff @(posedge clk or negedge rst_n) begin
+                if (!rst_n) begin
+                    mid_valid       <= 1'b0;
+                    mid_last        <= 1'b0;
+                    mid_special     <= 1'b0;
+                    mid_special_val <= 32'd0;
+                    mid_s_l         <= 1'b0;
+                    mid_e_l         <= 8'd0;
+                    mid_sum_28      <= 28'd0;
+                end else if (in_ready) begin
+                    mid_valid <= in_valid;
+                    if (in_valid) begin
+                        mid_last        <= in_last;
+                        mid_special     <= s1_special_c;
+                        mid_special_val <= s1_special_val_c;
+                        mid_s_l         <= s1_s_l_c;
+                        mid_e_l         <= s1_e_l_c;
+                        mid_sum_28      <= s1_sum_28_c;
+                    end
+                end
+            end
+
+            assign s2_in_valid    = mid_valid;
+            assign s2_in_last     = mid_last;
+            assign s2_special     = mid_special;
+            assign s2_special_val = mid_special_val;
+            assign s2_s_l         = mid_s_l;
+            assign s2_e_l         = mid_e_l;
+            assign s2_sum_28      = mid_sum_28;
+        end else begin : g_pipe1
+            assign in_ready       = s2_ready;
+            assign s2_in_valid    = in_valid;
+            assign s2_in_last     = in_last;
+            assign s2_special     = s1_special_c;
+            assign s2_special_val = s1_special_val_c;
+            assign s2_s_l         = s1_s_l_c;
+            assign s2_e_l         = s1_e_l_c;
+            assign s2_sum_28      = s1_sum_28_c;
+        end
+    endgenerate
+
+    // ------------------------------------------------------------------
+    // Stage 2 combinational: LZC, normalize left-shift, RNE round, pack
+    // ------------------------------------------------------------------
+    logic [31:0] y_comb;
+
+    always_comb begin
+        logic [4:0]  lzc;
+        logic [7:0]  max_shift, sh;
+        logic [26:0] norm_m;
+        logic [8:0]  norm_e;
+
+        logic        g, r, s, lsb, round_up;
+        logic [24:0] rounded_m;
+        logic [8:0]  final_e;
+        logic [7:0]  out_exp;
+        logic [22:0] out_frac;
+
+        max_shift = 8'd0;
+        sh        = 8'd0;
+        out_exp   = 8'd0;
+        out_frac  = 23'd0;
+
+        // Leading-zero counter on s2_sum_28[26:0]
         lzc = 5'd27;
         for (int i = 26; i >= 0; i--) begin
-            if (sum_28[i] && (lzc == 5'd27)) begin
+            if (s2_sum_28[i] && (lzc == 5'd27)) begin
                 lzc = 5'(26 - i);
             end
         end
 
-        if (sum_28[27]) begin
-            norm_m = {sum_28[27:2], sum_28[1] | sum_28[0]};
-            norm_e = {1'b0, e_l} + 9'd1;
+        if (s2_sum_28[27]) begin
+            norm_m = {s2_sum_28[27:2], s2_sum_28[1] | s2_sum_28[0]};
+            norm_e = {1'b0, s2_e_l} + 9'd1;
         end else begin
-            max_shift = e_l - 8'd1;
+            max_shift = s2_e_l - 8'd1;
             sh        = ({3'd0, lzc} <= max_shift) ? {3'd0, lzc} : max_shift;
-            norm_m    = sum_28[26:0] << sh;
-            norm_e    = {1'b0, e_l} - {1'b0, sh};
+            norm_m    = s2_sum_28[26:0] << sh;
+            norm_e    = {1'b0, s2_e_l} - {1'b0, sh};
         end
 
         lsb       = norm_m[3];
@@ -156,38 +264,21 @@ module vec_add_fp32 (
             out_exp = final_e[7:0];
         end
 
-        // Special-case mux
-        if (a_nan || b_nan) begin
-            y_comb = QNAN_U32;
-        end else if (a_inf && b_inf) begin
-            y_comb = (sa != sb) ? QNAN_U32 : a;
-        end else if (a_inf) begin
-            y_comb = a;
-        end else if (b_inf) begin
-            y_comb = b;
-        end else if (a_zero && b_zero) begin
-            y_comb = {sa & sb, 31'd0};
-        end else if (sum_28 == 28'd0) begin
-            y_comb = 32'h0000_0000;
-        end else begin
-            y_comb = {s_l, out_exp, out_frac};
-        end
+        y_comb = s2_special ? s2_special_val : {s2_s_l, out_exp, out_frac};
     end
 
     // ------------------------------------------------------------------
-    // 1-cycle elastic pipeline stage
+    // Output elastic pipeline stage
     // ------------------------------------------------------------------
-    assign in_ready = !out_valid || out_ready;
-
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             out_valid <= 1'b0;
             out_last  <= 1'b0;
             y         <= 32'd0;
-        end else if (in_ready) begin
-            out_valid <= in_valid;
-            if (in_valid) begin
-                out_last <= in_last;
+        end else if (s2_ready) begin
+            out_valid <= s2_in_valid;
+            if (s2_in_valid) begin
+                out_last <= s2_in_last;
                 y        <= y_comb;
             end
         end
@@ -215,14 +306,14 @@ module vec_add_fp32 (
                 assert(out_last == $past(out_last));
                 assert(y == $past(y));
             end
-            // Accepted input transaction appears at output on next cycle
-            if ($past(in_valid && in_ready)) begin
-                assert(out_valid);
-                assert(out_last == $past(in_last));
-            end
-            // Idle output stays idle if no input accepted
-            if ($past(!out_valid && !(in_valid && in_ready))) begin
-                assert(!out_valid);
+            if (PIPE_STAGES == 1) begin
+                if ($past(in_valid && in_ready)) begin
+                    assert(out_valid);
+                    assert(out_last == $past(in_last));
+                end
+                if ($past(!out_valid && !(in_valid && in_ready))) begin
+                    assert(!out_valid);
+                end
             end
         end
     end

@@ -160,3 +160,19 @@ def test_vec_add_fp32():
         hdl_toplevel="vec_add_fp32",
         test_module="tb.test_vec_add_fp32",
     )
+
+
+def test_vec_add_fp32_pipe2():
+    sim = os.getenv("SIM", "verilator")
+    runner = get_runner(sim)
+    runner.build(
+        sources=[REPO_ROOT / "rtl" / "norm" / "vec_add_fp32.sv"],
+        hdl_toplevel="vec_add_fp32",
+        parameters={"PIPE_STAGES": 2},
+        build_dir=str(REPO_ROOT / "tb" / "build" / "vec_add_fp32_pipe2"),
+        always=True,
+    )
+    runner.test(
+        hdl_toplevel="vec_add_fp32",
+        test_module="tb.test_vec_add_fp32",
+    )

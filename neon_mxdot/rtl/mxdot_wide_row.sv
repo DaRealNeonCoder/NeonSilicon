@@ -52,14 +52,14 @@ module mxdot_wide_row (
             if (in_valid) begin
                 s1_e <= e_in;
                 for (int g = 0; g < 8; g++) begin
-                    s1_sum[g] <= 14'(prod[4*g]) + 14'(prod[4*g + 1])
-                               + 14'(prod[4*g + 2]) + 14'(prod[4*g + 3]);
+                    s1_sum[g] <= (14'(prod[4*g])     + 14'(prod[4*g + 1]))
+                               + (14'(prod[4*g + 2]) + 14'(prod[4*g + 3]));
                 end
             end
         end
     end
 
-    // Stage 2: 8-to-1 signed sum -> exact 17-bit block dot
+    // Stage 2: balanced 8-to-1 signed adder tree -> exact 17-bit block dot
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             out_valid <= 1'b0;
@@ -69,10 +69,10 @@ module mxdot_wide_row (
             out_valid <= s1_valid;
             if (s1_valid) begin
                 e_out   <= s1_e;
-                dot_out <= (17'(s1_sum[0]) + 17'(s1_sum[1]))
-                         + (17'(s1_sum[2]) + 17'(s1_sum[3]))
-                         + (17'(s1_sum[4]) + 17'(s1_sum[5]))
-                         + (17'(s1_sum[6]) + 17'(s1_sum[7]));
+                dot_out <= ((17'(s1_sum[0]) + 17'(s1_sum[1]))
+                          + (17'(s1_sum[2]) + 17'(s1_sum[3])))
+                         + ((17'(s1_sum[4]) + 17'(s1_sum[5]))
+                          + (17'(s1_sum[6]) + 17'(s1_sum[7])));
             end
         end
     end
