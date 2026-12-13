@@ -4,6 +4,8 @@ A from-scratch hardware accelerator for the gpt-oss architecture (MXFP4 mixture-
 
 The phases are in [docs/plan.md](docs/plan.md).
 
+Use the [offline Pareto report](docs/frontier.md) to compare projected throughput and cost at a fixed stream count.
+
 ## Rules
 
 - **$0.** Free and open-source tools only. No boards, shuttle fees or paid licenses. FPGA results come from simulation plus real place-and-route numbers; the ASIC ends as a GDS.
