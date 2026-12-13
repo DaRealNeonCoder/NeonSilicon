@@ -40,6 +40,14 @@ frontier:
 	"$(FRONTIER_PYTHON)" tools/neon_frontier.py "$(FRONTIER_INPUT)" \
 	  --output "$(FRONTIER_OUT).json" --html "$(FRONTIER_OUT).html"
 
+.PHONY: study
+STUDY_PREFIX ?= build/study
+study:
+	"$(FRONTIER_PYTHON)" tools/neon_study.py --db "$(STUDY_PREFIX).sqlite3" \
+	  --output "$(STUDY_PREFIX).json" $(STUDY_ARGS)
+	"$(FRONTIER_PYTHON)" tools/neon_frontier.py "$(STUDY_PREFIX).json" \
+	  --html "$(STUDY_PREFIX).html"
+
 lint:
 	verilator --lint-only -Wall --top-module weight_dma_burst rtl/mem/weight_dma_burst.sv
 	verilator --lint-only -Wall --top-module e2m1_mul $(RTL)

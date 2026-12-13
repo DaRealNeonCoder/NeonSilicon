@@ -61,6 +61,11 @@ td button { display:flex; align-items:center; gap:10px; border:none; background:
 footer { margin:16px 0 28px; overflow-wrap:anywhere }
 footer code { color:var(--muted) }
 @media (max-width:840px) { .layout { grid-template-columns:1fr } .card { padding:16px } .heading { margin-top:16px } }
+#study { margin-bottom:18px; padding-block:14px; overflow-wrap:anywhere }
+#study progress { width:100%; height:7px; accent-color:var(--green) }
+#history { max-height:245px; overflow:auto; font-size:13px }
+#history div { padding:7px 0; border-bottom:1px solid var(--line) }
+#study summary { margin-top:6px }
 </style>
 </head>
 <body>
@@ -75,6 +80,11 @@ footer code { color:var(--muted) }
     <div><h1>Design frontier</h1><p id="context"></p></div>
     <label>Concurrency <select id="streams"></select></label>
   </div>
+  <section id="study" class="card" hidden>
+    <div class="row"><strong id="coverage"></strong><p id="outcomes"></p></div>
+    <progress id="attempts" aria-label="Designs attempted"></progress>
+    <details><summary id="studyName"></summary><div id="history" tabindex="0"></div></details>
+  </section>
   <section id="empty" class="card" hidden>
     <h2>No feasible designs</h2><p>Check KV capacity, the minimum rate per stream and the package limits in the search inputs.</p>
   </section>
@@ -131,6 +141,24 @@ function add(parent, tag, text) {
   node.textContent = text;
   parent.append(node);
   return node;
+}
+
+const study = report.study;
+if (Array.isArray(study?.history)) {
+  byId("study").hidden = false;
+  const incomplete = study.partial || study.failed > 0;
+  const title = incomplete ? "Partial frontier" : "Grid complete";
+  byId("coverage").textContent = title+" \u00b7 "+study.attempted+" of "+study.space_size+" designs attempted";
+  byId("attempts").max = study.space_size;
+  byId("attempts").value = study.attempted;
+  byId("outcomes").textContent = study.completed+" feasible \u00b7 "+study.filtered+" filtered \u00b7 "+study.failed+" failed";
+  byId("studyName").textContent = "Trial history \u00b7 "+study.name+" \u00b7 sampler seed "+study.seed;
+  for (const t of study.history) {
+    const [n,c,e] = t.candidate || [];
+    const design = n ? n+" streams \u00b7 "+c+" clusters \u00b7 "+e+" engines per cluster" : "No design assigned";
+    add(byId("history"), "div", "#"+t.number+" \u00b7 "+t.state+" \u00b7 "+design+(t.error ? " \u00b7 "+t.error : ""));
+  }
+  if (incomplete) byId("empty").querySelector("h2").textContent = "No feasible designs recorded yet";
 }
 
 const has = key => Object.keys(report[key] || {}).length > 0;
