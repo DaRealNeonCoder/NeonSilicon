@@ -14,8 +14,9 @@ from cocotb_tools.runner import get_runner
 
 
 def cache_key(sources, options):
-    digest = hashlib.sha256(json.dumps(options, sort_keys=True).encode())
+    digest = hashlib.sha256(json.dumps(options, sort_keys=True, default=os.fspath).encode())
     for source in sources:
+        source = Path(source)
         data = source.read_bytes()
         # These builds list every source explicitly. Fall back for external headers.
         if b"`include" in data:
@@ -52,16 +53,22 @@ def _publish(cache, key, binary):
             entries.append((path.stat().st_mtime_ns, path))
         except FileNotFoundError:
             continue
-    for _, old in sorted(entries)[:-12]:
+    for _, old in sorted(entries)[:-32]:
         old.unlink(missing_ok=True)
 
 
 def run_grid(build_dir, module, top, sources, **kwargs):
+    kwargs.setdefault("timescale", ("1ns", "1ps"))
+    run_sim(build_dir, module, top, sources, **kwargs)
+
+
+def run_sim(build_dir, module, top, sources, *, sim="verilator", extra_env=None, **kwargs):
     """Run cocotb in a private directory, optionally appending JSONL cache telemetry."""
     start = perf_counter()
-    trace = os.getenv("NEON_CACHE_TRACE")
-    runner = get_runner("verilator")
-    options = dict(hdl_toplevel=top, timescale=("1ns", "1ps"), **kwargs)
+    trace = os.getenv("NEON_CACHE_TRACE") if sim == "verilator" else None
+    runner = get_runner(sim)
+    sources = list(sources)
+    options = dict(hdl_toplevel=top, **kwargs)
     # Never trust a previous build or its results, even on a forced rebuild.
     Path(build_dir).mkdir(parents=True, exist_ok=True)
     run = Path(tempfile.mkdtemp(prefix="run-", dir=build_dir)).resolve()
@@ -69,7 +76,7 @@ def run_grid(build_dir, module, top, sources, **kwargs):
     key = None
     status = "bypass"
     try:
-        if os.getenv("NEON_CACHE", "1") != "0" and not os.getenv("CI"):
+        if sim == "verilator" and os.getenv("NEON_CACHE", "1") != "0" and not os.getenv("CI"):
             signature = _signature(options)
             key = cache_key(sources, signature)
         if key:
@@ -86,7 +93,7 @@ def run_grid(build_dir, module, top, sources, **kwargs):
             if key and key == cache_key(sources, signature):
                 _publish(cache, key, binary)
         runner.test(build_dir=run, hdl_toplevel=top, hdl_toplevel_lang="verilog",
-                    test_module=module)
+                    test_module=module, extra_env={} if extra_env is None else dict(extra_env))
     finally:
         if trace:
             event = dict(status=status, top=top, key=key,

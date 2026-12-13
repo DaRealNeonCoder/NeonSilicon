@@ -51,25 +51,16 @@ async def every_code_times_activations(dut):
     assert not failures, "\n".join(failures)
 
 
-def test_e2m1_mul():
+def test_e2m1_mul(tmp_path):
     """pytest entry point: build the RTL and run the cocotb test above."""
-    from cocotb_tools.runner import get_runner
+    from tb.grid_sim import run_sim
 
     sim = os.environ.get("SIM", "verilator")
-    runner = get_runner(sim)
-    build_dir = ROOT / "build" / f"sim_e2m1_mul_{sim}_w{W}"
-    runner.build(
+    run_sim(
+        tmp_path, "tb.test_e2m1_mul", "e2m1_mul", sim=sim,
         sources=[ROOT / "rtl" / "mx" / "e2m1_mul.sv"],
-        hdl_toplevel="e2m1_mul",
         parameters={"W": W},
-        build_dir=build_dir,
         timescale=("1ns", "1ps"),
         always=True,
-    )
-    runner.test(
-        hdl_toplevel="e2m1_mul",
-        test_module="test_e2m1_mul",
-        test_dir=Path(__file__).parent,
-        build_dir=build_dir,
         extra_env={"E2M1_W": str(W)},
     )

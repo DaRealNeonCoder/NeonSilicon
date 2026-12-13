@@ -9,7 +9,7 @@ from pathlib import Path
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
-from cocotb_tools.runner import get_runner
+from tb.grid_sim import run_sim
 import pytest
 
 from model.rmsnorm import f32_to_u32, fp32_mul_ftz, rsqrt_lut_nr_step
@@ -246,11 +246,10 @@ async def check_rope_and_add(dut, rng):
 @pytest.mark.parametrize("top,lanes", [
     ("gpt_oss_vec_simd", 16), ("neonbolt_sram_vec", 16), ("neonbolt_sram_vec", 64),
 ])
-def test_gpt_oss_vec_simd(top, lanes):
+def test_gpt_oss_vec_simd(top, lanes, tmp_path):
     sim = os.getenv("SIM", "verilator")
-    runner = get_runner(sim)
-    build = REPO_ROOT / "tb" / "build" / f"{top}_{lanes}"
-    runner.build(
+    run_sim(
+        tmp_path, "tb.test_gpt_oss_vec_simd", top, sim=sim,
         sources=[
             REPO_ROOT / "rtl" / "norm" / "rmsnorm_lut.sv",
             REPO_ROOT / "rtl" / "norm" / "rmsnorm_scale_pipe.sv",
@@ -260,14 +259,8 @@ def test_gpt_oss_vec_simd(top, lanes):
             REPO_ROOT / "rtl" / "top" / "gpt_oss_vec_simd.sv",
             REPO_ROOT / "rtl" / "top" / "neonbolt_sram_vec.sv",
         ],
-        hdl_toplevel=top,
         parameters={"LANES": lanes},
-        build_dir=build,
         timescale=("1ns", "1ps"),
         always=True,
-    )
-    runner.test(
-        hdl_toplevel=top,
         extra_env={"TEST_VEC_LANES": str(lanes)},
-        test_module="tb.test_gpt_oss_vec_simd",
     )

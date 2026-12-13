@@ -161,18 +161,16 @@ async def test_weight_dma_random_backpressure(dut):
         )
 
 
-def test_weight_dma_sim():
-    from cocotb_tools.runner import get_runner
+def test_weight_dma_sim(tmp_path):
+    from tb.grid_sim import run_sim
 
-    runner = get_runner(os.getenv("SIM", "verilator"))
-    runner.build(
+    sim = os.getenv("SIM", "verilator")
+    run_sim(
+        tmp_path, "tb.test_weight_dma", "weight_dma_top", sim=sim,
         sources=[
             os.path.join(ROOT, "rtl/mem/weight_dma.sv"),
             os.path.join(ROOT, "rtl/mem/sdram_ctrl.sv"),
             os.path.join(ROOT, "tb/weight_dma_top.sv"),
         ],
-        hdl_toplevel="weight_dma_top",
         always=True,
     )
-    runner.test(hdl_toplevel="weight_dma_top", test_module="tb.test_weight_dma")
-

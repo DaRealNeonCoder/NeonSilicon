@@ -119,8 +119,33 @@ def test_retained_executables_bounded(sim):
     unrelated.write_text("keep")
     oldest = sim.cache / sim.run()["key"]
     os.utime(oldest, (1, 1))
-    for width in range(1, 16):
+    for width in range(1, 36):
         assert sim.run(parameters={"WIDTH": width})["status"] == "miss"
-    assert len(list(sim.cache.glob("[0-9a-f]" * 64))) == 12
+    assert len(list(sim.cache.glob("[0-9a-f]" * 64))) == 32
     assert not oldest.exists()
     assert unrelated.read_text() == "keep"
+
+
+@pytest.mark.parametrize("backend", ["verilator", "icarus"])
+def test_run_sim_build_and_test_options(sim, monkeypatch, backend):
+    builds, tests = [], []
+
+    def build(**kwargs):
+        builds.append(kwargs)
+        (kwargs["build_dir"] / "unit").write_text("compiled")
+
+    def runner(name):
+        assert name == backend
+        return SimpleNamespace(build=build, test=lambda **kw: tests.append(kw))
+
+    monkeypatch.setattr(grid_sim, "get_runner", runner)
+    for seed in ("1", "2"):
+        grid_sim.run_sim(sim.directory, "tb.test_unit", "unit", [str(sim.source)],
+                          sim=backend, parameters={"W": 8}, extra_env={"SEED": seed})
+    assert len(builds) == (1 if backend == "verilator" else 2)
+    assert all(b["parameters"] == {"W": 8} and "extra_env" not in b and "timescale" not in b
+               for b in builds)
+    assert [t["extra_env"] for t in tests] == [{"SEED": "1"}, {"SEED": "2"}]
+    assert tests[0]["build_dir"] != tests[1]["build_dir"]
+    if backend == "icarus":
+        assert not sim.cache.exists()

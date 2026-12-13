@@ -59,6 +59,10 @@ regression:
 bench-sim-cache:
 	python3 tools/bench_sim_cache.py --output build/sim-cache.json
 
+.PHONY: bench-sim-suite
+bench-sim-suite:
+	python3 tools/bench_sim_cache.py --suite
+
 lint:
 	verilator --lint-only -Wall --top-module weight_dma_burst rtl/mem/weight_dma_burst.sv
 	verilator --lint-only -Wall --top-module e2m1_mul $(RTL)
