@@ -73,6 +73,12 @@ If that ever changes, buying a ULX3S or a Tiny Tapeout tile drops in without tou
   Reset flushes pending memory transactions. Arbitrary stalls are allowed,
   so completion has no time bound. Next, verify the memory adapter meets
   this reset contract before connecting the burst path to the SoC.*
+- The NeonGrid multicast join accepts all readers together on one downstream
+  transfer. For two and four readers, `make formal` proves grant conservation,
+  address agreement and fault lockout after an initial reset. Producers must
+  hold offers during stalls. Synchronous reset clears the fault at the edge
+  and does not mask combinational grants. Next, check that the DMA readers
+  hold offers and account for each response across fabric resets.
 - An array of MX engines, plus the softmax, norm, RoPE and SwiGLU units, the router and the KV cache.
   *Done: all leaf units hardened to SKY130 GDS, plus `rtl/norm/vec_add_fp32.sv`
   and top-level integration `rtl/top/gpt_oss_top.sv` verified by cocotb.*
