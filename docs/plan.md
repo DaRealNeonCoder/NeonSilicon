@@ -67,6 +67,12 @@ If that ever changes, buying a ULX3S or a Tiny Tapeout tile drops in without tou
   *Done: chip model (`model/sdram.py`), controller (`rtl/mem/sdram_ctrl.sv`),
   and weight-streaming DMA (`rtl/mem/weight_dma.sv`) verified by cocotb and
   formal proofs.*
+- The separate 256-bit `weight_dma_burst` has a 16-entry response FIFO.
+  *Verified standalone with Verilator, Icarus and SymbiYosys at default widths.
+  The proof assumes initial reset and ordered responses to earlier reads.
+  Reset flushes pending memory transactions. Arbitrary stalls are allowed,
+  so completion has no time bound. Next, verify the memory adapter meets
+  this reset contract before connecting the burst path to the SoC.*
 - An array of MX engines, plus the softmax, norm, RoPE and SwiGLU units, the router and the KV cache.
   *Done: all leaf units hardened to SKY130 GDS, plus `rtl/norm/vec_add_fp32.sv`
   and top-level integration `rtl/top/gpt_oss_top.sv` verified by cocotb.*

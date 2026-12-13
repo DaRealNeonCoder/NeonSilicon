@@ -140,5 +140,8 @@ module weight_dma_burst #(
         end
     end
 
+`ifdef FORMAL
+    `include "weight_dma_burst_fv.sv"
+`endif
 endmodule
 `default_nettype wire
