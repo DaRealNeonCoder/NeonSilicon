@@ -1,0 +1,24 @@
+[tasks]
+prove2 proof c2
+prove4 proof c4
+cover2 reach c2
+cover4 reach c4
+
+[options]
+proof: mode prove
+proof: depth 4
+reach: mode cover
+reach: depth 8
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal grid_multicast.sv grid_multicast_fv.sv
+c2: chparam -set C 2 grid_multicast_fv
+c4: chparam -set C 4 grid_multicast_fv
+prep -top grid_multicast_fv
+
+[files]
+../rtl/mem/grid_multicast.sv
+grid_multicast_fv.sv
