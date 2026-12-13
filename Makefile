@@ -48,6 +48,13 @@ study:
 	"$(FRONTIER_PYTHON)" tools/neon_frontier.py "$(STUDY_PREFIX).json" \
 	  --html "$(STUDY_PREFIX).html"
 
+.PHONY: regression
+MAX_DROP_PCT ?= 0
+regression:
+	python3 tools/grid_snapshot.py --output build/grid-snapshot.json
+	python3 tools/neon_compare.py docs/frontier-example.json build/grid-snapshot.json \
+	  --max-drop-pct "$(MAX_DROP_PCT)" --output build/grid-comparison.json
+
 lint:
 	verilator --lint-only -Wall --top-module weight_dma_burst rtl/mem/weight_dma_burst.sv
 	verilator --lint-only -Wall --top-module e2m1_mul $(RTL)
