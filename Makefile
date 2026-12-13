@@ -2,7 +2,7 @@
 #
 #   make all      lint + test + formal + synth + fpga
 #   make test     golden-model unit tests + cocotb simulation (SIM=verilator|icarus)
-#   make formal   SymbiYosys proof that the RTL matches the spec table
+#   make formal   SymbiYosys proofs for e2m1_mul and weight_dma_burst
 #   make synth    generic Yosys gate count (until the PDK flow exists)
 #   make fpga     Yosys + nextpnr for ECP5-85F: real fmax and LUT numbers, no board
 #   make asic     LibreLane RTL -> GDS (PDK=sky130A|gf180mcuD|ihp-sg13g2), slow, not in `all`
@@ -32,6 +32,7 @@ neongrid: neongrid-sram
 	python3 -m pytest -q model/test_grid_perf.py tb/test_grid_interfaces.py tb/test_grid_tile.py tb/test_grid_dispatch.py tb/test_neongrid.py
 
 lint:
+	verilator --lint-only -Wall --top-module weight_dma_burst rtl/mem/weight_dma_burst.sv
 	verilator --lint-only -Wall --top-module e2m1_mul $(RTL)
 
 test:
@@ -40,6 +41,7 @@ test:
 formal:
 	mkdir -p $(BUILD)/formal
 	cd formal && sby -f --prefix ../$(BUILD)/formal/e2m1_mul e2m1_mul.sby
+	cd formal && sby -f --prefix ../$(BUILD)/formal/weight_dma_burst weight_dma_burst.sby
 
 synth:
 	mkdir -p $(BUILD)
