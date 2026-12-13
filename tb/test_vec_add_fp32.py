@@ -7,7 +7,7 @@ from pathlib import Path
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge
-from cocotb_tools.runner import get_runner
+from tb.grid_sim import run_sim
 
 from model.vec_add_fp32 import (
     NINF_U32,
@@ -147,32 +147,20 @@ async def test_random_1000_backpressure(dut):
     await run_stream(dut, vectors, backpressure_prob=0.35, seed=99)
 
 
-def test_vec_add_fp32():
+def test_vec_add_fp32(tmp_path):
     sim = os.getenv("SIM", "verilator")
-    runner = get_runner(sim)
-    runner.build(
+    run_sim(
+        tmp_path, "tb.test_vec_add_fp32", "vec_add_fp32", sim=sim,
         sources=[REPO_ROOT / "rtl" / "norm" / "vec_add_fp32.sv"],
-        hdl_toplevel="vec_add_fp32",
-        build_dir=str(REPO_ROOT / "tb" / "build" / "vec_add_fp32"),
         always=True,
     )
-    runner.test(
-        hdl_toplevel="vec_add_fp32",
-        test_module="tb.test_vec_add_fp32",
-    )
 
 
-def test_vec_add_fp32_pipe2():
+def test_vec_add_fp32_pipe2(tmp_path):
     sim = os.getenv("SIM", "verilator")
-    runner = get_runner(sim)
-    runner.build(
+    run_sim(
+        tmp_path, "tb.test_vec_add_fp32", "vec_add_fp32", sim=sim,
         sources=[REPO_ROOT / "rtl" / "norm" / "vec_add_fp32.sv"],
-        hdl_toplevel="vec_add_fp32",
         parameters={"PIPE_STAGES": 2},
-        build_dir=str(REPO_ROOT / "tb" / "build" / "vec_add_fp32_pipe2"),
         always=True,
-    )
-    runner.test(
-        hdl_toplevel="vec_add_fp32",
-        test_module="tb.test_vec_add_fp32",
     )

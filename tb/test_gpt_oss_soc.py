@@ -289,14 +289,10 @@ async def test_soc_24layer_gpt_oss_token_pass(dut) -> None:
     await _run_soc_token_pass(dut, num_layers=24, token_pos_in=15, max_cycles=80000)
 
 
-def test_gpt_oss_soc() -> None:
-    try:
-        from cocotb_tools.runner import get_runner
-    except ImportError:
-        from cocotb.runner import get_runner
+def test_gpt_oss_soc(tmp_path) -> None:
+    from tb.grid_sim import run_sim
 
     sim = os.getenv("SIM", "verilator")
-    runner = get_runner(sim)
 
     sources = [
         REPO_ROOT / "rtl/ctrl/layer_sequencer.sv",
@@ -319,14 +315,8 @@ def test_gpt_oss_soc() -> None:
 
     build_args = ["-Wall", "-Wno-TIMESCALEMOD", "-Wno-SYNCASYNCNET"] if sim == "verilator" else []
 
-    runner.build(
-        sources=sources,
-        hdl_toplevel="gpt_oss_soc",
-        build_dir=str(REPO_ROOT / "build" / "gpt_oss_soc"),
+    run_sim(
+        tmp_path, "tb.test_gpt_oss_soc", "gpt_oss_soc", sources, sim=sim,
         build_args=build_args,
         always=True,
-    )
-    runner.test(
-        hdl_toplevel="gpt_oss_soc",
-        test_module="tb.test_gpt_oss_soc",
     )

@@ -10,7 +10,7 @@ from pathlib import Path
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge
-from cocotb_tools.runner import get_runner
+from tb.grid_sim import run_sim
 
 from model.weight_dma_burst import burst_reads
 
@@ -131,17 +131,11 @@ async def test_descriptor_edges_and_reset(dut):
     await run_burst_test(dut, 33, 20, 0.3, 308, stall_requests=True)
 
 
-def test_weight_dma_burst():
+def test_weight_dma_burst(tmp_path):
     sim = os.getenv("SIM", "verilator")
-    runner = get_runner(sim)
-    runner.build(
+    run_sim(
+        tmp_path, "tb.test_weight_dma_burst", "weight_dma_burst", sim=sim,
         sources=[REPO_ROOT / "rtl" / "mem" / "weight_dma_burst.sv"],
-        hdl_toplevel="weight_dma_burst",
         parameters={"DATA_W": 256, "MAX_OUTSTANDING": 16},
-        build_dir=str(REPO_ROOT / "tb" / "build" / "weight_dma_burst" / sim),
         always=True,
-    )
-    runner.test(
-        hdl_toplevel="weight_dma_burst",
-        test_module="tb.test_weight_dma_burst",
     )

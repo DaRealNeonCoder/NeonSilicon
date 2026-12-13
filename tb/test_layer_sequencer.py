@@ -128,21 +128,13 @@ async def test_gpt_oss_24_layers_random_backpressure(dut):
     await run_sequence(dut, model, num_layers=24, token_pos=1024, rng=random.Random(42), max_stall=3, max_lat=4)
 
 
-def test_layer_sequencer_rtl():
+def test_layer_sequencer_rtl(tmp_path):
     sim = os.environ.get("SIM", "verilator")
-    try:
-        from cocotb_tools.runner import get_runner
-    except ImportError:
-        from cocotb.runner import get_runner
+    from tb.grid_sim import run_sim
 
-    runner = get_runner(sim)
-    runner.build(
+    run_sim(
+        tmp_path, "tb.test_layer_sequencer", "layer_sequencer", sim=sim,
         sources=[ROOT / "rtl" / "ctrl" / "layer_sequencer.sv"],
-        hdl_toplevel="layer_sequencer",
         always=True,
         build_args=["-Wall"] if sim == "verilator" else [],
-    )
-    runner.test(
-        hdl_toplevel="layer_sequencer",
-        test_module="tb.test_layer_sequencer",
     )

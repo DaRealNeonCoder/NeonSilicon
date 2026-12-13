@@ -14,6 +14,27 @@ the same cocotb checks. Inspect `build/sim-cache.json` for timings, executable
 sizes and tool versions. Wall time includes pytest startup. Compare runs
 on the same machine under similar load. This measures one small block.
 
+## Benchmark the full regression
+
+Run `make bench-sim-suite` after sourcing `env.sh`. The suite needs the
+same Python dependencies as `make test`, including NumPy. The benchmark
+runs `make test SIM=verilator` twice in the current working tree using
+an empty temporary cache for the first run and the same cache for the
+second. Leave the source tree unchanged until both runs finish.
+
+Read `build/sim-suite.json` for elapsed time, hit and bypass counts, retained
+bytes and tool versions. The pytest logs are `build/sim-suite-cold.log` and
+`build/sim-suite-warm.log`. Both runs must pass. The benchmark also checks
+that every eligible key returns as a hit on the warm run. Neither benchmark
+uses the normal persistent cache. Both disable ccache and refuse to run
+when CI or an explicit cache bypass is active.
+
+The shared runner covers arithmetic, vector and sequencer blocks, DMA,
+multicast, accelerator integration and SoC tests. Source lists containing
+`weight_dma_burst.sv` still compile each time because it references
+a formal include. Pure Python tests and direct Icarus simulations also
+run on each pass. Cache counts cover only the shared Verilator runner.
+
 ## Use the cache in development
 
 ```bash
@@ -27,7 +48,7 @@ module, status, key, executable size in bytes and elapsed seconds. A hit
 skips compilation. Every simulation runs in a fresh directory and uses
 the current Python test. Icarus runs directly without the Verilator cache.
 
-The helper retains up to 12 compiled executables under
+The helper retains up to 32 compiled executables under
 `$XDG_CACHE_HOME/neonsilicon/v1`, defaulting to
 `~/.cache/neonsilicon/v1`. Keep this directory private and writable.
 Use local Linux storage for lower filesystem overhead. Eviction follows

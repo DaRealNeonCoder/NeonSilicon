@@ -6,7 +6,7 @@ import random
 
 import cocotb
 from cocotb.triggers import Timer
-from cocotb_tools.runner import get_runner
+from tb.grid_sim import run_sim
 
 from model.grid_dma_sram import GridDmaSram
 
@@ -95,10 +95,9 @@ def test_grid_dma_sram(tmp_path):
     sources = [root / "rtl/mem" / f"{name}.sv" for name in
                ("weight_dma_burst", "grid_multicast", "grid_weight_sram")]
     sim = os.getenv("SIM", "verilator")
-    runner = get_runner(sim)
-    runner.build(
+    run_sim(
+        tmp_path, "tb.test_grid_dma_sram", "grid_dma_sram_tb", sim=sim,
         sources=[*sources, root / "tb/grid_dma_sram_tb.sv"],
-        hdl_toplevel="grid_dma_sram_tb", build_dir=tmp_path, timescale=("1ns", "1ps"),
+        timescale=("1ns", "1ps"),
         build_args=["-Wno-TIMESCALEMOD"] if sim == "verilator" else [],
     )
-    runner.test(hdl_toplevel="grid_dma_sram_tb", test_module="tb.test_grid_dma_sram")
