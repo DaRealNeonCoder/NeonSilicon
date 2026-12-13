@@ -9,6 +9,24 @@ env:
   OCS_DATE: "2026-11-21"   # keep in step with setup_wsl.sh
 
 jobs:
+  projections:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Grid projections against the saved baseline
+        run: make regression
+      - name: Save projection evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: grid-projections
+          path: |
+            build/grid-snapshot.json
+            build/grid-comparison.json
+          retention-days: 14
+
   checks:
     runs-on: ubuntu-24.04
     steps:

@@ -8,6 +8,8 @@ Use the [offline Pareto report](docs/frontier.md) to compare projected throughpu
 
 [Run a resumable study](docs/studies.md) to evaluate new designs in batches and inspect the trial history offline.
 
+Run `make regression` to [check projected throughput](docs/regressions.md) against the saved eight-design baseline before a full hardware build.
+
 ## Rules
 
 - **$0.** Free and open-source tools only. No boards, shuttle fees or paid licenses. FPGA results come from simulation plus real place-and-route numbers; the ASIC ends as a GDS.
