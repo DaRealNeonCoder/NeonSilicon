@@ -55,6 +55,10 @@ regression:
 	python3 tools/neon_compare.py docs/frontier-example.json build/grid-snapshot.json \
 	  --max-drop-pct "$(MAX_DROP_PCT)" --output build/grid-comparison.json
 
+.PHONY: bench-sim-cache
+bench-sim-cache:
+	python3 tools/bench_sim_cache.py --output build/sim-cache.json
+
 lint:
 	verilator --lint-only -Wall --top-module weight_dma_burst rtl/mem/weight_dma_burst.sv
 	verilator --lint-only -Wall --top-module e2m1_mul $(RTL)

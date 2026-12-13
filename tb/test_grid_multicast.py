@@ -10,6 +10,7 @@ from cocotb_tools.runner import get_runner
 import pytest
 
 from model.grid_multicast import GridMulticast
+from tb.grid_sim import run_grid
 
 
 @cocotb.test()
@@ -82,9 +83,15 @@ async def lockstep(dut):
 
 @pytest.mark.parametrize("count", [2, 4])
 def test_grid_multicast(tmp_path, count):
-    runner = get_runner(os.getenv("SIM", "verilator"))
+    sim = os.getenv("SIM", "verilator")
+    sources = [Path(__file__).resolve().parents[1] / "rtl/mem/grid_multicast.sv"]
+    if sim == "verilator":
+        run_grid(tmp_path, "tb.test_grid_multicast", "grid_multicast", sources,
+                 parameters={"C": count})
+        return
+    runner = get_runner(sim)
     runner.build(
-        sources=[Path(__file__).resolve().parents[1] / "rtl/mem/grid_multicast.sv"],
+        sources=sources,
         hdl_toplevel="grid_multicast",
         parameters={"C": count},
         build_dir=tmp_path,

@@ -10,6 +10,8 @@ Use the [offline Pareto report](docs/frontier.md) to compare projected throughpu
 
 Run `make regression` to [check projected throughput](docs/regressions.md) against the saved eight-design baseline before a full hardware build.
 
+Measure cold and warm Verilator runs with [`make bench-sim-cache`](docs/sim-cache.md).
+
 ## Rules
 
 - **$0.** Free and open-source tools only. No boards, shuttle fees or paid licenses. FPGA results come from simulation plus real place-and-route numbers; the ASIC ends as a GDS.
