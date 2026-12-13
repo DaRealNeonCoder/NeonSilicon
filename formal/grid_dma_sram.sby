@@ -1,0 +1,31 @@
+[tasks]
+bmc
+cover
+
+[options]
+bmc: mode bmc
+bmc: depth 14
+cover: mode cover
+cover: depth 18
+
+[engines]
+bmc: abc bmc3
+cover: smtbmc bitwuzla
+
+[script]
+# Read the DMA without its standalone FORMAL memory assumptions. Here
+# the actual SRAM must establish the response contract under reset.
+read_verilog -sv weight_dma_burst.sv grid_multicast.sv grid_weight_sram.sv
+read_verilog -formal -sv grid_dma_sram_fv.sv
+# Discard unobserved banks before checking the flattened design.
+hierarchy -top grid_dma_sram_fv
+proc
+flatten
+opt_clean
+prep -top grid_dma_sram_fv
+
+[files]
+../rtl/mem/weight_dma_burst.sv
+../rtl/mem/grid_multicast.sv
+../rtl/mem/grid_weight_sram.sv
+grid_dma_sram_fv.sv

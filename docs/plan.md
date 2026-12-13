@@ -77,8 +77,17 @@ If that ever changes, buying a ULX3S or a Tiny Tapeout tile drops in without tou
   transfer. For two and four readers, `make formal` proves grant conservation,
   address agreement and fault lockout after an initial reset. Producers must
   hold offers during stalls. Synchronous reset clears the fault at the edge
-  and does not mask combinational grants. Next, check that the DMA readers
-  hold offers and account for each response across fabric resets.
+  and does not mask combinational grants.
+- Two `weight_dma_burst` readers sharing stack 1 through `grid_multicast`
+  were checked with eight SRAM stripes. The harness launches a descriptor
+  only when both readers are idle. In simulation each reader has four credits
+  and consumes the full 34,816-bit response independently. A load blocks new
+  reads while a previously accepted response can still arrive. Hold reset
+  low through a rising edge to flush synchronous SRAM response state as well
+  as the asynchronously reset DMA FIFOs. Reset preserves stored weights.
+  Next, check independent descriptor arrivals and bank replay through
+  `grid_hbm_dma` with all four stacks. AXI return traffic needs its own
+  reset contract before these conclusions can extend to HBM.
 - An array of MX engines, plus the softmax, norm, RoPE and SwiGLU units, the router and the KV cache.
   *Done: all leaf units hardened to SKY130 GDS, plus `rtl/norm/vec_add_fp32.sv`
   and top-level integration `rtl/top/gpt_oss_top.sv` verified by cocotb.*
