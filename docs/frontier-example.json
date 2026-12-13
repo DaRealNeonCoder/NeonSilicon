@@ -1,0 +1,236 @@
+{
+  "kind": "SRAM analytical projections",
+  "inputs": {
+    "context": 2048,
+    "minimum": 0,
+    "max_tiles": 256,
+    "ghz": 1.5,
+    "seeds": 5,
+    "streams": null,
+    "dense": false,
+    "resize": false,
+    "scenario": "base",
+    "max_area": null,
+    "max_sram": null,
+    "max_usd": null,
+    "max_watts": null,
+    "other_watts": null,
+    "pj_per_byte": null
+  },
+  "rank": "aggregate_tps",
+  "first_seed": 87,
+  "unplaced_asap7_ps": {},
+  "results": [
+    {
+      "aggregate_tps": 84945.1274878099,
+      "per_stream_tps": 663.6338084985149,
+      "worst_stream_mean": 662.1487521586049,
+      "seed_tps": [
+        84755.04027630143,
+        85077.2696577235,
+        85048.4399591236,
+        84906.61157170983,
+        84938.27597419116
+      ],
+      "streams": 128,
+      "tiles": 256,
+      "rtl": {
+        "C": 4,
+        "ENGINES": 16,
+        "WIDTH": 256,
+        "ALL_SRAM": 1,
+        "KV_PAGES": 4096
+      },
+      "sram_gb": 18.02653184,
+      "area_mm2": 5106.63296,
+      "usd": 4641.065812935414,
+      "tps_per_usd": 18.302935341070548,
+      "peak_seed_watts": null
+    },
+    {
+      "aggregate_tps": 74555.60261160742,
+      "per_stream_tps": 582.465645403183,
+      "worst_stream_mean": 581.3214444055175,
+      "seed_tps": [
+        74409.14488390624,
+        74657.39255945761,
+        74635.19134791545,
+        74525.94512095716,
+        74550.33914580067
+      ],
+      "streams": 128,
+      "tiles": 256,
+      "rtl": {
+        "C": 4,
+        "ENGINES": 8,
+        "WIDTH": 256,
+        "ALL_SRAM": 1,
+        "KV_PAGES": 4096
+      },
+      "sram_gb": 18.02653184,
+      "area_mm2": 5106.63296,
+      "usd": 4641.065812935414,
+      "tps_per_usd": 16.06432781104045,
+      "peak_seed_watts": null
+    },
+    {
+      "aggregate_tps": 47060.35294442253,
+      "per_stream_tps": 367.659007378301,
+      "worst_stream_mean": 366.4999499116735,
+      "seed_tps": [
+        47162.73181281013,
+        47136.749356472894,
+        47079.88254550136,
+        47010.407418634044,
+        46911.99358869421
+      ],
+      "streams": 128,
+      "tiles": 128,
+      "rtl": {
+        "C": 2,
+        "ENGINES": 16,
+        "WIDTH": 256,
+        "ALL_SRAM": 1,
+        "KV_PAGES": 8192
+      },
+      "sram_gb": 17.523878656,
+      "area_mm2": 4680.969664,
+      "usd": 4254.20985787437,
+      "tps_per_usd": 11.06206663907652,
+      "peak_seed_watts": null
+    },
+    {
+      "aggregate_tps": 40765.87672308249,
+      "per_stream_tps": 318.48341189908194,
+      "worst_stream_mean": 317.6134441112562,
+      "seed_tps": [
+        40842.69542219328,
+        40823.208504324815,
+        40780.548188271045,
+        40728.410654382526,
+        40654.52084624079
+      ],
+      "streams": 128,
+      "tiles": 128,
+      "rtl": {
+        "C": 2,
+        "ENGINES": 8,
+        "WIDTH": 256,
+        "ALL_SRAM": 1,
+        "KV_PAGES": 8192
+      },
+      "sram_gb": 17.523878656,
+      "area_mm2": 4680.969664,
+      "usd": 4254.20985787437,
+      "tps_per_usd": 9.582479023131993,
+      "peak_seed_watts": null
+    },
+    {
+      "aggregate_tps": 23514.832216823746,
+      "per_stream_tps": 1469.6770135514842,
+      "worst_stream_mean": 1452.5270581582151,
+      "seed_tps": [
+        23482.469847041062,
+        23541.136173702198,
+        23504.754816026325,
+        23240.432930531442,
+        23805.367316817697
+      ],
+      "streams": 16,
+      "tiles": 256,
+      "rtl": {
+        "C": 4,
+        "ENGINES": 8,
+        "WIDTH": 256,
+        "ALL_SRAM": 1,
+        "KV_PAGES": 4096
+      },
+      "sram_gb": 18.02653184,
+      "area_mm2": 5106.63296,
+      "usd": 4641.065812935414,
+      "tps_per_usd": 5.066687947256434,
+      "peak_seed_watts": null
+    },
+    {
+      "aggregate_tps": 23514.832216823746,
+      "per_stream_tps": 1469.6770135514842,
+      "worst_stream_mean": 1452.5270581582151,
+      "seed_tps": [
+        23482.469847041062,
+        23541.136173702198,
+        23504.754816026325,
+        23240.432930531442,
+        23805.367316817697
+      ],
+      "streams": 16,
+      "tiles": 256,
+      "rtl": {
+        "C": 4,
+        "ENGINES": 16,
+        "WIDTH": 256,
+        "ALL_SRAM": 1,
+        "KV_PAGES": 4096
+      },
+      "sram_gb": 18.02653184,
+      "area_mm2": 5106.63296,
+      "usd": 4641.065812935414,
+      "tps_per_usd": 5.066687947256434,
+      "peak_seed_watts": null
+    },
+    {
+      "aggregate_tps": 22457.004906611815,
+      "per_stream_tps": 1403.5628066632385,
+      "worst_stream_mean": 1387.161359233177,
+      "seed_tps": [
+        22425.966278822038,
+        22495.079201424687,
+        22431.94009176533,
+        22194.581747730834,
+        22737.457213316193
+      ],
+      "streams": 16,
+      "tiles": 128,
+      "rtl": {
+        "C": 2,
+        "ENGINES": 8,
+        "WIDTH": 256,
+        "ALL_SRAM": 1,
+        "KV_PAGES": 8192
+      },
+      "sram_gb": 17.523878656,
+      "area_mm2": 4680.969664,
+      "usd": 4254.20985787437,
+      "tps_per_usd": 5.278772241346959,
+      "peak_seed_watts": null
+    },
+    {
+      "aggregate_tps": 22457.004906611815,
+      "per_stream_tps": 1403.5628066632385,
+      "worst_stream_mean": 1387.161359233177,
+      "seed_tps": [
+        22425.966278822038,
+        22495.079201424687,
+        22431.94009176533,
+        22194.581747730834,
+        22737.457213316193
+      ],
+      "streams": 16,
+      "tiles": 128,
+      "rtl": {
+        "C": 2,
+        "ENGINES": 16,
+        "WIDTH": 256,
+        "ALL_SRAM": 1,
+        "KV_PAGES": 8192
+      },
+      "sram_gb": 17.523878656,
+      "area_mm2": 4680.969664,
+      "usd": 4254.20985787437,
+      "tps_per_usd": 5.278772241346959,
+      "peak_seed_watts": null
+    }
+  ],
+  "global_asap7": {},
+  "routed_asap7": {},
+  "winner_elaborated": false
+}

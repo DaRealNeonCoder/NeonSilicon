@@ -32,6 +32,14 @@ neongrid: neongrid-sram
 	python3 -m pytest -q model/test_grid_perf.py tb/test_grid_interfaces.py tb/test_grid_tile.py tb/test_grid_dispatch.py tb/test_neongrid.py model/test_grid_multicast.py tb/test_grid_multicast.py \
 	  model/test_grid_dma_sram.py tb/test_grid_dma_sram.py
 
+.PHONY: frontier
+FRONTIER_PYTHON ?= python3
+FRONTIER_INPUT ?= build/explore.json
+FRONTIER_OUT ?= build/frontier
+frontier:
+	"$(FRONTIER_PYTHON)" tools/neon_frontier.py "$(FRONTIER_INPUT)" \
+	  --output "$(FRONTIER_OUT).json" --html "$(FRONTIER_OUT).html"
+
 lint:
 	verilator --lint-only -Wall --top-module weight_dma_burst rtl/mem/weight_dma_burst.sv
 	verilator --lint-only -Wall --top-module e2m1_mul $(RTL)
