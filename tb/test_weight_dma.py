@@ -164,13 +164,21 @@ async def test_weight_dma_random_backpressure(dut):
 def test_weight_dma_sim(tmp_path):
     from tb.grid_sim import run_sim
 
+    netlist = os.getenv("WEIGHT_DMA_NETLIST")
     sim = os.getenv("SIM", "verilator")
+    dma_sources = [os.path.join(ROOT, "rtl/mem/weight_dma.sv")]
+    if netlist:
+        models = os.environ["SKY130_MODELS"]
+        dma_sources = [os.path.join(models, "primitives.v"),
+                       os.path.join(models, "sky130_fd_sc_hd.v"), netlist]
     run_sim(
         tmp_path, "tb.test_weight_dma", "weight_dma_top", sim=sim,
-        sources=[
-            os.path.join(ROOT, "rtl/mem/weight_dma.sv"),
+        sources=dma_sources + [
             os.path.join(ROOT, "rtl/mem/sdram_ctrl.sv"),
             os.path.join(ROOT, "tb/weight_dma_top.sv"),
         ],
+        defines={"WEIGHT_DMA_GLS": 1} if netlist else {},
+        build_args=["-Wno-PINMISSING", "-Wno-TIMESCALEMOD", "-Wno-SPECIFYIGN"]
+        if netlist and sim == "verilator" else [],
         always=True,
     )

@@ -44,12 +44,16 @@ module weight_dma_top #(
     logic                rsp_valid;
     logic [DATA_W-1:0]   rsp_rdata;
 
-    weight_dma #(
+    weight_dma
+`ifndef WEIGHT_DMA_GLS
+    #(
         .ADDR_W   (ADDR_W),
         .DATA_W   (DATA_W),
         .COUNT_W  (COUNT_W),
         .STRIDE_W (STRIDE_W)
-    ) u_dma (
+    )
+`endif
+    u_dma (
         .clk            (clk),
         .rst_n          (rst_n),
         .desc_valid     (desc_valid),
