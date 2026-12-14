@@ -66,3 +66,32 @@ A one-off bypass leaves existing cache entries untouched.
 
 After the suite finishes, run `python3 tools/sim_report.py` and open
 `build/sim-report.html` to sort and filter simulation timings offline.
+
+## Include-aware benchmark
+
+On 2026-12-14, both passes on WSL 2 Ubuntu 24.04 ran 157 tests successfully
+and skipped the two modules that require Optuna. The run used Verilator
+5.055 (`gabfb70971`), Python 3.11.6, cocotb `2.1.0.dev0+41564633` and
+pytest 9.1.1. The checkout at `2164646` included local changes to the Grid
+dispatcher, SRAM and integration runners and the neonBench tests.
+
+| Pass | Wall time | Cache hits | Cache misses | Bypasses | Cache bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cold | 581.363 s | 0 | 19 | 0 | 16,562,048 |
+| Warm | 105.317 s | 19 | 0 | 0 | 16,562,048 |
+
+The warm pass was 5.52× faster. The burst DMA and SRAM DMA integration
+simulations both reused compiled executables. The largest saving was
+67.477 s for a `neonbolt_sram_vec` build. `grid_sram_tb` was the longest
+warm simulation handled by the shared runner at 5.330 s.
+
+```bash
+source env.sh
+export PYTHONPATH="$HOME/.cache/neon-burst-pydeps:$PYTHONPATH"
+make bench-sim-suite
+python3 tools/sim_report.py --baseline build/sim-suite-before-includes.json
+```
+
+The baseline flag is optional. The earlier local report covered 141 tests
+and four bypasses. The HTML report flags the coverage difference and leaves
+the cross-run percentage unset.
