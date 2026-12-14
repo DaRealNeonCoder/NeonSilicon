@@ -1,0 +1,28 @@
+[tasks]
+bmc
+cover
+
+[options]
+bmc: mode bmc
+bmc: depth 10
+cover: mode cover
+cover: depth 16
+
+[engines]
+bmc: smtbmc bitwuzla
+cover: smtbmc bitwuzla
+
+[script]
+# Read weight_dma_burst without -formal so its standalone FORMAL block is omitted.
+read_verilog -sv weight_dma_burst.sv grid_hbm_dma.sv
+read_verilog -formal -sv grid_hbm_dma_fv.sv
+hierarchy -top grid_hbm_dma_fv
+proc
+flatten
+opt_clean
+prep -top grid_hbm_dma_fv
+
+[files]
+../rtl/mem/weight_dma_burst.sv
+../rtl/mem/grid_hbm_dma.sv
+grid_hbm_dma_fv.sv
