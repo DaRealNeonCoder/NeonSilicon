@@ -69,6 +69,10 @@ Or inside WSL: `source env.sh`, then `make lint`, `make test`, `make formal`, `m
 
 ## Status
 
+The [Verilator cache benchmark](docs/sim-cache.md#include-aware-benchmark)
+passed 157 tests per run and reused all 19 eligible builds. Wall time fell
+from 581.363 s cold to 105.317 s warm (5.52× faster).
+
 | Block | Simulation | Formal | SKY130 HD Area | Signoff / Notes |
 |---|---|---|---|---|
 | `e2m1_mul` (`rtl/mx/`) | all 4,096 inputs match golden | proven at W=8, W=16 | 3,633 µm² (72 × 83 µm die) | DRC/LVS/antenna clean, 126 MHz ECP5-85F |
