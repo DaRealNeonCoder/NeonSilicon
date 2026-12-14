@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>NeonSilicon · Simulation timing</title>
+<style>
+* {box-sizing:border-box}
+:root {--ink:#102f39;--muted:#526974;--edge:#d6e2e4;--teal:#00765e;--mint:#94f4cf}
+body {margin:0;background:#f1f5f6;color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header {background:var(--ink);color:white}
+main,header div {width:min(1160px,94%);margin:auto}
+header div,.flex {display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header div {padding:15px 0}
+header b {font-size:20px;letter-spacing:-.6px} header span {color:var(--mint)}
+main {padding:28px 0 40px}
+h1,h2,p {margin:0} h1 {font-size:clamp(26px,4vw,36px);letter-spacing:-1px}
+h2 {font-size:18px}
+small,th {text-transform:uppercase;letter-spacing:1px;font:600 11px/1.4 ui-monospace,monospace}
+.tiles {display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 12px}
+article,section {background:white;border:1px solid var(--edge);border-radius:14px;padding:18px;min-width:0}
+article strong {font-size:clamp(20px,3vw,31px);display:block;letter-spacing:-1px;margin:4px 0}
+article:first-child {background:var(--ink);color:white;border-color:var(--ink)}
+article:first-child strong {color:var(--mint)}
+article:first-child p {color:#dceced}
+p,label,td span {font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+#comparison {background:#dff5ec;color:#16463e;padding:12px 16px;border-radius:10px}
+#comparison.warning {background:#fff0da;color:#76460d}
+section {margin-top:16px}
+input,select {border:1px solid #b6c6ca;border-radius:7px;padding:8px;background:white;color:var(--ink);font:inherit;max-width:100%}
+label {display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+input {width:190px}
+.scroll {overflow:auto;margin-top:12px}
+table {border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap;text-align:right}
+th,td {padding:11px 10px;border-bottom:1px solid var(--edge)}
+th {color:var(--muted);font-size:11px}
+th:first-child,td:first-child {text-align:left;padding-left:0}
+tbody tr:hover {background:#f5faf9}
+td span {display:block;font:11px/1.6 ui-monospace,monospace}
+.bar {min-width:170px;width:30%}
+.bar div {height:10px;background:#e5edee;border-radius:4px;overflow:hidden}
+.bar i {display:block;height:100%;background:var(--teal);border-radius:4px}
+.negative {color:#9a480e}
+.negative i {background:#c06f35}
+#note {margin-top:10px}
+details {margin:16px 2px}
+summary {cursor:pointer;font-weight:600}
+#versions {margin-top:10px}
+@media(max-width:800px){.tiles {grid-template-columns:1fr 1fr} article,section {padding:12px} .bar {min-width:110px}}
+@media(max-width:480px){.tiles {gap:7px} article p {font-size:12px} article strong {font-size:19px}}
+</style>
+</head>
+<body>
+<header><div><b>neon<span>Silicon</span></b><small>Verilator / Regression suite</small></div></header>
+<main>
+  <h1>Simulation timing</h1>
+  <p id="tests"></p>
+  <div class="tiles">
+    <article><small>Warm run</small><strong id="warm"></strong><p id="saved"></p></article>
+    <article><small>Cold run</small><strong id="cold"></strong><p id="misses"></p></article>
+    <article><small>Speedup</small><strong id="speedup"></strong><p>Cold / warm wall time</p></article>
+    <article><small>Warm cache</small><strong id="hits"></strong><p id="bytes"></p></article>
+  </div>
+  <p id="comparison" hidden></p>
+  <section>
+    <div class="flex">
+      <h2>Simulation breakdown</h2>
+      <div class="flex" id="controls">
+        <label>Filter <input type="search" id="filter" placeholder="Top, module or key"></label>
+        <label>Rank by <select id="metric">
+          <option value="warm_s">Warm time</option>
+          <option value="saved_s">Time saved</option>
+          <option value="cold_s">Cold time</option>
+        </select></label>
+      </div>
+    </div>
+    <div class="scroll" id="table">
+      <table>
+        <thead><tr><th>Simulation / module / key</th><th>Calls</th><th>Cold (s)</th><th>Warm (s)</th><th>Saved (s)</th><th id="axis"></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="note" aria-live="polite"></p>
+  </section>
+  <details open><summary>Run details</summary><div id="versions"></div></details>
+</main>
+<script type="application/json" id="report">__REPORT_JSON__</script>
+<script>
+const el = id => document.getElementById(id);
+const {current,baseline,warnings,warm_delta_pct} = JSON.parse(el("report").textContent);
+const [cold,warm] = current.runs;
+const seconds = n => n.toLocaleString("en-US",{maximumFractionDigits:2})+" s";
+const put = (id,text) => { el(id).textContent = text; };
+function add(parent,tag,text="") {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+put("tests",current.test+" · "+warm.summary.split(" in ")[0]);
+put("warm",seconds(warm.wall_s));
+put("saved",seconds(cold.wall_s-warm.wall_s)+" saved");
+put("cold",seconds(cold.wall_s));
+put("misses",cold.misses+" misses · "+cold.bypasses+" bypasses");
+put("speedup",(cold.wall_s/warm.wall_s).toFixed(2)+"×");
+put("hits",warm.hits+" hits");
+put("bytes",warm.bypasses+" bypasses · "+warm.cache_bytes.toLocaleString("en-US")+" bytes");
+if (baseline) {
+  el("comparison").hidden = false;
+  el("comparison").classList.toggle("warning",warnings.length>0);
+  const change = warnings.length ? "Direct comparison unavailable. "+warnings.join(" ")
+      : (warm_delta_pct>0 ? "+" : "")+warm_delta_pct.toFixed(2)+"% warm time change.";
+  put("comparison","Previous warm run "+seconds(baseline.runs[1].wall_s)+" · "+change+
+      " Wall time also depends on machine load and test mix.");
+}
+function details(label,report) {
+  const target = el("versions");
+  add(target,"b",label);
+  for (const run of report.runs)
+    add(target,"p",run.stage+" · "+run.summary+" · "+run.hits+" hits · "+run.misses+" misses · "+run.bypasses+" bypasses · "+run.cache_bytes.toLocaleString("en-US")+" bytes");
+  add(target,"p",Object.entries(report.versions).map(([k,v])=>k+" "+v).join(" · "));
+}
+details("Current",current);
+if (baseline) details("Previous",baseline);
+function draw() {
+  const metric = el("metric").value;
+  const filter = el("filter").value.trim().toLowerCase();
+  const rows = current.timings.filter(r => [r.top,r.module,r.key,r.bypass_reason].join(" ").toLowerCase().includes(filter))
+      .sort((a,b)=>b[metric]-a[metric]);
+  const peak = rows.reduce((n,r)=>Math.max(n,Math.abs(r[metric])),0);
+  put("axis",el("metric").selectedOptions[0].textContent);
+  el("rows").replaceChildren();
+  for (const r of rows) {
+    const tr = add(el("rows"),"tr");
+    const name = add(tr,"td");
+    add(name,"b",r.top);
+    const key = r.key ? r.key.slice(0,10) : "Bypass · "+(r.bypass_reason || "unknown");
+    add(name,"span",[r.module,key].filter(Boolean).join(" · ")).title = r.key || key;
+    add(tr,"td",r.calls);
+    for (const k of ["cold_s","warm_s","saved_s"]) {
+      const cell = add(tr,"td",r[k].toFixed(3));
+      if (k===metric) cell.style.fontWeight = "700";
+      if (r[k]<0) cell.className = "negative";
+    }
+    const bar = add(tr,"td");
+    bar.className = r[metric]<0 ? "bar negative" : "bar";
+    add(add(bar,"div"),"i").style.width = (peak ? Math.abs(r[metric])*100/peak : 0)+"%";
+  }
+  put("note",rows.length ? rows.length+" of "+current.timings.length+" groups · Times sum all calls per key. Bars show magnitude. Orange indicates extra time. Suite wall time also includes other tests and setup." : "No matching simulations.");
+}
+if (current.timings) {
+  el("filter").oninput = el("metric").onchange = draw;
+  draw();
+} else {
+  el("controls").hidden = el("table").hidden = true;
+  el("controls").style.display = "none";
+  put("note","This older report only recorded totals. Run make bench-sim-suite again to collect individual timings.");
+}
+</script>
+</body>
+</html>

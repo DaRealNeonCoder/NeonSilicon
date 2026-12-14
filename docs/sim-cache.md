@@ -63,3 +63,6 @@ the result. Inactive formal headers do not require a rebuild. Unsupported
 options or failed preprocessing bypass reuse. CI and `NEON_CACHE=0` bypass both reads and publication.
 For a compiler or library replacement in place, choose a new cache root.
 A one-off bypass leaves existing cache entries untouched.
+
+After the suite finishes, run `python3 tools/sim_report.py` and open
+`build/sim-report.html` to sort and filter simulation timings offline.
