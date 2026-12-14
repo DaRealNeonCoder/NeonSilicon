@@ -88,6 +88,14 @@ If that ever changes, buying a ULX3S or a Tiny Tapeout tile drops in without tou
   Next, check independent descriptor arrivals and bank replay through
   `grid_hbm_dma` with all four stacks. AXI return traffic needs its own
   reset contract before these conclusions can extend to HBM.
+  *Done (`grid_hbm_dma`): verified all 4 stacks with independent descriptor
+  arrivals, ping-pong double-buffering overlap, 3× zero-refetch bank replay,
+  invalid `desc_blocks` rejection, and mid-burst reset recovery in Verilator
+  and Icarus (`tb/test_grid_hbm_dma.py`, `model/grid_hbm_dma.py`), plus
+  Bitwuzla BMC depth 10 and 3/3 covers (`formal/grid_hbm_dma.sby`, `ROWS=4`).
+  Next, verify `grid_axi_read` and its AXI return-traffic reset contract,
+  and evaluate registering `grid_hbm_dma`'s `ram` read port for BRAM/SRAM
+  macro inference.*
 - An array of MX engines, plus the softmax, norm, RoPE and SwiGLU units, the router and the KV cache.
   *Done: all leaf units hardened to SKY130 GDS, plus `rtl/norm/vec_add_fp32.sv`
   and top-level integration `rtl/top/gpt_oss_top.sv` verified by cocotb.*
