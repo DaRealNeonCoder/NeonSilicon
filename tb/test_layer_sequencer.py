@@ -129,12 +129,34 @@ async def test_gpt_oss_24_layers_random_backpressure(dut):
 
 
 def test_layer_sequencer_rtl(tmp_path):
-    sim = os.environ.get("SIM", "verilator")
+    # Point this at LibreLane's final/nl/layer_sequencer.nl.v to run the same
+    # golden-model scenarios against the routed SKY130 standard-cell netlist.
+    # Icarus is required because the Verilator cocotb runner does not model the
+    # SKY130 cell library used by the netlist.
+    netlist = os.environ.get("LAYER_SEQUENCER_NETLIST")
+    sim = "icarus" if netlist else os.environ.get("SIM", "verilator")
     from tb.grid_sim import run_sim
+
+    if netlist:
+        models = os.environ.get("SKY130_MODELS")
+        if not models:
+            raise RuntimeError("SKY130_MODELS must name the directory containing primitives.v and sky130_fd_sc_hd.v")
+        model_dir = Path(models).expanduser().resolve()
+        netlist_path = Path(netlist).expanduser().resolve()
+        sources = [
+            model_dir / "primitives.v",
+            model_dir / "sky130_fd_sc_hd.v",
+            netlist_path,
+        ]
+        missing = [str(path) for path in sources if not path.is_file()]
+        if missing:
+            raise FileNotFoundError("Missing GLS source(s): " + ", ".join(missing))
+    else:
+        sources = [ROOT / "rtl" / "ctrl" / "layer_sequencer.sv"]
 
     run_sim(
         tmp_path, "tb.test_layer_sequencer", "layer_sequencer", sim=sim,
-        sources=[ROOT / "rtl" / "ctrl" / "layer_sequencer.sv"],
+        sources=sources,
         always=True,
         build_args=["-Wall"] if sim == "verilator" else [],
     )
