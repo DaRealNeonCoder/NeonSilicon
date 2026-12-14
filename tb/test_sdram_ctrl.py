@@ -8,17 +8,21 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
+from pathlib import Path
 
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, RisingEdge
 import numpy as np
+import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from model.sdram import SdramChip, decode_addr
+from tb.grid_sim import run_sim
 
 CLK_NS = 10
 ADDR_SPACE = 1 << 25
@@ -238,3 +242,27 @@ async def test_sdram_refresh_under_load(dut):
         got = await h.txn(addr)
         assert got == (i % 32) * 0x01010101
     assert h.chip.stats["REF"] - start_ref >= 3, "refresh starved under load"
+
+
+def test_sdram_ctrl_sim(tmp_path):
+    """Run the golden SDRAM protocol/data checks on RTL or a routed netlist."""
+    netlist = os.getenv("SDRAM_CTRL_NETLIST")
+    sim = os.getenv("SIM", "verilator")
+    if netlist:
+        models = Path(os.environ["SKY130_MODELS"])
+        sources = [models / "primitives.v", models / "sky130_fd_sc_hd.v", Path(netlist)]
+        # Use a short private workspace for the routed netlist and model sources.
+        with tempfile.TemporaryDirectory(prefix="sdram-gls-", dir="/tmp") as work:
+            build_args = []
+            if sim == "icarus":
+                build_args = ["-DFUNCTIONAL"]
+            elif sim == "verilator":
+                build_args = ["-Wno-PINMISSING", "-Wno-TIMESCALEMOD", "-Wno-SPECIFYIGN"]
+            run_sim(work, "tb.test_sdram_ctrl", "sdram_ctrl", sources,
+                    sim=sim, build_args=build_args, always=True)
+    else:
+        if sim == "icarus":
+            pytest.skip("Icarus RTL build rejects the controller's enum ternary; use Verilator or a routed netlist")
+        sources = [Path(ROOT) / "rtl/mem/sdram_ctrl.sv"]
+        run_sim(tmp_path, "tb.test_sdram_ctrl", "sdram_ctrl", sources,
+                sim=sim, always=True)
