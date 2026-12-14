@@ -30,9 +30,10 @@ uses the normal persistent cache. Both disable ccache and refuse to run
 when CI or an explicit cache bypass is active.
 
 The shared runner covers arithmetic, vector and sequencer blocks, DMA,
-multicast, accelerator integration and SoC tests. Source lists containing
-`weight_dma_burst.sv` still compile each time because it references
-a formal include. Pure Python tests and direct Icarus simulations also
+multicast, accelerator integration and SoC tests. The suite report now ranks
+simulations by warm runtime and time saved. Its timings group entries by
+test module, top, cache key and bypass reason. Counts must match across
+both pytest runs, including skipped tests. Pure Python tests and direct Icarus simulations also
 run on each pass. Cache counts cover only the shared Verilator runner.
 
 ## Use the cache in development
@@ -55,8 +56,10 @@ Use local Linux storage for lower filesystem overhead. Eviction follows
 publication time. The limit counts executables and does not cap bytes.
 
 Source paths, ordered source contents, build options, tool identities and
-selected environment variables participate in the key. Sources containing
-an HDL include directive bypass reuse because external header dependencies
-are untracked. CI and `NEON_CACHE=0` bypass both reads and publication.
+selected environment variables participate in the key. For explicit HDL includes the
+runner also hashes Verilator preprocessor output. It repeats the check
+before publication. Active nested headers and include priority affect
+the result. Inactive formal headers do not require a rebuild. Unsupported
+options or failed preprocessing bypass reuse. CI and `NEON_CACHE=0` bypass both reads and publication.
 For a compiler or library replacement in place, choose a new cache root.
 A one-off bypass leaves existing cache entries untouched.

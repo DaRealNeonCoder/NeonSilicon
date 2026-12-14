@@ -33,11 +33,20 @@ def sim(tmp_path, monkeypatch):
     monkeypatch.setenv("NEON_CACHE_TRACE", str(trace))
     monkeypatch.setenv("NEON_CACHE", "1")
     monkeypatch.delenv("CI", raising=False)
-    monkeypatch.setattr(grid_sim.subprocess, "check_output", lambda *a, **kw: "Verilator v1")
+    # Keep the real preprocessor for dependency checks. Only stub the version.
+    check_output = grid_sim.subprocess.check_output
+
+    def command(argv, **kwargs):
+        if argv == ["verilator", "--version"]:
+            return "Verilator v1"
+        return check_output(argv, **kwargs)
+
+    monkeypatch.setattr(grid_sim.subprocess, "check_output", command)
     source = tmp_path / "unit.sv"
     source.write_text("module unit; endmodule")
     state = SimpleNamespace(source=source, cache=cache / "neonsilicon/v1",
-                            builds=[], runs=[], edit=None, directory=tmp_path / "work")
+                            builds=[], runs=[], edit=None, edit_target=source,
+                            directory=tmp_path / "work")
     state.directory.mkdir()
 
     def build(*, sources, build_dir, hdl_toplevel, **kwargs):
@@ -46,7 +55,7 @@ def sim(tmp_path, monkeypatch):
         binary.write_text(f"build {len(state.builds)}")
         binary.chmod(0o755)
         if state.edit is not None:
-            sources[0].write_text(state.edit)
+            state.edit_target.write_text(state.edit)
 
     def test(*, build_dir, hdl_toplevel, **kwargs):
         binary = build_dir / hdl_toplevel
@@ -60,6 +69,7 @@ def sim(tmp_path, monkeypatch):
         assert len(lines) == len(state.runs)
         event = json.loads(lines[-1])
         assert event["top"] == "unit" and event["elapsed_s"] >= 0
+        assert event["module"] == "tb.test_unit"
         return event
 
     state.run = run
@@ -111,6 +121,74 @@ def test_source_edit_during_compilation_prevents_publication(sim):
     sim.source.write_text(original)
     assert sim.run()["status"] == "miss"
     assert len(sim.builds) == 3
+
+
+def test_formal_include_obeys_verilator_defines(sim):
+    sim.source.write_text('module unit;\n`ifdef FORMAL\n`include "formal.svh"\n`endif\nendmodule\n')
+    options = dict(includes=[sim.source.parent], build_args=["-Wno-TIMESCALEMOD"])
+    assert sim.run(**options)["status"] == "miss"
+    assert sim.run(**options)["status"] == "hit"
+    formal = dict(options, defines={"FORMAL": 1})
+    missing = sim.run(**formal)
+    assert missing["status"] == "bypass" and missing["bypass_reason"] == "dependencies"
+    header = sim.source.with_name("formal.svh")
+    header.write_text("wire check_a;\n")
+    active = sim.run(**formal)
+    assert active["status"] == "miss"
+    header.write_text("wire check_b;\n")
+    changed = sim.run(**formal)
+    assert changed["status"] == "miss" and changed["key"] != active["key"]
+    assert sim.run(**options)["status"] == "hit"
+
+
+def test_nested_header_edit_shadow_and_removal(sim, tmp_path):
+    first, second = tmp_path / "priority", tmp_path / "fallback"
+    first.mkdir()
+    second.mkdir()
+    sim.source.write_text('module unit;\n`include "outer.svh"\nendmodule\n')
+    (second / "outer.svh").write_text('`include "leaf.svh"\n')
+    leaf = second / "leaf.svh"
+    leaf.write_text("wire original;\n")
+    options = dict(includes=[first, second])
+    cold = sim.run(**options)
+    assert cold["status"] == "miss" and sim.run(**options)["status"] == "hit"
+    leaf.write_text("wire changed;\n")
+    edited = sim.run(**options)
+    shadow = first / "leaf.svh"
+    shadow.write_text("wire preferred;\n")
+    preferred = sim.run(**options)
+    assert edited["status"] == preferred["status"] == "miss"
+    assert len({cold["key"], edited["key"], preferred["key"]}) == 3
+    shadow.unlink()
+    restored = sim.run(**options)
+    assert restored["status"] == "hit" and restored["key"] == edited["key"]
+    leaf.unlink()
+    assert sim.run(**options)["status"] == "bypass"
+
+
+def test_header_edit_during_build_prevents_publication(sim):
+    sim.source.write_text('module unit;\n`include "value.svh"\nendmodule\n')
+    sim.edit_target = sim.source.with_name("value.svh")
+    original = "wire original;\n"
+    sim.edit_target.write_text(original)
+    sim.edit = "wire changed;\n"
+    options = dict(includes=[sim.source.parent])
+    assert sim.run(**options)["status"] == "miss"
+    assert not list(sim.cache.glob("[0-9a-f]" * 64))
+    sim.edit = None
+    assert sim.run(**options)["status"] == "miss"
+    sim.edit_target.write_text(original)
+    assert sim.run(**options)["status"] == "miss"
+
+
+def test_unsupported_preprocessor_arguments_bypass(sim):
+    sim.source.write_text('module unit;\n`include "value.svh"\nendmodule\n')
+    sim.source.with_name("value.svh").write_text("wire value;\n")
+    args = sim.source.with_name("files.f")
+    args.write_text("+define+EXTERNAL=1\n")
+    event = sim.run(includes=[sim.source.parent], build_args=["-f", str(args)])
+    assert event["status"] == "bypass" and event["key"] is None
+    assert event["bypass_reason"] == "dependencies"
 
 
 def test_retained_executables_bounded(sim):

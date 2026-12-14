@@ -1,8 +1,9 @@
 """Time C=2 multicast or the full regression on a private Linux Verilator cache."""
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from importlib.metadata import version
 import json
+from math import isfinite
 import os
 from pathlib import Path
 import platform
@@ -30,13 +31,69 @@ def _disk(cache):
     return sum(p.stat().st_size for p in (cache / "neonsilicon").rglob("*") if p.is_file())
 
 
+def _profile(events, stage):
+    """Aggregate repeated invocations without merging distinct build keys."""
+    groups = defaultdict(list)
+    keys, misses = set(), Counter()
+    for e in events:
+        if not isinstance(e, dict):
+            raise RuntimeError(f"{stage}: invalid simulation event")
+        status, key, top = e.get("status"), e.get("key"), e.get("top")
+        seconds, module = e.get("elapsed_s"), e.get("module")
+        reason = e.get("bypass_reason")
+        if (status not in ("hit", "miss", "bypass") or not isinstance(top, str) or not top
+                or type(seconds) not in (int, float) or not isfinite(seconds) or seconds < 0
+                or any(s is not None and not isinstance(s, str) for s in (reason, module))):
+            raise RuntimeError(f"{stage}: invalid simulation event")
+        if status != "bypass":
+            if not isinstance(key, str) or not key:
+                raise RuntimeError(f"{stage}: missing cache key")
+            keys.add(key)
+            if status == "miss":
+                misses[key] += 1
+        elif key is not None:
+            raise RuntimeError(f"{stage}: unexpected key on bypass")
+        groups[(module, top, key, reason)].append(e)
+    if not keys:
+        raise RuntimeError(f"{stage}: no eligible simulations")
+    if stage == "cold" and misses != Counter(keys):
+        raise RuntimeError("expected one cold miss per distinct key")
+    if stage == "warm" and misses:
+        raise RuntimeError("warm run did not reuse every cold cache entry")
+    return groups
+
+
+def _timings(cold, warm):
+    if cold.keys() != warm.keys() or any(len(cold[k]) != len(warm[k]) for k in cold):
+        raise RuntimeError("cold and warm simulation coverage differs")
+    timings = []
+    for k, events in cold.items():
+        module, top, key, reason = k
+        cold_s = sum(e["elapsed_s"] for e in events)
+        warm_s = sum(e["elapsed_s"] for e in warm[k])
+        timings.append(dict(module=module, top=top, key=key, bypass_reason=reason,
+                            calls=len(events), cold_s=cold_s, warm_s=warm_s,
+                            saved_s=cold_s - warm_s))
+    return sorted(timings, key=lambda item: -item["warm_s"])
+
+
+def _rankings(timings):
+    for title, metric in (("Slowest warm simulations", "warm_s"), ("Most time saved", "saved_s")):
+        print(title)
+        ranked = sorted(timings, key=lambda row: -row[metric])
+        for row in ranked[:3]:
+            label = row["key"][:10] if row["key"] else row["bypass_reason"] or "bypass"
+            print(f"  {row['top']} [{label}] x{row['calls']}  {row['warm_s']:.3f}s warm  "
+                  f"{row['saved_s']:+.3f}s saved")
+
+
 def measure_suite(work):
     cache = work / "cache"
     env = dict(os.environ, XDG_CACHE_HOME=str(cache), TMPDIR=str(work),
                SIM="verilator", CCACHE_DISABLE="1", PYTEST_ADDOPTS="")
     versions = _versions(env, ROOT)
     runs = []
-    cold_keys = None
+    profiles = []
     (ROOT / "build").mkdir(exist_ok=True)
     for stage in ("cold", "warm"):
         log = ROOT / "build" / f"sim-suite-{stage}.log"
@@ -53,21 +110,21 @@ def measure_suite(work):
         if result.returncode or not summary:
             raise RuntimeError(f"{stage} test suite failed or missing pytest summary, see {log}")
         events = [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines()]
+        counts = {name: int(n) for n, name in re.findall(
+            r"(\d+) (passed|skipped|xfailed|xpassed|deselected)\b", summary)}
+        if runs and counts != runs[0]["pytest_counts"]:
+            raise RuntimeError("cold and warm pytest counts differ")
+        profiles.append(_profile(events, stage))
         statuses = Counter(e["status"] for e in events)
-        keys = Counter(e["key"] for e in events if e["status"] != "bypass")
-        if set(statuses) - {"hit", "miss", "bypass"} or not keys or None in keys:
-            raise RuntimeError(f"{stage}: invalid cache trace or no eligible simulations")
-        if stage == "cold":
-            if statuses["miss"] != len(keys):
-                raise RuntimeError("expected one cold miss per distinct key")
-            cold_keys = keys
-        elif keys != cold_keys or statuses["hit"] != sum(keys.values()):
-            raise RuntimeError(f"warm run did not reuse every cold cache entry: {statuses}")
+        keys = {e["key"] for e in events if e["status"] != "bypass"}
         runs.append(dict(stage=stage, wall_s=wall, summary=summary, hits=statuses["hit"],
                          misses=statuses["miss"], bypasses=statuses["bypass"], unique_keys=len(keys),
+                         pytest_counts=counts, simulations=events,
                          cache_bytes=_disk(cache), log=str(log.relative_to(ROOT))))
         print(f"{stage}: {summary}, {wall:.3f}s wall, {dict(statuses)}", flush=True)
-    return dict(test="make test SIM=verilator", versions=versions, runs=runs,
+    timings = _timings(*profiles)
+    _rankings(timings)
+    return dict(test="make test SIM=verilator", versions=versions, runs=runs, timings=timings,
                 warm_speedup=runs[0]["wall_s"] / runs[1]["wall_s"])
 
 

@@ -13,16 +13,58 @@ import cocotb
 from cocotb_tools.runner import get_runner
 
 
-def cache_key(sources, options):
+def _preprocess(sources, build_dir, options):
+    """Mirror cocotb's Verilator input options, letting Verilator resolve nested headers."""
+    args = ["verilator", "-E", "--preproc-comments", "-cc", "-Mdir", str(build_dir),
+            "--vpi", "--public-flat-rw"]
+    if options.get("hdl_toplevel"):
+        args.extend(["--top-module", options["hdl_toplevel"]])
+    if os.getenv("WAVES", options.get("waves")):
+        args.append("--trace")
+    args.extend(options.get("build_args", ()))
+    if options.get("timescale"):
+        args.extend(["--timescale", "/".join(options["timescale"])])
+    for name, value in options.get("defines", {}).items():
+        # String quoting varies between cocotb releases.
+        if not isinstance(value, (int, float)):
+            return None
+        args.append(f"-D{name}={value}")
+    args.extend(f"-I{Path(path).absolute()}" for path in options.get("includes", ()))
+    args.extend(f"-G{name}={value}" for name, value in options.get("parameters", {}).items())
+    args.extend(str(Path(path).absolute()) for path in sources)
+    try:
+        return subprocess.check_output(args, cwd=build_dir, stderr=subprocess.PIPE)
+    except (OSError, subprocess.CalledProcessError):
+        # Let the actual build emit diagnostics, never reuse an unchecked binary.
+        return None
+
+
+def cache_key(sources, options, *, build_dir=None, build_options=None):
+    if build_options is not None:
+        # File lists and arbitrary flags can introduce dependencies absent from sources.
+        allowed = {"hdl_toplevel", "parameters", "defines", "includes", "build_args",
+                   "timescale", "always", "waves"}
+        if build_options.keys() - allowed or any(
+            not re.fullmatch(r"-W(?:all|no-[A-Z0-9_]+)", arg)
+            for arg in build_options.get("build_args", ())
+        ):
+            return None
+    sources = list(sources)
     digest = hashlib.sha256(json.dumps(options, sort_keys=True, default=os.fspath).encode())
+    has_include = False
     for source in sources:
         source = Path(source)
         data = source.read_bytes()
-        # These builds list every source explicitly. Fall back for external headers.
-        if b"`include" in data:
-            return None
+        has_include |= b"`include" in data
         digest.update(str(source.resolve()).encode() + b"\0")
         digest.update(hashlib.sha256(data).digest())
+    if has_include:
+        if build_dir is None or build_options is None:
+            return None
+        expanded = _preprocess(sources, build_dir, build_options)
+        if not expanded:
+            return None
+        digest.update(hashlib.sha256(expanded).digest())
     return digest.hexdigest()
 
 
@@ -75,10 +117,12 @@ def run_sim(build_dir, module, top, sources, *, sim="verilator", extra_env=None,
     binary = run / top
     key = None
     status = "bypass"
+    reason = "ci" if os.getenv("CI") else "disabled"
     try:
         if sim == "verilator" and os.getenv("NEON_CACHE", "1") != "0" and not os.getenv("CI"):
             signature = _signature(options)
-            key = cache_key(sources, signature)
+            key = cache_key(sources, signature, build_dir=run, build_options=options)
+            reason = None if key else "dependencies"
         if key:
             root = os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache"
             cache = Path(root) / "neonsilicon/v1"
@@ -90,13 +134,13 @@ def run_sim(build_dir, module, top, sources, *, sim="verilator", extra_env=None,
                 status = "miss"
         if status != "hit":
             runner.build(sources=sources, build_dir=run, **options)
-            if key and key == cache_key(sources, signature):
+            if key and key == cache_key(sources, signature, build_dir=run, build_options=options):
                 _publish(cache, key, binary)
         runner.test(build_dir=run, hdl_toplevel=top, hdl_toplevel_lang="verilog",
                     test_module=module, extra_env={} if extra_env is None else dict(extra_env))
     finally:
         if trace:
-            event = dict(status=status, top=top, key=key,
+            event = dict(status=status, top=top, module=module, key=key, bypass_reason=reason,
                          bytes=binary.stat().st_size if binary.exists() else 0,
                          elapsed_s=perf_counter() - start)
             Path(trace).parent.mkdir(parents=True, exist_ok=True)
