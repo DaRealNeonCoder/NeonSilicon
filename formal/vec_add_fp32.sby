@@ -1,19 +1,33 @@
 [tasks]
-prove
-bmc
+prove control
+bmc control
+pipe2 control
+equivalence
 
 [options]
 prove: mode prove
 prove: depth 12
 bmc: mode bmc
 bmc: depth 20
+pipe2: mode prove
+pipe2: depth 4
+equivalence: mode prove
+equivalence: depth 4
 
 [engines]
-smtbmc z3
+prove: smtbmc z3
+bmc: smtbmc z3
+pipe2: smtbmc bitwuzla
+equivalence: smtbmc bitwuzla
 
 [script]
-read -formal -sv vec_add_fp32.sv
-prep -top vec_add_fp32
+control: read -formal -sv vec_add_fp32.sv
+pipe2: chparam -set PIPE_STAGES 2 vec_add_fp32
+control: prep -top vec_add_fp32
+equivalence: read_verilog -sv vec_add_fp32.sv
+equivalence: read -formal -sv vec_add_fp32_equivalence.sv
+equivalence: prep -top vec_add_fp32_equivalence
 
 [files]
 ../rtl/norm/vec_add_fp32.sv
+vec_add_fp32_equivalence.sv

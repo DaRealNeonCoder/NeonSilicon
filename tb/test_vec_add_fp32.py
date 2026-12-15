@@ -20,6 +20,7 @@ from model.vec_add_fp32 import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+TIMESCALE = ("1ns", "1ps")
 
 
 async def reset_dut(dut):
@@ -148,11 +149,21 @@ async def test_random_1000_backpressure(dut):
 
 
 def test_vec_add_fp32(tmp_path):
+    netlist = os.getenv("VEC_ADD_FP32_NETLIST")
+    if netlist:
+        models = Path(os.environ["SKY130_MODELS"])
+        run_sim(
+            tmp_path, "tb.test_vec_add_fp32", "vec_add_fp32", sim="icarus",
+            sources=[models / "primitives.v", models / "sky130_fd_sc_hd.v", Path(netlist)],
+            timescale=TIMESCALE, always=True,
+        )
+        return
+
     sim = os.getenv("SIM", "verilator")
     run_sim(
         tmp_path, "tb.test_vec_add_fp32", "vec_add_fp32", sim=sim,
         sources=[REPO_ROOT / "rtl" / "norm" / "vec_add_fp32.sv"],
-        always=True,
+        timescale=TIMESCALE, always=True,
     )
 
 
@@ -162,5 +173,5 @@ def test_vec_add_fp32_pipe2(tmp_path):
         tmp_path, "tb.test_vec_add_fp32", "vec_add_fp32", sim=sim,
         sources=[REPO_ROOT / "rtl" / "norm" / "vec_add_fp32.sv"],
         parameters={"PIPE_STAGES": 2},
-        always=True,
+        timescale=TIMESCALE, always=True,
     )

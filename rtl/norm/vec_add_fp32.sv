@@ -203,11 +203,49 @@ module vec_add_fp32 #(
     // ------------------------------------------------------------------
     // Stage 2 combinational: LZC, normalize left-shift, RNE round, pack
     // ------------------------------------------------------------------
+    function automatic logic [4:0] count_leading_zeros(input logic [26:0] value);
+        logic [31:0] padded;
+        logic [15:0] half;
+        logic [7:0] byte_value;
+        logic [3:0] nibble;
+        logic [1:0] pair;
+        logic [4:0] count;
+
+        // The sentinel gives an all-zero input a count of exactly 27.
+        padded = {value, 5'b10000};
+        count[4] = !(|padded[31:16]);
+        half = count[4] ? padded[15:0] : padded[31:16];
+        count[3] = !(|half[15:8]);
+        byte_value = count[3] ? half[7:0] : half[15:8];
+        count[2] = !(|byte_value[7:4]);
+        nibble = count[2] ? byte_value[3:0] : byte_value[7:4];
+        count[1] = !(|nibble[3:2]);
+        pair = count[1] ? nibble[1:0] : nibble[3:2];
+        count[0] = (pair == 2'b01);
+        count_leading_zeros = count;
+    endfunction
+
+    function automatic logic [13:0] normalization_bounds(
+        input logic [7:0] exponent,
+        input logic [4:0] leading_zeros
+    );
+        logic full_shift;
+        logic [4:0] shift;
+        logic [8:0] norm_exponent;
+
+        // Select the subnormal bound in parallel with the normal exponent
+        // subtraction. A limited shift is necessarily smaller than the LZC.
+        full_shift = (exponent == 8'd0) || (exponent > {3'd0, leading_zeros});
+        shift = full_shift ? leading_zeros : (exponent[4:0] - 5'd1);
+        norm_exponent = full_shift ? ({1'b0, exponent} - {4'd0, leading_zeros}) : 9'd1;
+        normalization_bounds = {shift, norm_exponent};
+    endfunction
+
     logic [31:0] y_comb;
 
     always_comb begin
         logic [4:0]  lzc;
-        logic [7:0]  max_shift, sh;
+        logic [4:0]  sh;
         logic [26:0] norm_m;
         logic [8:0]  norm_e;
 
@@ -217,27 +255,18 @@ module vec_add_fp32 #(
         logic [7:0]  out_exp;
         logic [22:0] out_frac;
 
-        max_shift = 8'd0;
-        sh        = 8'd0;
+        sh        = 5'd0;
         out_exp   = 8'd0;
         out_frac  = 23'd0;
 
-        // Leading-zero counter on s2_sum_28[26:0]
-        lzc = 5'd27;
-        for (int i = 26; i >= 0; i--) begin
-            if (s2_sum_28[i] && (lzc == 5'd27)) begin
-                lzc = 5'(26 - i);
-            end
-        end
+        lzc = count_leading_zeros(s2_sum_28[26:0]);
 
         if (s2_sum_28[27]) begin
             norm_m = {s2_sum_28[27:2], s2_sum_28[1] | s2_sum_28[0]};
             norm_e = {1'b0, s2_e_l} + 9'd1;
         end else begin
-            max_shift = s2_e_l - 8'd1;
-            sh        = ({3'd0, lzc} <= max_shift) ? {3'd0, lzc} : max_shift;
-            norm_m    = s2_sum_28[26:0] << sh;
-            norm_e    = {1'b0, s2_e_l} - {1'b0, sh};
+            {sh, norm_e} = normalization_bounds(s2_e_l, lzc);
+            norm_m       = s2_sum_28[26:0] << sh;
         end
 
         lsb       = norm_m[3];
@@ -285,6 +314,23 @@ module vec_add_fp32 #(
     end
 
 `ifdef FORMAL
+    (* anyconst *) logic [26:0] f_lzc_input;
+    (* anyconst *) logic [7:0] f_exponent;
+    always_comb begin
+        logic [4:0] expected_lzc;
+        logic [7:0] max_shift, ref_shift;
+        logic [8:0] ref_exponent;
+        expected_lzc = 5'd27;
+        for (int i = 0; i < 27; i++) begin
+            if (f_lzc_input[i]) expected_lzc = 5'(26 - i);
+        end
+        assert(count_leading_zeros(f_lzc_input) == expected_lzc);
+        max_shift = f_exponent - 8'd1;
+        ref_shift = ({3'd0, expected_lzc} <= max_shift) ? {3'd0, expected_lzc} : max_shift;
+        ref_exponent = {1'b0, f_exponent} - {1'b0, ref_shift};
+        assert({3'd0, normalization_bounds(f_exponent, expected_lzc)} == {ref_shift, ref_exponent});
+    end
+
     // Formal properties for SymbiYosys
     logic f_past_valid;
     initial f_past_valid = 1'b0;
@@ -313,6 +359,63 @@ module vec_add_fp32 #(
                 end
                 if ($past(!out_valid && !(in_valid && in_ready))) begin
                     assert(!out_valid);
+                end
+            end
+        end
+    end
+
+    if (PIPE_STAGES == 2) begin : g_formal_pipe2
+        // Track accepted transactions by their last bit, independent of
+        // which pipeline stage holds them.
+        logic [1:0] count;
+        logic head_last, tail_last;
+        wire push = in_valid && in_ready;
+        wire pop = out_valid && out_ready;
+
+        initial assume(!rst_n);
+
+        always_ff @(posedge clk or negedge rst_n) begin
+            if (!rst_n) begin
+                count <= 2'd0;
+                head_last <= 1'b0;
+                tail_last <= 1'b0;
+            end else begin
+                case ({push, pop})
+                    2'b10: begin
+                        count <= count + 2'd1;
+                        if (count == 0) head_last <= in_last;
+                        else tail_last <= in_last;
+                    end
+                    2'b01: begin
+                        count <= count - 2'd1;
+                        head_last <= tail_last;
+                    end
+                    2'b11: begin
+                        head_last <= (count == 2) ? tail_last : in_last;
+                        tail_last <= in_last;
+                    end
+                    default: ;
+                endcase
+            end
+        end
+
+        always_ff @(posedge clk) begin
+            if (f_past_valid && rst_n) begin
+                assert(count == {1'b0, out_valid} + {1'b0, s2_in_valid});
+                if (s2_in_valid) begin
+                    assert(s2_in_last == (out_valid ? tail_last : head_last));
+                end
+                assert(in_ready == ((count < 2) || pop));
+                if (out_valid) begin
+                    assert(count != 0);
+                    assert(out_last == head_last);
+                end
+                if ($past(rst_n) && $past(push && (count == 0))) begin
+                    assert(!out_valid);
+                end
+                if ($past(rst_n, 2) && $past(rst_n) &&
+                    $past(push && (count == 0), 2)) begin
+                    assert(out_valid);
                 end
             end
         end

@@ -1,0 +1,78 @@
+# FP32 residual adder SKY130 verification
+
+`vec_add_fp32` defaults to a single output register. `PIPE_STAGES=2` adds
+an elastic register between significand addition and normalization. Both
+configurations can accept one operation per cycle when the output can advance.
+The two-stage configuration adds one cycle of latency on an empty pipeline.
+
+The first two-stage route improved worst setup slack from −6.069 ns to
+−1.123 ns at a 20 ns period. Its critical path started at the intermediate
+sum register. The revised normalizer uses a five-level leading-zero search
+over a padded significand. A sentinel makes an all-zero input return 27.
+The formal tests check the new search against a priority scan for every
+27-bit input. The exponent clamp and subtraction run in parallel. A second
+assertion checks that the five-bit shift and resulting exponent match the
+original calculation for every input significand and exponent.
+
+## Routed results
+
+All runs used a 20 ns clock and 20% I/O delay. The latest two-stage layout
+used 4,522 standard cells occupying 28,921.5 µm² on a 54,446.8 µm² die.
+
+| Design | Worst setup slack | Worst hold slack |
+| --- | ---: | ---: |
+| Original one stage | −6.069 ns | +0.399 ns |
+| Original two stages | −1.123 ns | +0.180 ns |
+| Two stages with tree LZC | −1.227 ns | +0.183 ns |
+| Two stages with tree LZC and parallel exponent clamp | −0.912 ns | +0.160 ns |
+
+The latest route had zero detailed-route DRC, Magic DRC, KLayout DRC, LVS,
+antenna and hold violations. It missed the 50 MHz setup target at the three
+slow corners and had up to 301 slew violations at a single corner. All four
+SymbiYosys jobs and the routed Icarus golden-model test passed. Local GDS,
+netlist and nine-corner metrics are in `build/sky130-signoff/vec-add-pipe2`.
+The netlist SHA-256 is
+`f305182b110e027e7b169d74ce3ed66510acb3e45a628b0efa61e82661557006`.
+
+## Reproduce
+
+From the repository root in WSL, build the two-stage configuration with the
+same 20 ns period and 20% I/O delay used by the original route.
+
+```bash
+bash asic/librelane.sh librelane -p sky130A -j 1 -c DRT_THREADS=4 --run-tag pipe2-50mhz \
+    asic/vec_add_fp32/config.json asic/vec_add_fp32/pipe2.json
+```
+
+After `source env.sh`, run the golden-model tests for both RTL configurations
+and the four SymbiYosys jobs.
+
+```bash
+SIM=verilator python3 -m pytest -q tb/test_vec_add_fp32.py
+SIM=icarus python3 -m pytest -q tb/test_vec_add_fp32.py
+(cd formal && sby -f vec_add_fp32.sby)
+```
+
+For routed functional simulation, point `SKY130_MODELS` at the PDK's
+`sky130A/libs.ref/sky130_fd_sc_hd/verilog` directory. Set
+`VEC_ADD_FP32_NETLIST` to either configuration's unpowered post-route
+netlist and select the pytest entry that accepts a netlist.
+
+```bash
+VEC_ADD_FP32_NETLIST="$PWD/asic/vec_add_fp32/runs/pipe2-50mhz/final/nl/vec_add_fp32.nl.v" \
+    python3 -m pytest -q tb/test_vec_add_fp32.py::test_vec_add_fp32
+```
+
+The Icarus test compares 23 directed and 1,000 seeded FP32 additions and
+their `out_last` tags against the Python model. The seeded test uses 35%
+output backpressure. Gate simulation uses the PDK cell models without SDF
+annotation. Use the LibreLane post-route STA reports for timing.
+
+The two-stage formal check starts in reset and uses a depth-two reference
+queue for `in_last`. It proves the relationship between accepted and
+emitted transactions, the `in_ready` capacity contract, two-cycle latency
+from an empty pipeline, and stable valid output data during backpressure.
+The equivalence check proves both RTL configurations return the same bits
+and tags for arbitrary operands with an always-ready consumer, accounting
+for the extra cycle. Model-based simulation checks the arithmetic contract
+and covers backpressure with seeded input streams.
