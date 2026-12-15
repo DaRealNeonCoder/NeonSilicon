@@ -16,8 +16,8 @@ original calculation for every input significand and exponent.
 
 ## Routed results
 
-All runs used a 20 ns clock and 20% I/O delay. The latest two-stage layout
-used 4,522 standard cells occupying 28,921.5 µm² on a 54,446.8 µm² die.
+All runs used a 20 ns clock and 20% I/O delay. The selected two-stage layout
+used 4,525 standard cells occupying 29,159.2 µm² on a 54,446.8 µm² die.
 
 | Design | Worst setup slack | Worst hold slack |
 | --- | ---: | ---: |
@@ -25,14 +25,20 @@ used 4,522 standard cells occupying 28,921.5 µm² on a 54,446.8 µm² die.
 | Original two stages | −1.123 ns | +0.180 ns |
 | Two stages with tree LZC | −1.227 ns | +0.183 ns |
 | Two stages with tree LZC and parallel exponent clamp | −0.912 ns | +0.160 ns |
+| Parallel exponent clamp with 1.5 ns setup repair margin | −0.373 ns | +0.159 ns |
+| Parallel exponent clamp with 2.3 ns setup repair margin | +0.764 ns | +0.163 ns |
 
-The latest route had zero detailed-route DRC, Magic DRC, KLayout DRC, LVS,
-antenna and hold violations. It missed the 50 MHz setup target at the three
-slow corners and had up to 301 slew violations at a single corner. All four
-SymbiYosys jobs and the routed Icarus golden-model test passed. Local GDS,
-netlist and nine-corner metrics are in `build/sky130-signoff/vec-add-pipe2`.
-The netlist SHA-256 is
-`f305182b110e027e7b169d74ce3ed66510acb3e45a628b0efa61e82661557006`.
+The selected route passed setup and hold at all nine corners with zero
+Magic DRC, KLayout DRC, LVS and antenna violations. The slow corner still
+reported up to 255 max-slew violations. All four SymbiYosys jobs and the
+routed Icarus golden-model test passed. Local GDS, netlist and nine-corner
+metrics are in `build/sky130-signoff/vec-add-pipe2-50mhz`. The netlist SHA-256
+is `be815ffa5726a56824a823bd152f7cd994a1b0eaa86a22e8f0f3285efa2b48c9`.
+
+The margin trials resumed the same checkpoint after antenna repair. The
+`pipe2.json` overlay now sets the selected margin for a fresh run. To repeat
+the resumed trial, use `--from OpenROAD.ResizerTimingPostGRT` with
+`--with-initial-state` pointing to the post-antenna-repair `state_out.json`.
 
 ## Reproduce
 

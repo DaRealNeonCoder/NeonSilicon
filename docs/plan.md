@@ -115,6 +115,9 @@ If that ever changes, buying a ULX3S or a Tiny Tapeout tile drops in without tou
 
 ### Phase 5: Full ASIC implementation
 
+- The two-stage FP32 residual adder met the 50 MHz setup and hold targets at
+  all nine SKY130 corners and passed routed gate simulation. Slow-corner
+  slew violations remain. See [the routing results](vec-add-sky130.md).
 - The Phase 4 design through LibreLane on GF180 or SKY130, using the PDK's SRAM macros.
 - Meet timing, pass DRC and LVS, and estimate power from a simulation dump.
 - Deliverables: a layout render, area, fmax and power.
