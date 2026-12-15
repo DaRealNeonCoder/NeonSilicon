@@ -1,0 +1,22 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 12
+cover: mode cover
+cover: depth 14
+
+[engines]
+prove: smtbmc bitwuzla
+cover: smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --formal --top grid_axi_read_fv grid_axi_read.sv grid_axi_read_fv.sv
+prep -top grid_axi_read_fv
+
+[files]
+../rtl/mem/grid_axi_read.sv
+grid_axi_read_fv.sv
