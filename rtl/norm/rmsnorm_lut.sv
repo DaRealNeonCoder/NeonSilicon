@@ -159,24 +159,18 @@ module rmsnorm_lut (
     end
 
     // ------------------------------------------------------------------ Shared 2-cycle 25x13 multiplier
-    logic is_hi_cycle;
+    logic mul_hi_q;
     always_comb begin
-        mul_a       = 25'd0;
-        mul_b       = 25'd0;
-        is_hi_cycle = 1'b0;
+        // Scale operands are also safe defaults when the product is unused.
+        mul_a = {2'b01, fa_q[22:0]};
+        mul_b = {2'b01, fb_q[22:0]};
         unique case (state)
-            S_NR_Y2_A,  S_NR_Y2_B:  begin mul_a = {1'b0, y_q};           mul_b = {1'b0, y_q};           is_hi_cycle = (state == S_NR_Y2_B);  end
-            S_NR_XY2_A, S_NR_XY2_B: begin mul_a = mx_q;                  mul_b = {1'b0, y2_q};          is_hi_cycle = (state == S_NR_XY2_B); end
-            S_NR_MUL_A, S_NR_MUL_B: begin mul_a = {1'b0, y_q};           mul_b = corr_q;                is_hi_cycle = (state == S_NR_MUL_B); end
-            S_SC_XW_A,  S_SC_XW_B,
-            S_SC_FIN_A, S_SC_FIN_B: begin
-                mul_a       = {2'b01, fa_q[22:0]};
-                mul_b       = {2'b01, fb_q[22:0]};
-                is_hi_cycle = (state == S_SC_XW_B) || (state == S_SC_FIN_B);
-            end
+            S_NR_Y2_A,  S_NR_Y2_B:  begin mul_a = {1'b0, y_q}; mul_b = {1'b0, y_q};  end
+            S_NR_XY2_A, S_NR_XY2_B: begin mul_a = mx_q;        mul_b = {1'b0, y2_q}; end
+            S_NR_MUL_A, S_NR_MUL_B: begin mul_a = {1'b0, y_q}; mul_b = corr_q;       end
             default: ;
         endcase
-        mul_b_slice = is_hi_cycle ? {1'b0, mul_b[24:13]} : mul_b[12:0];
+        mul_b_slice = mul_hi_q ? {1'b0, mul_b[24:13]} : mul_b[12:0];
         mul_part    = {13'd0, mul_a} * {25'd0, mul_b_slice};
         mul_prod    = {12'd0, mul_lo_q} + {mul_part[36:0], 13'd0};
     end
@@ -270,10 +264,15 @@ module rmsnorm_lut (
         if (!rst_n) begin
             state     <= S_IDLE;
             iter_q    <= 1'b0;
+            mul_hi_q  <= 1'b0;
             inv_rms_q <= ONE_F32;
             out_valid <= 1'b0;
             out       <= 32'd0;
         end else begin
+            // Each A state is followed by its high-half B state. Register
+            // the half select so it can drive the multiplier directly.
+            mul_hi_q <= (state == S_NR_Y2_A) || (state == S_NR_XY2_A) ||
+                        (state == S_NR_MUL_A) || (state == S_SC_XW_A) || (state == S_SC_FIN_A);
             out_valid <= 1'b0;
             unique case (state)
                 S_IDLE: begin
@@ -393,6 +392,8 @@ module rmsnorm_lut (
     always_comb if (f_past_valid && rst_n) begin
         assert (f_busy_cnt <= 4'd13);
         assert (in_ready == (state == S_IDLE));
+        assert (mul_hi_q == ((state == S_NR_Y2_B) || (state == S_NR_XY2_B) ||
+                             (state == S_NR_MUL_B) || (state == S_SC_XW_B) || (state == S_SC_FIN_B)));
         if (state != S_IDLE) assert (!out_valid);
         // State legality (never enters undefined enum values 12..15)
         assert (state <= S_SC_FIN_B);

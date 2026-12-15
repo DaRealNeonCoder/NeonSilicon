@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 import os
 import sys
+from pathlib import Path
 
 import cocotb
 from cocotb.clock import Clock
@@ -15,6 +16,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from model.rmsnorm import RmsNormModel, f32_to_u32, u32_to_f32
+from tb.grid_sim import run_sim
 
 
 async def _reset(dut):
@@ -121,3 +123,16 @@ async def test_rmsnorm_full_vector_gptoss_scale(dut):
     dut._log.info(f"rmsnorm_lut full 128-d vector: 0 bit mismatches | rel_rmse={rel_rmse:.3e} cos_sim={cos:.8f}")
     assert rel_rmse < 1e-6
     assert cos > 0.9999999
+
+
+def test_rmsnorm_lut_sim(tmp_path):
+    netlist = os.getenv("RMSNORM_LUT_NETLIST")
+    if netlist:
+        models = Path(os.environ["SKY130_MODELS"])
+        sources = [models / "primitives.v", models / "sky130_fd_sc_hd.v", Path(netlist)]
+        sim = "icarus"
+    else:
+        sources = [Path(ROOT) / "rtl/norm/rmsnorm_lut.sv"]
+        sim = os.getenv("SIM", "verilator")
+    run_sim(tmp_path, "tb.test_rmsnorm_lut", "rmsnorm_lut", sources, sim=sim,
+            timescale=("1ns", "1ps"), always=True)
