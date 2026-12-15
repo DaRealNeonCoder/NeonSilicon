@@ -37,7 +37,7 @@ If that ever changes, buying a ULX3S or a Tiny Tapeout tile drops in without tou
 - [x] ASIC flow: LibreLane 3.0.17 via Nix (OpenROAD, Magic, KLayout, Netgen), SKY130 PDK. `make asic` takes `e2m1_mul` to a DRC/LVS-clean GDS.
 - [ ] Try GF180 and IHP PDKs (`make asic PDK=gf180mcuD`), to compare area and speed across processes.
 - [ ] HDLBits, all of it.
-- [ ] UART, sync FIFO with a formal proof, async FIFO (see README).
+- [x] UART, sync FIFO with a formal proof, async FIFO (`rtl/common/{uart_tx,uart_rx,sync_fifo,async_fifo}.sv`, `formal/sync_fifo.sby`, `tb/test_{uart,sync_fifo,async_fifo}.py`).
 
 ### Phase 1: Golden model and number formats
 
