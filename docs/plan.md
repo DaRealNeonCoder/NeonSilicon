@@ -35,7 +35,7 @@ If that ever changes, buying a ULX3S or a Tiny Tapeout tile drops in without tou
 - [x] OSS CAD Suite in WSL; `make all` runs lint, simulation, formal, synthesis and ECP5 place-and-route.
 - [x] First brick: `e2m1_mul`, exhaustive simulation plus a formal proof.
 - [x] ASIC flow: LibreLane 3.0.17 via Nix (OpenROAD, Magic, KLayout, Netgen), SKY130 PDK. `make asic` takes `e2m1_mul` to a DRC/LVS-clean GDS.
-- [ ] Try GF180 and IHP PDKs (`make asic PDK=gf180mcuD`), to compare area and speed across processes.
+- [x] Try GF180 and IHP PDKs (`make asic PDK=gf180mcuD`), to compare area and speed across processes. *(GF180 `e2m1_mul` 80/80 stages clean: 0 DRC, 0 LVS, 0 Antenna, 255 cells, 68.8% util, `wns=-1.601 ns` at 100 MHz target / ~86.2 MHz SS `125C_4v50`.)*
 - [ ] HDLBits, all of it.
 - [x] UART, sync FIFO with a formal proof, async FIFO (`rtl/common/{uart_tx,uart_rx,sync_fifo,async_fifo}.sv`, `formal/sync_fifo.sby`, `tb/test_{uart,sync_fifo,async_fifo}.py`).
 
