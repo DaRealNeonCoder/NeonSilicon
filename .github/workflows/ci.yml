@@ -49,6 +49,11 @@ jobs:
       - name: Install C++ compiler for Verilator
         run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential
 
+      - name: Install Python test dependencies into OSS CAD Suite
+        run: |
+          source env.sh
+          python3 -c "import numpy" 2>/dev/null || sudo /opt/oss-cad-suite/py3bin/python3 -m pip install --no-cache-dir -q numpy
+
       - name: Lint, simulate, prove, synthesize, place and route
         run: |
           source env.sh
