@@ -96,6 +96,15 @@ If that ever changes, buying a ULX3S or a Tiny Tapeout tile drops in without tou
   Next, verify `grid_axi_read` and its AXI return-traffic reset contract,
   and evaluate registering `grid_hbm_dma`'s `ram` read port for BRAM/SRAM
   macro inference.*
+  *Done (`grid_axi_read` & `grid_kv_sram`): `grid_axi_read` proven by
+  Bitwuzla k-induction (`formal/grid_axi_read.sby`, `PORTS=2`, depth 12,
+  3/3 covers) and verified bit-exact in Verilator/Icarus (`tb/test_grid_axi_read.py`,
+  `model/grid_axi_read.py`) including sticky `fault` on `rresp`/bad `rlast`
+  and synchronous reset clearing `sent`/`full`/`fault`. `grid_kv_sram`
+  verified by Bitwuzla BMC depth 10 (`formal/grid_kv_sram.sby`, `ENGINES=4`,
+  3/3 covers) and Verilator/Icarus (`tb/test_grid_kv_sram.py`,
+  `model/grid_kv_sram.py`), proving one-hot engine KV isolation, partial-ready
+  `lookup_stall` stability, and zero-bubble handoff.*
 - An array of MX engines, plus the softmax, norm, RoPE and SwiGLU units, the router and the KV cache.
   *Done: all leaf units hardened to SKY130 GDS, plus `rtl/norm/vec_add_fp32.sv`
   and top-level integration `rtl/top/gpt_oss_top.sv` verified by cocotb.*
