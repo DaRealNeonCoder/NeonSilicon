@@ -14,6 +14,7 @@ imports into a single reproducible output directory:
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 import json
 from pathlib import Path
 import sys
@@ -21,20 +22,32 @@ from typing import Any
 
 try:
     from tools import (
+        neon_chiplet,
+        neon_circuit_graph,
         neon_floorplan,
+        neon_overnight,
+        neon_perfetto,
         neon_pnr_report,
         neon_power_thermal,
         neon_sim,
         neon_sram_macro,
+        neon_synth_opt,
         neon_trace,
+        neon_vcd_power,
     )
 except ImportError:
+    import neon_chiplet  # type: ignore[no-redef]
+    import neon_circuit_graph  # type: ignore[no-redef]
     import neon_floorplan  # type: ignore[no-redef]
+    import neon_overnight  # type: ignore[no-redef]
+    import neon_perfetto  # type: ignore[no-redef]
     import neon_pnr_report  # type: ignore[no-redef]
     import neon_power_thermal  # type: ignore[no-redef]
     import neon_sim  # type: ignore[no-redef]
     import neon_sram_macro  # type: ignore[no-redef]
+    import neon_synth_opt  # type: ignore[no-redef]
     import neon_trace  # type: ignore[no-redef]
+    import neon_vcd_power  # type: ignore[no-redef]
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> None:
@@ -61,6 +74,12 @@ def run_flow(
     trace_steps: int = 4,
     trace_layers: int = 4,
     seed: int = 42,
+    enable_synth_opt: bool = False,
+    enable_chiplet: bool = False,
+    enable_perfetto: bool = False,
+    enable_overnight: bool = False,
+    vcd_path: str | Path | None = None,
+    netlist_json_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Execute the full 6-tool exploration and physical-prep flow into `out_dir`."""
     root = Path(out_dir)
@@ -196,6 +215,69 @@ def run_flow(
             "flow_summary_json": str(summary_json_path),
         },
     }
+
+    # Optional extended EDA stages
+    if enable_synth_opt:
+        synth_json_path = root / "synth_opt.json"
+        synth_rep = neon_synth_opt.optimize_recipes(
+            top_module=design, pdk=pdk, iterations=12, seed=seed, mode="surrogate"
+        )
+        _write_json(synth_json_path, asdict(synth_rep))
+        flow_summary["artifacts"]["synth_opt_json"] = str(synth_json_path)
+        if synth_rep.best_delay is not None:
+            flow_summary["synth_best_delay_ps"] = synth_rep.best_delay.delay_ps
+
+    if enable_chiplet:
+        chiplet_json_path = root / "chiplet.json"
+        chiplet_rep = neon_chiplet.plan_chiplet_package(
+            rows=2, cols=2, die_power_w=max(1.0, float(power_dict["total_power_w"]))
+        )
+        _write_json(chiplet_json_path, asdict(chiplet_rep))
+        flow_summary["artifacts"]["chiplet_json"] = str(chiplet_json_path)
+        flow_summary["chiplet_peak_temp_c"] = chiplet_rep.peak_temp_c
+
+    if enable_perfetto:
+        perfetto_json_path = root / "perfetto_trace.json"
+        perfetto_trace = neon_perfetto.build_decode_step_trace(
+            layers=trace_layers, clusters=4, clock_ghz=clock_ghz
+        )
+        _write_json(perfetto_json_path, perfetto_trace)
+        flow_summary["artifacts"]["perfetto_trace_json"] = str(perfetto_json_path)
+
+    if enable_overnight:
+        overnight_dir = root / "overnight"
+        manifest = neon_overnight.run_bounded_search(
+            run_name=f"{design}_overnight",
+            seeds=list(range(seed, seed + 4)),
+            evaluator=neon_overnight._default_demo_evaluator,
+            archive_dir=overnight_dir,
+            budget_seconds=60.0,
+            top_k=3,
+        )
+        flow_summary["artifacts"]["overnight_manifest_json"] = str(overnight_dir / "manifest.json")
+        flow_summary["overnight_completed_trials"] = manifest.completed_trials
+
+    if vcd_path is not None:
+        vcd_json_path = root / "vcd_power.json"
+        vcd_text = Path(vcd_path).read_text(encoding="utf-8", errors="replace")
+        vcd_rep = neon_vcd_power.estimate_vcd_power(
+            vcd_text,
+            vcd_path=str(vcd_path),
+            clock_mhz=clock_ghz * 1000.0,
+            tokens_per_sec=float(sim_dict["aggregate_tok_s"]),
+        )
+        _write_json(vcd_json_path, asdict(vcd_rep))
+        flow_summary["artifacts"]["vcd_power_json"] = str(vcd_json_path)
+        flow_summary["vcd_total_power_mw"] = vcd_rep.total_power_mw
+
+    if netlist_json_path is not None:
+        graph_json_path = root / "circuit_graph.json"
+        raw_netlist = json.loads(Path(netlist_json_path).read_text(encoding="utf-8"))
+        graph_rep = neon_circuit_graph.build_circuit_graph(raw_netlist)
+        _write_json(graph_json_path, asdict(graph_rep))
+        flow_summary["artifacts"]["circuit_graph_json"] = str(graph_json_path)
+        flow_summary["graph_max_logic_depth"] = graph_rep.max_logic_depth
+
     _write_json(summary_json_path, flow_summary)
     return flow_summary
 
@@ -234,6 +316,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--trace-steps", type=int, default=4, help="Trace decode steps (default: 4).")
     parser.add_argument("--trace-layers", type=int, default=4, help="Trace transformer layers (default: 4).")
     parser.add_argument("--seed", type=int, default=42, help="Deterministic RNG seed (default: 42).")
+    parser.add_argument("--enable-synth-opt", action="store_true", help="Run BOiLS-style synthesis recipe search.")
+    parser.add_argument("--enable-chiplet", action="store_true", help="Run multi-die chiplet/UCIe/thermal planner.")
+    parser.add_argument("--enable-perfetto", action="store_true", help="Export Perfetto/Chrome timeline JSON.")
+    parser.add_argument("--enable-overnight", action="store_true", help="Run bounded overnight DSE smoke archive.")
+    parser.add_argument("--vcd", type=Path, default=None, help="Optional VCD file for activity-based power.")
+    parser.add_argument("--netlist-json", type=Path, default=None, help="Optional Yosys JSON for CircuitOps graph.")
     parser.add_argument("--out-dir", required=True, type=Path, help="Output directory for all artifacts.")
     return parser
 
@@ -259,6 +347,12 @@ def main(argv: list[str] | None = None) -> int:
             trace_steps=args.trace_steps,
             trace_layers=args.trace_layers,
             seed=args.seed,
+            enable_synth_opt=args.enable_synth_opt,
+            enable_chiplet=args.enable_chiplet,
+            enable_perfetto=args.enable_perfetto,
+            enable_overnight=args.enable_overnight,
+            vcd_path=args.vcd,
+            netlist_json_path=args.netlist_json,
         )
     except ValueError as exc:
         parser.error(str(exc))

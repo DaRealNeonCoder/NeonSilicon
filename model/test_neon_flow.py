@@ -217,3 +217,33 @@ def test_cli_subprocess_execution(tmp_path: Path) -> None:
     assert (out_dir / "sim.json").is_file()
     assert (out_dir / "power.json").is_file()
     assert (out_dir / "dashboard.html").is_file()
+
+
+def test_neon_flow_extended_stages(tmp_path: Path) -> None:
+    """Verify optional extended EDA stages (synth_opt, chiplet, perfetto, overnight)."""
+    out_dir = tmp_path / "flow_ext"
+    summary = run_flow(
+        design="grid_acc",
+        pdk="asap7",
+        streams=16,
+        context=512,
+        clock_ghz=1.5,
+        memory="sram",
+        out_dir=out_dir,
+        enable_synth_opt=True,
+        enable_chiplet=True,
+        enable_perfetto=True,
+        enable_overnight=True,
+    )
+    artifacts = summary["artifacts"]
+    for key in (
+        "synth_opt_json",
+        "chiplet_json",
+        "perfetto_trace_json",
+        "overnight_manifest_json",
+    ):
+        assert key in artifacts
+        assert Path(artifacts[key]).is_file()
+    assert summary["synth_best_delay_ps"] > 0.0
+    assert summary["chiplet_peak_temp_c"] > 0.0
+    assert summary["overnight_completed_trials"] == 4
