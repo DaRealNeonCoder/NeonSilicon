@@ -1,0 +1,27 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 16
+
+[engines]
+prove: smtbmc bitwuzla
+cover: smtbmc bitwuzla
+
+[script]
+# Compositional formal proof: abstract the 5 independently k-induction-proven
+# FP32 leaf datapaths via interface-faithful stubs while proving the full
+# gpt_oss_vec_simd.sv wrapper (wiring, bit-slicing, lockstep control, reset,
+# backpressure hold, and cross-lane isolation) by unbounded k-induction.
+plugin -i slang
+read_slang --formal --top gpt_oss_vec_simd_fv gpt_oss_vec_simd_stubs.sv gpt_oss_vec_simd.sv gpt_oss_vec_simd_fv.sv
+prep -top gpt_oss_vec_simd_fv
+
+[files]
+gpt_oss_vec_simd_stubs.sv
+../rtl/top/gpt_oss_vec_simd.sv
+gpt_oss_vec_simd_fv.sv
