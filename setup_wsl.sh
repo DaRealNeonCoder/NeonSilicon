@@ -23,6 +23,7 @@ else
 fi
 
 source /opt/oss-cad-suite/environment
+python3 -c "import numpy" 2>/dev/null || /opt/oss-cad-suite/py3bin/python3 -m pip install --no-cache-dir -q numpy
 yosys -V
 verilator --version
-python3 -c "import cocotb; print('cocotb', cocotb.__version__)"
+python3 -c "import cocotb, numpy; print('cocotb', cocotb.__version__, 'numpy', numpy.__version__)"
