@@ -319,8 +319,24 @@ SPEF-based timing with the original 2,400 ps constraints.
 | FF | 796.75 | 1,255.10 | +1,603.252 | +37.199 |
 
 Extracted TT Fmax rose 35.4% from the Part 1 baseline of 668.09 MHz.
-Native useful-skew CTS ran and inserted zero delay buffers. The
-`grid_acc` detailed-route retry is still in progress.
+`grid_acc` reached 715.61 MHz at TT, a 38.9% increase from 515.17 MHz.
+One site of horizontal padding on both sides, a 300 ps setup-repair
+margin, and detailed-router seed 13 cleared the M1 spacing conflict.
+The run kept the original 2,400 ps benchmark constraint.
+
+| `grid_acc` corner | Min period (ps) | Fmax (MHz) | Setup slack (ps) | Hold slack (ps) |
+| --- | ---: | ---: | ---: | ---: |
+| TT | 1,397.41 | 715.61 | +1,002.587 | +37.461 |
+| SS | 2,060.36 | 485.35 | +339.637 | +8.993 |
+| FF | 1,026.07 | 974.59 | +1,360.232 | +33.122 |
+
+Both blocks passed TritonRoute DRC and VDD/VSS connectivity. Detailed
+`grid_acc` used 35 LVT and 86 SLVT cells, and `mxdot_fma` used 34 LVT
+and 26 SLVT cells. Native useful-skew CTS ran and inserted zero delay
+buffers on both. Extracted slew violations remain in the SS corner
+for `grid_acc` (55) and in each corner for `mxdot_fma` (40 per corner).
+These predictive-PDK results use one extraction model for all three
+cell corners.
 
 
 All six designs in `bash tools/bench_asap7.sh` mapped successfully.

@@ -73,10 +73,10 @@ The [Verilator cache benchmark](docs/sim-cache.md#include-aware-benchmark)
 passed 157 tests per run and reused all 19 eligible builds. Wall time fell
 from 581.363 s cold to 105.317 s warm (5.52× faster).
 
-The ASAP7 A1 flow mapped `grid_acc` at 2,200.79 ps and `mxdot_fma` at
-1,604.55 ps in Yosys/ABC (RVT TT pre-route estimates). WSL interrupted
-physical validation before the new extracted comparison.
-[ASAP7 benchmark status](docs/WORKFLOW_ROADMAP.md#phase-a1-benchmark-status)
+The ASAP7 A1 benchmark measured extracted TT Fmax of 715.61 MHz for
+`grid_acc` (+38.9%) and 904.41 MHz for `mxdot_fma` (+35.4%). Both
+passed router DRC and setup/hold at TT, SS, and FF.
+[ASAP7 benchmark results](docs/WORKFLOW_ROADMAP.md#phase-a1-benchmark-status)
 
 | Block | Simulation | Formal | SKY130 HD Area | Signoff / Notes |
 |---|---|---|---|---|
