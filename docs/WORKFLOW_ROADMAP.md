@@ -306,6 +306,23 @@ ran and inserted zero delay buffers. These measurements precede RC extraction.
 
 #### Phase A1 benchmark status
 
+OpenROAD `26Q4-3996-g3fbf01d660` completed the `mxdot_fma` rerun after
+matching fillers to all three implant types. TritonRoute reported zero
+DRC violations and both supplies passed connectivity after filler placement.
+The combined `build/route/mxdot_fma/metrics.json` records independent
+SPEF-based timing with the original 2,400 ps constraints.
+
+| Corner | Min period (ps) | Fmax (MHz) | Setup slack (ps) | Hold slack (ps) |
+| --- | ---: | ---: | ---: | ---: |
+| TT | 1,105.69 | 904.41 | +1,294.306 | +35.703 |
+| SS | 1,660.48 | 602.23 | +739.516 | +7.398 |
+| FF | 796.75 | 1,255.10 | +1,603.252 | +37.199 |
+
+Extracted TT Fmax rose 35.4% from the Part 1 baseline of 668.09 MHz.
+Native useful-skew CTS ran and inserted zero delay buffers. The
+`grid_acc` detailed-route retry is still in progress.
+
+
 All six designs in `bash tools/bench_asap7.sh` mapped successfully.
 The two route targets also mapped with the same Yosys/ABC recipe on both
 the interrupted runs and the WSL-native validation copy.
@@ -320,9 +337,7 @@ logged an out-of-memory kill during the concurrent regression run. The
 runner now saves the global checkpoint and runs the detailed router
 without the Liberty files resident. Subsequent runs at one and two
 threads lost their WSL session, including a run from the Linux-native
-filesystem. A1 has no new complete extracted STA, DRC, or PDN result to
-compare with the Part 1 baseline. Native useful-skew CTS requires a newer
-OpenROAD build. Keep the measured Fmax and signoff gates open.
+filesystem. Those interrupted trials preceded the newer OpenROAD run reported above.
 
 Verification passed for `make lint`, all 10 `make formal` jobs,
 `python3 -m pytest -q neon_mxdot/tb/run_tests.py -k test_fma`, and
