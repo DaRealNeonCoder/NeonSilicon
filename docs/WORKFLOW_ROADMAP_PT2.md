@@ -23,7 +23,7 @@
 
 | Item / Track | Owned Files | Agent / Session | Status | Updated (UTC) |
 | --- | --- | --- | --- | --- |
-| A1 ASAP7 multi-corner closure | tools/bench_asap7.sh, tools/bench_grid.sh, tools/route_grid.sh, tools/grid_*.tcl, tools/asap7*, roadmap and README | Codex (codex/asap7-phase-a1) | implementation 42a10f9 (extracted benchmark and useful-skew gate open) | 2026-12-16 02:45:40 |
+| A1 ASAP7 multi-corner closure | tools/bench_asap7.sh, tools/bench_grid.sh, tools/route_grid.sh, tools/grid_*.tcl, tools/asap7*, roadmap and README | Codex (codex/asap7-phase-a1) | done (848157c, two-block replay verified) | 2026-12-16 13:27:00 |
 | Part 2 roadmap creation & repo validity audit | `docs/WORKFLOW_ROADMAP_PT2.md` | Antigravity Audit | done | 2026-12-16 01:58:00 |
 
 *(Claim new Part 2 items here before editing files, following [NEONSILICON_AGENT_PROMPT.md](NEONSILICON_AGENT_PROMPT.md).)*
@@ -227,8 +227,8 @@ Every Part 2 milestone must prove itself by **measurably upgrading our real hard
 ### Phase A — Commercial Baseline Hardening & Quick PPA Wins (Weeks 1–3)
 *Goal: Unlock all dormant commercial-grade capabilities in LibreLane 3.0.17, OpenROAD, OpenSTA, and Yosys, and close open violations on existing SKY130/ASAP7 blocks.*
 
-- [ ] **A1. Full ASAP7 Flow Upgrade (`tools/route_grid.sh`, `tools/grid_route.tcl`, `tools/bench_asap7.sh`, `tools/bench_grid.sh`):** Fetch SHA-256-pinned `AO`/`OA` + `LVT`/`SLVT` + `SS`/`FF` ASAP7 libraries; add `repair_timing -setup`, useful-skew CTS, multi-Vt sizing, `pdngen`, and METRICS2.1 `metrics.json` output. Re-benchmark `grid_acc` & `mxdot_fma`.
-  *Implementation recorded in `42a10f9`. Both blocks mapped with the complete RVT TT library. The extracted comparison and useful-skew validation remain open. See [Phase A1 benchmark status](WORKFLOW_ROADMAP.md#phase-a1-benchmark-status).*
+- [x] **A1. Full ASAP7 Flow Upgrade (`tools/route_grid.sh`, `tools/grid_route.tcl`, `tools/bench_asap7.sh`, `tools/bench_grid.sh`):** Fetch SHA-256-pinned `AO`/`OA` + `LVT`/`SLVT` + `SS`/`FF` ASAP7 libraries; add `repair_timing -setup`, useful-skew CTS, multi-Vt sizing, `pdngen`, and METRICS2.1 `metrics.json` output. Re-benchmark `grid_acc` & `mxdot_fma`.
+  *Verified from `848157c`. Both blocks passed router DRC and extracted setup/hold at TT, SS, and FF. TT Fmax improved 38.9% and 35.4%, respectively. See [Phase A1 benchmark status](WORKFLOW_ROADMAP.md#phase-a1-benchmark-status).*
 - [ ] **A2. Enable `USE_SLANG` Repo-Wide:** Turn on `"USE_SLANG": true` across `asic/*/config.json` and `read_slang` in ASAP7 scripts; record runtime/RAM/area deltas in CI.
 - [ ] **A3. Unified Signoff Cockpit (`tools/neon_signoff.py`):** Define METRICS2.1 validation schema + 14-gate signoff scorecard (including max-slew/max-cap/max-fanout DRV gates and SDC `check_timing` lint); integrate with `tools/neon_pnr_report.py` and `tools/neon_flow.py`.
 - [ ] **A4. Static Lint & CDC/RDC Engine (`tools/neon_lint_cdc.py`):** Build `pyslang` AST clock/reset-domain graph checker covering `rtl/common/async_fifo.sv`, `gpt_oss_soc.sv`, and `neongrid_fabric.sv`; add to `make lint` / CI.

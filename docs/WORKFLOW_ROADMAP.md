@@ -6,7 +6,7 @@
 
 | Item / Tool | Owned Files | Agent / Session | Status | Updated (UTC) |
 | --- | --- | --- | --- | --- |
-| A1 ASAP7 multi-corner closure | tools/bench_asap7.sh, tools/bench_grid.sh, tools/route_grid.sh, tools/grid_*.tcl, tools/asap7*, roadmap and README | Codex (codex/asap7-phase-a1) | implementation 42a10f9 (extracted benchmark and useful-skew gate open) | 2026-12-16 02:45:40 |
+| A1 ASAP7 multi-corner closure | tools/bench_asap7.sh, tools/bench_grid.sh, tools/route_grid.sh, tools/grid_*.tcl, tools/asap7*, roadmap and README | Codex (codex/asap7-phase-a1) | done (848157c, two-block replay verified) | 2026-12-16 13:27:00 |
 | Commercial-EDA parity suite (synth_opt, vcd_power, chiplet, perfetto, circuit_graph, overnight) | tools/neon_{synth_opt,vcd_power,chiplet,perfetto,circuit_graph,overnight}.py, model/test_neon_{synth_opt,vcd_power,chiplet,perfetto,circuit_graph,overnight}.py, docs/WORKFLOW_ROADMAP.md | Antigravity EDA tools 5 | done (16/16 pytest) | 2026-12-15 21:45:15 |
 | GF180 e2m1_mul ASIC & OpenROAD tile runner | tools/neon_openroad_tile.py, model/test_neon_openroad_tile.py, docs/plan.md, docs/WORKFLOW_ROADMAP.md | Antigravity Batch 3 | done | 2026-12-15 03:12:30 |
 | Phase 0 primitives (sync_fifo + formal, async_fifo, uart) | rtl/common/{sync_fifo,async_fifo,uart_tx,uart_rx}.sv, formal/sync_fifo*, tb/test_{sync_fifo,async_fifo,uart}.py, docs/WORKFLOW_ROADMAP.md | Antigravity Batch 2 | done (e26f3aa) | 2026-12-15 02:26:45 |
@@ -339,6 +339,11 @@ buffers on both. Extracted slew violations remain in the SS corner
 for `grid_acc` (55) and in each corner for `mxdot_fma` (40 per corner).
 These predictive-PDK results use one extraction model for all three
 cell corners.
+
+A clean replay of commit `848157c` with two threads and the recorded
+OpenROAD build reproduced both routed databases byte for byte and
+matched all six extracted timing reports. The route artifact checksums
+and both zero-length router DRC reports passed verification.
 
 
 All six designs in `bash tools/bench_asap7.sh` mapped successfully.
