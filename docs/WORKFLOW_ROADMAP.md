@@ -334,11 +334,15 @@ respectively. Each finished with one router DRC violation.
 
 Both blocks passed TritonRoute DRC and VDD/VSS connectivity. Detailed
 `grid_acc` used 35 LVT and 86 SLVT cells, and `mxdot_fma` used 34 LVT
-and 26 SLVT cells. Native useful-skew CTS ran and inserted zero delay
-buffers on both. Extracted slew violations remain in the SS corner
+and 26 SLVT cells. Native useful-skew CTS proposed clock shifts for
+both blocks and rolled them back after they worsened hold total
+negative slack. Both clock trees retained zero useful-skew delay
+buffers. Extracted slew violations remain in the SS corner
 for `grid_acc` (55) and in each corner for `mxdot_fma` (40 per corner).
-These predictive-PDK results use one extraction model for all three
-cell corners.
+These predictive-PDK results use the pinned platform's single
+interconnect extraction deck across all three cell corners. Independent
+interconnect corners require characterized reference parasitics.
+[Pinned ASAP7 extraction configuration](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/blob/b0352f38bfe3b3f6488e036a24ee76fe4c902a45/flow/platforms/asap7/config.mk)
 
 A clean replay of commit `848157c` with two threads and the recorded
 OpenROAD build reproduced both routed databases byte for byte and

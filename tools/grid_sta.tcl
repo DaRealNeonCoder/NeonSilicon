@@ -28,6 +28,7 @@ report_design_area
 report_clock_min_period
 report_worst_slack -max -digits 3
 report_worst_slack -min -digits 3
+report_check_types -max_slew -violators -digits 3
 report_checks -path_delay max -digits 3
 report_checks -path_delay min -digits 3
 puts "NEON_DONE"
