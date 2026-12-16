@@ -11,8 +11,22 @@ set rows [expr {[info exists ::env(ROWS)] ? $::env(ROWS) : 4}]
 file mkdir $out
 
 read_liberty -lib $lib
-read_verilog -sv rtl/mxdot_lane.sv rtl/mxdot_dotpath.sv rtl/mxdot_fma.sv rtl/mxdot_core.sv rtl/mxdot_bist.sv rtl/tt_um_neon_mxdot.sv
-hierarchy -check -top tt_um_neon_mxdot -chparam ROWS $rows
+# Prefer yosys-slang (read_slang) when the plugin is available; fall back to
+# the built-in Yosys SystemVerilog frontend otherwise.
+set use_slang 0
+if {![catch {exec yosys -m slang -p "help"} slang_help]} {
+    if {[string first "read_slang" $slang_help] >= 0} { set use_slang 1 }
+}
+if {$use_slang} {
+    puts "INFO: using yosys-slang read_slang frontend"
+    # read_slang elaborates the top itself, so apply the ROWS parameter via -G.
+    read_slang --top tt_um_neon_mxdot -G ROWS=$rows rtl/mxdot_lane.sv rtl/mxdot_dotpath.sv rtl/mxdot_fma.sv rtl/mxdot_core.sv rtl/mxdot_bist.sv rtl/tt_um_neon_mxdot.sv
+    hierarchy -check -top tt_um_neon_mxdot
+} else {
+    puts "INFO: yosys-slang plugin not found; using read_verilog -sv"
+    read_verilog -sv rtl/mxdot_lane.sv rtl/mxdot_dotpath.sv rtl/mxdot_fma.sv rtl/mxdot_core.sv rtl/mxdot_bist.sv rtl/tt_um_neon_mxdot.sv
+    hierarchy -check -top tt_um_neon_mxdot -chparam ROWS $rows
+}
 synth -top tt_um_neon_mxdot
 dfflibmap -liberty $lib
 abc -liberty $lib -D 20000

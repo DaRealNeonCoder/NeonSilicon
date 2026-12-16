@@ -29,6 +29,7 @@ try:
         neon_perfetto,
         neon_pnr_report,
         neon_power_thermal,
+        neon_signoff,
         neon_sim,
         neon_sram_macro,
         neon_synth_opt,
@@ -43,6 +44,7 @@ except ImportError:
     import neon_perfetto  # type: ignore[no-redef]
     import neon_pnr_report  # type: ignore[no-redef]
     import neon_power_thermal  # type: ignore[no-redef]
+    import neon_signoff  # type: ignore[no-redef]
     import neon_sim  # type: ignore[no-redef]
     import neon_sram_macro  # type: ignore[no-redef]
     import neon_synth_opt  # type: ignore[no-redef]
@@ -78,6 +80,7 @@ def run_flow(
     enable_chiplet: bool = False,
     enable_perfetto: bool = False,
     enable_overnight: bool = False,
+    enable_signoff: bool = False,
     vcd_path: str | Path | None = None,
     netlist_json_path: str | Path | None = None,
 ) -> dict[str, Any]:
@@ -168,10 +171,32 @@ def run_flow(
         "utilization_pct": round(float(floorplan_report["target_util"]) * 100.0, 2),
         "clock_period_ns": round(1.0 / float(clock_ghz), 4),
     }
+    # Pre-route flow artifacts are analytical/pre-route estimates, not
+    # extracted post-route silicon evidence; every gate stays MISSING unless
+    # real evidence is supplied to neon_signoff directly.
+    signoff_scorecard_path = root / "signoff_scorecard.json"
+    signoff_report_html_path = root / "signoff_report.html"
+    scorecard = neon_signoff.evaluate_signoff(
+        metrics={
+            "design": design,
+            "measurement_kind": "pre_route_estimate",
+            "die_area_um2": floorplan_report["die_area_um2"],
+            "stdcell_area_um2": floorplan_report["compute_area_um2"],
+            "utilization_pct": round(float(floorplan_report["target_util"]) * 100.0, 2),
+        },
+        design=design,
+        measurement_kind="pre_route_estimate",
+    )
+    _write_json(signoff_scorecard_path, scorecard)
+    signoff_report_html_path.write_text(
+        neon_signoff.render_scorecard_html(scorecard),
+        encoding="utf-8",
+    )
     bundle = neon_pnr_report.build_report_bundle(
         pnr_summary=pnr_summary,
         sim=sim_dict,
         power=power_dict,
+        scorecard=scorecard,
     )
     _write_json(bundle_json_path, bundle)
     dashboard_html_path.write_text(
@@ -199,6 +224,16 @@ def run_flow(
         "steady_state_tj_c": power_dict["steady_state_tj_c"],
         "sustained_clock_ghz": power_dict["sustained_clock_ghz"],
         "top_bottlenecks": bundle["bottlenecks"][:5],
+        "signoff_summary": {
+            "overall": scorecard["summary"]["overall"],
+            "pass": scorecard["summary"]["pass"],
+            "fail": scorecard["summary"]["fail"],
+            "skipped": scorecard["summary"]["skipped"],
+            "missing": scorecard["summary"]["missing"],
+            "total_gates": scorecard["summary"]["total_gates"],
+            "measurement_kind": scorecard["measurement_kind"],
+            "gates": {gate["id"]: gate["status"] for gate in scorecard["gates"]},
+        },
         "artifacts": {
             "lef": macro_files["lef"],
             "lib": macro_files["lib"],
@@ -212,6 +247,8 @@ def run_flow(
             "power_json": str(power_json_path),
             "bundle_json": str(bundle_json_path),
             "dashboard_html": str(dashboard_html_path),
+            "signoff_scorecard_json": str(signoff_scorecard_path),
+            "signoff_report_html": str(signoff_report_html_path),
             "flow_summary_json": str(summary_json_path),
         },
     }
@@ -320,6 +357,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--enable-chiplet", action="store_true", help="Run multi-die chiplet/UCIe/thermal planner.")
     parser.add_argument("--enable-perfetto", action="store_true", help="Export Perfetto/Chrome timeline JSON.")
     parser.add_argument("--enable-overnight", action="store_true", help="Run bounded overnight DSE smoke archive.")
+    parser.add_argument(
+        "--enable-signoff",
+        action="store_true",
+        help="Include detailed signoff scorecard reporting (scorecard is always written).",
+    )
     parser.add_argument("--vcd", type=Path, default=None, help="Optional VCD file for activity-based power.")
     parser.add_argument("--netlist-json", type=Path, default=None, help="Optional Yosys JSON for CircuitOps graph.")
     parser.add_argument("--out-dir", required=True, type=Path, help="Output directory for all artifacts.")
@@ -351,6 +393,7 @@ def main(argv: list[str] | None = None) -> int:
             enable_chiplet=args.enable_chiplet,
             enable_perfetto=args.enable_perfetto,
             enable_overnight=args.enable_overnight,
+            enable_signoff=args.enable_signoff,
             vcd_path=args.vcd,
             netlist_json_path=args.netlist_json,
         )
@@ -366,6 +409,16 @@ def main(argv: list[str] | None = None) -> int:
         f"Power: {summary['total_power_w']:.2f} W | Tj={summary['steady_state_tj_c']:.1f} C | "
         f"sustained={summary['sustained_clock_ghz']:.3f} GHz"
     )
+    signoff = summary.get("signoff_summary") or {}
+    if signoff:
+        print(
+            f"Signoff: {signoff.get('overall')} | pass={signoff.get('pass')} fail={signoff.get('fail')} "
+            f"skipped={signoff.get('skipped')} missing={signoff.get('missing')} "
+            f"| measurement_kind={signoff.get('measurement_kind')}"
+        )
+        if args.enable_signoff:
+            for gate_id, status in (signoff.get("gates") or {}).items():
+                print(f"  signoff gate {gate_id}: {status}")
     print(f"Summary: {summary['artifacts']['flow_summary_json']}")
     return 0
 

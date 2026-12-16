@@ -8,5 +8,6 @@
   "CLOCK_PERIOD": 10,
   "FP_SIZING": "relative",
   "FP_CORE_UTIL": 40,
-  "PL_TARGET_DENSITY_PCT": 50
+  "PL_TARGET_DENSITY_PCT": 50,
+  "USE_SLANG": true
 }

@@ -371,7 +371,7 @@ def parse_pnr_summary(text: str) -> dict[str, Any]:
         )
         antenna_violations = _to_int(ant_match.group(1)) if ant_match else None
 
-    return {
+    result: dict[str, Any] = {
         "cell_count": cell_count,
         "stdcell_area_um2": stdcell_area_um2,
         "die_area_um2": die_area_um2,
@@ -380,6 +380,82 @@ def parse_pnr_summary(text: str) -> dict[str, Any]:
         "lvs_errors": lvs_errors,
         "antenna_violations": antenna_violations,
     }
+
+    # LibreLane checker log lines ("Check for ... errors clear.") — record
+    # explicit zeros per tool when the numeric summary lines are absent.
+    checker_patterns = {
+        "lint_errors": r"Check\s+for\s+Lint\s+errors\s+clear\.",
+        "lint_warnings": r"Check\s+for\s+Lint\s+warnings\s+clear\.",
+        "lint_timing_constructs": r"Check\s+for\s+Lint\s+Timing\s+Errors\s+clear\.",
+        "route_drc_errors": r"Check\s+for\s+Routing\s+DRC\s+errors\s+clear\.",
+        "magic_drc_errors": r"Check\s+for\s+Magic\s+DRC\s+errors\s+clear\.",
+        "klayout_drc_errors": r"Check\s+for\s+KLayout\s+DRC\s+errors\s+clear\.",
+        "xor_difference_count": r"Check\s+for\s+XOR\s+differences\s+clear\.",
+        "illegal_overlap_errors": r"Check\s+for\s+Magic\s+Illegal\s+Overlap\s+errors\s+clear\.",
+    }
+    checker_zeros: dict[str, int] = {}
+    for key, pattern in checker_patterns.items():
+        if re.search(pattern, text, re.IGNORECASE):
+            checker_zeros[key] = 0
+    if checker_zeros:
+        result.update(checker_zeros)
+        if drc_violations is None:
+            drc_zero_keys = (
+                "route_drc_errors",
+                "magic_drc_errors",
+                "klayout_drc_errors",
+            )
+            present = [checker_zeros[k] for k in drc_zero_keys if k in checker_zeros]
+            if present:
+                result["drc_violations"] = sum(present)
+        if lvs_errors is None and re.search(
+            r"Check\s+for\s+LVS\s+errors\s+clear\.", text, re.IGNORECASE
+        ):
+            result["lvs_errors"] = 0
+    return result
+
+
+def parse_checks_report(text: str) -> dict[str, Any]:
+    """Parse an OpenSTA ``checks.rpt`` (LibreLane ``*stapostpnr*/checks.rpt``).
+
+    Extracts max-slew/max-cap/max-fanout violation counts and check_setup
+    (SDC lint) findings.  Used by ``tools/neon_signoff.py``.
+    """
+    result: dict[str, Any] = {
+        "max_slew_violations": None,
+        "max_cap_violations": None,
+        "max_fanout_violations": None,
+        "check_setup_present": False,
+        "check_setup_findings": None,
+    }
+    for key, pattern in (
+        ("max_slew_violations", r"max\s+slew\s+violation\s+count\s+(\d+)"),
+        ("max_cap_violations", r"max\s+cap\s+violation\s+count\s+(\d+)"),
+        ("max_fanout_violations", r"max\s+fanout\s+violation\s+count\s+(\d+)"),
+    ):
+        matches = re.findall(pattern, text, re.IGNORECASE)
+        if matches:
+            result[key] = int(matches[-1])
+    marker = re.search(
+        r"check_setup\s+-verbose\s+-unconstrained_endpoints[^\n]*\n=+\n",
+        text,
+    )
+    if marker:
+        result["check_setup_present"] = True
+        tail = text[marker.end():]
+        findings = 0
+        for line in tail.splitlines():
+            stripped = line.strip()
+            if not stripped:
+                continue
+            if re.match(r"^(Warning|Error)\b", stripped, re.IGNORECASE) or re.search(
+                r"\b(unconstrained|no clock|no_clock|combinational loop|loop)\b",
+                stripped,
+                re.IGNORECASE,
+            ):
+                findings += 1
+        result["check_setup_findings"] = findings
+    return result
 
 
 def _flatten_pnr(pnr: dict[str, Any] | None) -> dict[str, Any]:
@@ -789,14 +865,63 @@ def _render_bottlenecks_section(bottlenecks: list[dict[str, Any]]) -> str:
     )
 
 
+def _render_scorecard_section(scorecard: dict[str, Any]) -> str:
+    """Render an embedded commercial signoff scorecard section."""
+    summary = scorecard.get("summary") or {}
+    gates = scorecard.get("gates") or []
+    if not gates:
+        return '<p class="empty">Scorecard contains no gates.</p>'
+    overall = str(summary.get("overall", "INCOMPLETE"))
+    overall_cls = {"PASS": "ok", "FAIL": "bad"}.get(overall, "warn")
+    rows: list[str] = []
+    for gate in gates:
+        status = str(gate.get("status", "MISSING"))
+        cls = {"PASS": "ok", "FAIL": "bad", "SKIPPED": "muted"}.get(status, "warn")
+        rows.append(
+            "<tr>"
+            f"<td>{int(gate.get('number', 0))}</td>"
+            f"<td><code>{html.escape(str(gate.get('id', '')))}</code> "
+            f"<span class=\"muted\">{html.escape(str(gate.get('name', '')))}</span></td>"
+            f"<td><span class=\"badge {cls}\">{html.escape(status)}</span></td>"
+            f"<td>{html.escape(str(gate.get('reason', '')))}</td>"
+            f"<td><span class=\"metric\">{html.escape(str(gate.get('measurement_kind', '')))}</span></td>"
+            "</tr>"
+        )
+    return (
+        '<div class="grid-4">'
+        f'<div class="stat"><span class="label">Overall</span><strong><span class="badge {overall_cls}">{html.escape(overall)}</span></strong>'
+        f'<span class="sub">{int(summary.get("total_gates", len(gates)))} hard commercial gates</span></div>'
+        f'<div class="stat"><span class="label">PASS / FAIL</span><strong>{int(summary.get("pass", 0))} / {int(summary.get("fail", 0))}</strong>'
+        '<span class="sub">evidence-backed vs violating</span></div>'
+        f'<div class="stat"><span class="label">SKIPPED / MISSING</span><strong>{int(summary.get("skipped", 0))} / {int(summary.get("missing", 0))}</strong>'
+        '<span class="sub">MISSING => INCOMPLETE</span></div>'
+        f'<div class="stat"><span class="label">Measurement Kind</span><strong style="font-size:14px">{html.escape(str(scorecard.get("measurement_kind", "unknown")))}</strong>'
+        f'<span class="sub">Design: {html.escape(str(scorecard.get("design") or "N/A"))}</span></div>'
+        '</div>'
+        '<div class="table-wrap" style="margin-top:14px"><table>'
+        '<thead><tr><th>#</th><th>Gate</th><th>Status</th><th>Evidence / Reason</th><th>Measurement Kind</th></tr></thead>'
+        f"<tbody>{''.join(rows)}</tbody>"
+        "</table></div>"
+    )
+
+
 def render_dashboard_html(bundle: dict[str, Any]) -> str:
     """Render a self-contained dark-mode offline HTML dashboard from a report bundle."""
     pnr = _flatten_pnr(bundle.get("pnr"))
     sim = bundle.get("sim")
     power = bundle.get("power")
     bottlenecks = bundle.get("bottlenecks")
+    scorecard = bundle.get("scorecard")
     if bottlenecks is None:
         bottlenecks = analyze_bottlenecks(pnr=pnr or None, sim=sim, power=power)
+    scorecard_html = (
+        f'\n  <section class="card" id="signoff-scorecard">\n'
+        f'    <h2>Commercial Signoff Scorecard (14 Gates)</h2>\n'
+        f'    {_render_scorecard_section(scorecard)}\n'
+        f'  </section>'
+        if isinstance(scorecard, dict)
+        else ""
+    )
 
     safe_json = json.dumps(bundle, allow_nan=False).translate(
         str.maketrans({"<": r"\u003c", ">": r"\u003e", "&": r"\u0026"})
@@ -905,6 +1030,7 @@ code {{ font: 12px/1.4 ui-monospace, monospace; color: var(--mint); overflow-wra
 .badge.ok {{ background: var(--ok-bg); color: var(--ok-fg); }}
 .badge.bad, .sev-critical {{ background: var(--bad-bg); color: var(--bad-fg); }}
 .badge.muted {{ background: #1c2834; color: var(--muted); }}
+.badge.warn {{ background: var(--warn-bg); color: var(--warn-fg); }}
 .sev-high {{ background: var(--warn-bg); color: var(--warn-fg); }}
 .sev-medium {{ background: #192d47; color: #79c0ff; }}
 .sev-low {{ background: #1c2834; color: var(--muted); }}
@@ -967,7 +1093,7 @@ th {{
   <section class="card" id="ranked-bottlenecks">
     <h2>Ranked Bottlenecks</h2>
     {_render_bottlenecks_section(bottlenecks)}
-  </section>
+  </section>{scorecard_html}
 </main>
 <script type="application/json" id="report-data">{safe_json}</script>
 </body>
@@ -980,8 +1106,9 @@ def build_report_bundle(
     pnr_summary: dict[str, Any] | None = None,
     sim: dict[str, Any] | None = None,
     power: dict[str, Any] | None = None,
+    scorecard: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Combine parsed STA, PnR summary, simulation, and power dicts into one bundle."""
+    """Combine parsed STA, PnR summary, simulation, power, scorecard into one bundle."""
     pnr: dict[str, Any] | None = None
     if sta is not None or pnr_summary is not None:
         pnr = {}
@@ -992,12 +1119,15 @@ def build_report_bundle(
                 if val is not None or key not in pnr:
                     pnr[key] = val
 
-    return {
+    bundle: dict[str, Any] = {
         "pnr": pnr,
         "sim": sim,
         "power": power,
         "bottlenecks": analyze_bottlenecks(pnr=pnr, sim=sim, power=power),
     }
+    if scorecard is not None:
+        bundle["scorecard"] = scorecard
+    return bundle
 
 
 def _load_json_dict(path: Path) -> dict[str, Any]:
@@ -1026,6 +1156,14 @@ def _format_cli_summary(bundle: dict[str, Any]) -> str:
     lines.append(f"Bottlenecks ({len(bottlenecks)}):")
     for b in bottlenecks:
         lines.append(f"  #{b['rank']} [{b['severity'].upper()}] {b['title']}: {b['metric']}")
+    scorecard = bundle.get("scorecard")
+    if isinstance(scorecard, dict):
+        s = scorecard.get("summary") or {}
+        lines.append(
+            f"Signoff scorecard: overall={s.get('overall')} pass={s.get('pass')} fail={s.get('fail')} "
+            f"skipped={s.get('skipped')} missing={s.get('missing')} "
+            f"measurement_kind={scorecard.get('measurement_kind')}"
+        )
     return "\n".join(lines)
 
 
@@ -1035,6 +1173,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--metrics", type=Path, help="LibreLane metrics.json or PnR summary log")
     parser.add_argument("--sim-json", type=Path, help="neonSim JSON report file")
     parser.add_argument("--power-json", type=Path, help="Power & thermal JSON report file")
+    parser.add_argument("--scorecard", type=Path, help="neon_signoff scorecard JSON to embed")
     parser.add_argument("--json", dest="json_out", type=Path, help="Output bundle JSON path")
     parser.add_argument("--html", dest="html_out", type=Path, help="Output offline HTML dashboard path")
     args = parser.parse_args(argv)
@@ -1048,8 +1187,15 @@ def main(argv: list[str] | None = None) -> int:
 
     sim_data = _load_json_dict(args.sim_json) if args.sim_json else None
     power_data = _load_json_dict(args.power_json) if args.power_json else None
+    scorecard_data = _load_json_dict(args.scorecard) if args.scorecard else None
 
-    bundle = build_report_bundle(sta=sta_data, pnr_summary=pnr_summary, sim=sim_data, power=power_data)
+    bundle = build_report_bundle(
+        sta=sta_data,
+        pnr_summary=pnr_summary,
+        sim=sim_data,
+        power=power_data,
+        scorecard=scorecard_data,
+    )
 
     if args.json_out:
         args.json_out.parent.mkdir(parents=True, exist_ok=True)

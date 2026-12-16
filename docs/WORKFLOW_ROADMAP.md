@@ -6,7 +6,8 @@
 
 | Item / Tool | Owned Files | Agent / Session | Status | Updated (UTC) |
 | --- | --- | --- | --- | --- |
-| A1 ASAP7 multi-corner closure | Isolated worktree on codex/asap7-phase-a1; tools/bench_asap7.sh, tools/bench_grid.sh, tools/route_grid.sh, tools/grid_*.tcl, tools/asap7* | Codex | in progress | 2026-12-16 02:24:06 |
+| A1 ASAP7 multi-corner closure | Isolated worktree on codex/asap7-phase-a1, tools/bench_asap7.sh, tools/bench_grid.sh, tools/route_grid.sh, tools/grid_*.tcl, tools/asap7* | Codex | done on codex/asap7-phase-a1 (dc14c43) | 2026-12-16 13:27:13 |
+| Part 2 Phase A2–A4: USE_SLANG rollout, signoff cockpit, lint/CDC engine (see WORKFLOW_ROADMAP_PT2.md §11) | asic/*/config.json, neon_mxdot/syn/synth.tcl, tools/neon_signoff.py, tools/neon_lint_cdc.py, model/test_neon_{signoff,lint_cdc}.py, tools/neon_flow.py, tools/neon_pnr_report.py | Hermes Phase A (3 subagents) | done; A4 CI wiring still open; 51 targeted pytest + 312 model pytest pass | 2026-12-16 13:56:00 |
 | Commercial-EDA parity suite (synth_opt, vcd_power, chiplet, perfetto, circuit_graph, overnight) | tools/neon_{synth_opt,vcd_power,chiplet,perfetto,circuit_graph,overnight}.py, model/test_neon_{synth_opt,vcd_power,chiplet,perfetto,circuit_graph,overnight}.py, docs/WORKFLOW_ROADMAP.md | Antigravity EDA tools 5 | done (16/16 pytest) | 2026-12-15 21:45:15 |
 | GF180 e2m1_mul ASIC & OpenROAD tile runner | tools/neon_openroad_tile.py, model/test_neon_openroad_tile.py, docs/plan.md, docs/WORKFLOW_ROADMAP.md | Antigravity Batch 3 | done | 2026-12-15 03:12:30 |
 | Phase 0 primitives (sync_fifo + formal, async_fifo, uart) | rtl/common/{sync_fifo,async_fifo,uart_tx,uart_rx}.sv, formal/sync_fifo*, tb/test_{sync_fifo,async_fifo,uart}.py, docs/WORKFLOW_ROADMAP.md | Antigravity Batch 2 | done (e26f3aa) | 2026-12-15 02:26:45 |
