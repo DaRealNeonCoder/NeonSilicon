@@ -285,6 +285,25 @@ The extraction reports showed 97 and 69 unannotated drivers respectively, all ti
 
 For 256 tiles, 16 engines per cluster, 128 streams, context 2,048 and seed 87, the workload model gives 23,798 tok/s with the ABC delay, 26,365 with global routing estimates and 29,109 with extracted block timing. No RTL optimization occurred between these estimates. The block timing methods and physical implementations differ. The 1.5 GHz target would require a 667 ps period.
 
+#### WSL recovery and useful-skew validation
+
+The WSL kernel killed OpenROAD after the guest's 3.5 GiB of RAM and
+1 GiB of swap were exhausted. A 4 GiB task-specific swap file at
+`/var/tmp/neonsilicon-a1.swap` raised active guest swap to 5 GiB without
+restarting WSL. It was activated for the running WSL session.
+
+The validation run uses OpenROAD `26Q4-3996-g3fbf01d660` from the official
+Ubuntu 24.04 image, with the OCI application layer verified by SHA-256
+`005c4e375785ffab7678e826ff5751daad81f2819b8585662464d03f94e30ebb`.
+The tool wrapper and benchmark artifacts are in the WSL-native
+`~/.cache/neonsilicon/openroad-3fbf01d660` and
+`~/.cache/neonsilicon/a1-useful-skew` directories. [Root-clock useful-skew fix](https://github.com/The-OpenROAD-Project/OpenROAD/pull/12736)
+
+In the new build, `grid_acc` reached global route with setup slack of
++64.520 ps and hold slack of +3.375 ps at 2,400 ps. Both supplies passed
+connectivity checks with zero unconnected pins. Native useful-skew CTS
+ran and inserted zero delay buffers. These measurements precede RC extraction.
+
 #### Phase A1 benchmark status
 
 All six designs in `bash tools/bench_asap7.sh` mapped successfully.
