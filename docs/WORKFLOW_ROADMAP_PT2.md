@@ -1,0 +1,309 @@
+# NeonSilicon Commercial-Parity EDA & ASIC Roadmap — Part 2
+
+> **Agent instructions:** Follow [NEONSILICON_AGENT_PROMPT.md](NEONSILICON_AGENT_PROMPT.md) before starting work. Claim Part 2 tasks in the **Active Claims** table below (and cross-reference [WORKFLOW_ROADMAP.md](WORKFLOW_ROADMAP.md) so no two sessions touch the same files).
+>
+> **Companion documents:** [WORKFLOW_ROADMAP.md](WORKFLOW_ROADMAP.md) (Part 1 engineering workflow, cached sim, initial ASAP7 route, and tool baselines) · [ASIC_ARCHITECTURE_ROADMAP.md](ASIC_ARCHITECTURE_ROADMAP.md) (`NeonBolt` & `NeonGrid` microarchitecture) · [plan.md](plan.md) (RTL phases).
+
+---
+
+## 1. Mission & Strategic Shift (Part 1 → Part 2)
+
+**Mission:** Turn NeonSilicon's `$0` open-source toolchain into a **true commercial-style ASIC development suite** — mimicking the workflows, signoff rigor, and PPA optimization loops of **Synopsys** (Fusion Compiler, PrimeTime/PrimePower, VCS/Verdi, Formality, TestMAX, DSO.ai), **Cadence** (Genus, Innovus, Tempus/Voltus, Xcelium, JasperGold, Cerebrus), and **Siemens** (Calibre, Tessent) — so we can measurably improve our real ASICs (`rmsnorm_lut`, `vec_add_fp32`, `gpt_oss_top`, `mxdot_fma`, `grid_acc`, `mxdot_gemm_tile`, `gpt_oss_bolt_top`, and `neongrid_fabric`).
+
+**Why Part 2 is needed:** Part 1 succeeded at standing up rapid architectural exploration, Verilator build caching (`5.52×` speedup), 12 DRC/LVS-clean SKY130 leaf GDS blocks, and an initial 6-tool Python flow (`tools/neon_flow.py`). However, a code-level audit exposes a hard split:
+
+1. **Real physical silicon tools** (`asic/librelane.sh`, `tools/route_grid.sh`, `tb/grid_sim.py`, `formal/*.sby`) are only using **~35% of the commercial-grade features already built into LibreLane 3.0.17, OpenROAD, OpenSTA, Yosys, and Verilator** (e.g., no `USE_SLANG`, no ASAP7 `AO`/`OA`/`LVT`/`SLVT` libraries, no `repair_timing -setup` in `grid_route.tcl`, no ICG clock gating, no SDF back-annotated GLS, no hierarchical ILM/Liberty macro abstraction, no `read_vcd` + `PDNSim` IR drop in the tile flow).
+2. **Several newer `tools/neon_*.py` modules are currently analytical proxies or stubs** masquerading as EDA engines (e.g., `neon_synth_opt.py` defaults to a `sha256` hash surrogate; `neon_vcd_power.py` assumes a flat `12 fF/bit` cap and emits invalid RTL-path `get_pins` Tcl; `neon_openroad_tile.py` builds a macro-only stub and only runs `check_views.tcl`; `neon_overnight.py` runs a demo lambda in `neon_flow.py`; `neon_study.py` uses `GridSampler` over 32 analytical rows).
+
+**Part 2 Rule of Iron:** Every upgrade must either **(a) replace a proxy/stub with a real EDA engine pass**, **(b) unlock an unused commercial-parity capability in OpenROAD/OpenSTA/LibreLane/Yosys/Verilator**, or **(c) close a concrete PPA, timing, power, or signoff gap on an actual NeonSilicon ASIC block**. Never blur analytical projections, surrogate predictions, and extracted post-route silicon measurements.
+
+---
+
+## 2. Active Claims (Part 2)
+
+| Item / Track | Owned Files | Agent / Session | Status | Updated (UTC) |
+| --- | --- | --- | --- | --- |
+| A1 ASAP7 multi-corner closure | tools/bench_asap7.sh, tools/bench_grid.sh, tools/route_grid.sh, tools/grid_*.tcl, tools/asap7*, roadmap and README | Codex (codex/asap7-phase-a1) | implementation 42a10f9 (extracted benchmark and useful-skew gate open) | 2026-12-16 02:45:40 |
+| Part 2 roadmap creation & repo validity audit | `docs/WORKFLOW_ROADMAP_PT2.md` | Antigravity Audit | done | 2026-12-16 01:58:00 |
+
+*(Claim new Part 2 items here before editing files, following [NEONSILICON_AGENT_PROMPT.md](NEONSILICON_AGENT_PROMPT.md).)*
+
+---
+
+## 3. Honest Repo Reality Audit vs. Commercial EDA Suites
+
+| EDA Domain | Commercial Benchmark | What NeonSilicon **Actually** Has Today (Verified) | Real Gaps Blocking Commercial Parity |
+| --- | --- | --- | --- |
+| **SystemVerilog Frontend & Static Lint / CDC** | SpyGlass, VC SpyGlass, Genus/DC SV frontend | `slang` CLI used only for `grid-lint`; `asic/*/config.json` & `tools/bench_*.sh` use legacy `read_verilog -sv` (`USE_SLANG` is **not enabled** anywhere). No static CDC/RDC checker. | Enable `USE_SLANG: true` in LibreLane & `yosys-slang` in ASAP7 synth; add `pyslang`-based static CDC/RDC/latch/reset-domain & dead-logic linter (`tools/neon_lint_cdc.py`). |
+| **Logic Synthesis, Datapath & Clock Gating** | Fusion Compiler / DC (`compile_ultra -gate_clock`), Genus, DesignWare | `tools/bench_asap7.sh` & `bench_grid.sh` load only `SIMPLE + INVBUF + SEQ` in `RVT_TT` (missing `AO`/`OA` complex gates & `LVT`/`SLVT`). `tools/neon_synth_opt.py` defaults to a hash-based fake surrogate. Zero ICG clock gating; no register retiming; no algebraic datapath rewriting. | Load full ASAP7 `AO`/`OA` + multi-Vt libs; wire real Yosys-Slang + ABC/Mockturtle multi-recipe BO (`BOiLS` / Optuna); add automated ICG clock-gating insertion, ABC sequential retiming, and verified e-graph datapath passes (`ROVER`/egglog) for FP32/MXFP4 kernels. |
+| **Hierarchical PnR & Macro Abstraction** | Innovus / Fusion Compiler bottom-up ILM / `.lib`+`.lef` hardening | Flat block-level hardening only (`gpt_oss_top` = 98k cells). **Zero hierarchical tile-to-cluster hardening flow.** `tools/neon_openroad_tile.py` only validates `check_views.tcl` on a stub netlist (no PDN, no routing, no RCX). | Build bottom-up hierarchical hardening (`write_abstract_lef` + OpenSTA `write_timing_model` / `.lib`) so hardened tiles (`mxdot_gemm_tile`, `neongrid_tile`) assemble cleanly at cluster/chip top level. |
+| **Floorplanning & Macro Placement** | Innovus Mixed-Placer, ICC2, AutoDMP | `tools/neon_floorplan.py` places identical rectangles in a fixed perimeter ring, oblivious to netlist connectivity, multi-size macros, pin access, or congestion. | Upgrade `neon_floorplan.py` to plug into OpenROAD native **`mpl2` (Hier-RTLMP)** first, then add **WireMask-BBO** and GPU **AutoDMP / DREAMPlace 4.0** for >16-macro tiles, plus RUDY congestion feedback and automated PDN strap + halo DRC checks. |
+| **CTS, Routing & Physical Timing Closure** | Fusion Compiler, Innovus (`optDesign`, `ccopt`), multi-Vt sizing | SKY130 LibreLane runs 9-corner post-GRT resizer (`rmsnorm_lut` still `-2.071 ns` setup; `vec_add_fp32` still `255` slow-corner slew vio). Standalone ASAP7 `tools/grid_route.tcl` **never runs `repair_timing -setup`**, has **no useful skew**, **no multi-Vt (`LVT`/`SLVT`)**, **no PDN**, and **single-corner TT only**. | Fix `grid_route.tcl` immediately (`repair_timing -setup`, useful-skew CTS, multi-Vt cell libs, PDN, multi-corner STA); add incremental `.odb` ECO loop (`tools/neon_eco.py`) and local physical-context logic remapping (`arXiv:2610.01918`); benchmark `CUGR 2.0` vs. FastRoute on congested tiles. |
+| **Signoff STA, SDC Lint, Power, IR & Thermal** | PrimeTime SI/POCV, PrimePower, Voltus, RedHawk-SC | SKY130 LibreLane has 9-corner NLDM STA + static vectorless IR drop. Standalone ASAP7 is 1-corner TT only. `tools/neon_vcd_power.py` uses a flat `12 fF/bit` heuristic and invalid RTL `get_pins` Tcl. No SDC completeness checker, no coupled-cap SI crosstalk check, no POCV/LVF, no real `VCD -> OpenSTA -> PDNSim` vector-driven IR drop loop. | Build `tools/neon_mcmm.py` (ASAP7/SKY130/IHP multi-corner + POCV/LVF + coupled-cap SI crosstalk + `check_timing` SDC lint); replace flat VCD heuristic with real post-route **`read_vcd`/`read_saif` -> OpenSTA power -> OpenROAD `PDNSim` (`analyze_power_grid`)** -> `HotSpot` spatial thermal coupling. |
+| **Verification, Coverage, SDF-GLS & Formal LEC** | VCS/Xcelium, Verdi, Formality, JasperGold | Strong Verilator cache (`tb/grid_sim.py`), bit-exact cocotb, and SymbiYosys unit proofs. **Major commercial gaps:** all routed GLS runs are **zero/unit-delay (no SDF)**; no code/toggle/assertion coverage merging; formal RTL-vs-netlist LEC (`equiv.tcl` ABC `dsec`) exists **only** on `neon_mxdot`, not on the other 11+ hardened blocks or post-PnR routed netlists. | Add **SDF back-annotated min/max GLS** (`OpenSTA write_sdf` -> Icarus/Verilator timing sim + X-prop check); add Verilator `--coverage` + `lcov` dashboard in `sim_report.py`; deploy **`kepler-formal` / Yosys EQY** automated RTL-vs-post-route LEC across all hardened blocks; evaluate NVIDIA **GEM** GPU sim for full multi-cluster RTL regressions. |
+| **DFT (Scan, ATPG) & SRAM MBIST** | Siemens Tessent, Synopsys TestMAX, Cadence Modus | Only block-specific LFSR/CRC `mxdot_bist.sv`. Zero scan-chain insertion, zero ATPG fault coverage, zero SRAM MBIST/BIRA/BISR. | Build `tools/neon_dft.py` wrapping scan-FF replacement + multi-clock balanced scan stitching (`Fault` flow with **Apache-2.0/MIT SAT-ATPG via CaDiCaL/Kissat**—avoiding non-commercial Atalanta/PODEM) + **`AutoMBIST`** March-algorithm MBIST/BIRA/BISR wrappers paired with `neon_sram_macro.py` / `OpenRAM`. |
+| **Autonomous PPA DSE, Telemetry & Debug UI** | Synopsys DSO.ai, Cadence Cerebrus, Verdi / Innovus GUI | LibreLane outputs METRICS2.1 (`final/metrics.json`), but `route_grid.sh`, `neon_openroad_tile.py`, and `neon_flow.py` emit incompatible ad-hoc JSON. `neon_study.py` uses `GridSampler` on analytical rows. `neon_overnight.py` runs a demo evaluator. `neon_circuit_graph.py` is a static depth heuristic. | Standardize **METRICS2.1** across all stages & flows; upgrade `neon_study.py` / `neon_overnight.py` to real multi-objective BO (**Optuna NSGA-II / BoTorch qEHVI**) + **ORFS-agent** closed-loop knob tuning over real LibreLane/OpenROAD runs; add interactive schematic/layout/critical-path/heatmap inspector (`naja-schematic` + `frontier.html` / `neon_pnr_report.py`); train real congestion/timing surrogates on **CircuitNet 3.0 + NeonSilicon METRICS2.1 runs**. |
+
+---
+
+## 4. Ranked Investments (Part 2)
+
+Ordered strictly by **real PPA + signoff ROI per engineering week** on NeonSilicon's actual chips:
+
+| Rank | Investment | Commercial Equivalent | Immediate Impact on Current ASICs | How We Know It Helps (Gate) |
+| --- | --- | --- | --- | --- |
+| **1** | **Full ASAP7 Cell & Multi-Corner Closure (`AO`/`OA` + `LVT`/`SLVT` + `repair_timing -setup` + Useful Skew + PDN)** | Fusion Compiler / Innovus multi-Vt timing closure | Directly pushes `grid_acc` (`1,941 ps`) & `mxdot_fma` (`1,497 ps`) toward `1.0–1.5 GHz` and closes `rmsnorm_lut` (`-2.071 ns`) & `vec_add_fp32` (`255` slew vio) on SKY130 | Measured extracted `Fmax` jump (`≥ 25%` on ASAP7 blocks), `0` setup/hold/slew vio on `rmsnorm_lut` & `vec_add_fp32`, `0` DRC |
+| **2** | **Unified Signoff Cockpit + METRICS2.1 Backbone (`tools/neon_signoff.py`)** | PrimeTime + Calibre signoff checklist & Fusion Data Model telemetry | Eliminates manual log scraping and catches hidden failures (like `vec_add_fp32`'s 255 slew violations) automatically in CI | Every LibreLane, ASAP7 OpenROAD, and tile run emits validated METRICS2.1 JSON and passes/fails an explicit commercial signoff gate table |
+| **3** | **Native `yosys-slang` (`USE_SLANG`) + Static Lint / CDC / RDC (`tools/neon_lint_cdc.py`)** | SpyGlass Lint/CDC + commercial SV frontend | Cleans all 12 `asic/*/config.json` + `neongrid_fabric` + `async_fifo` / multi-clock SoC paths; cuts synth RAM/time | `USE_SLANG: true` passes on all blocks with benchmarked runtime/area delta; `neon_lint_cdc.py` catches injected CDC/RDC/latch bugs in pytest |
+| **4** | **Post-Route Formal LEC (`kepler-formal` / EQY) + SDF Timing-Annotated GLS** | Synopsys Formality + VCS SDF GLS | Proves RTL == post-PnR routed netlist across all 12+ blocks (including after retiming/ECO/clock gating) and verifies real min/max post-route delays | Automated `make lec` & `make gls-sdf` pass with 0 mismatches and 0 timing/X-prop failures on `tt_um_neon_mxdot`, `vec_add_fp32`, `rmsnorm_lut`, `gpt_oss_top` |
+| **5** | **Real Synthesis Optimization: Real-Yosys BOiLS + Automated ICG Clock Gating + Retiming + E-Graph Datapaths** | DC `compile_ultra -gate_clock` + DesignWare datapath + retiming | Cuts dynamic power `25–50%` on `gpt_oss_top`/`neon_mxdot` via ICG; shrinks FP32/MXFP4 datapath delay/area via e-graph (`ROVER`/egglog) + Mockturtle/ABC recipes | Verified post-route power drop with VCD-annotated OpenSTA and `≥ 10%` ADP reduction on FP32/MXFP4 kernels, 100% LEC-proven |
+| **6** | **Hierarchical Bottom-Up Macro Hardening (`write_abstract_lef` + `write_timing_model`) + Real Tile PnR** | Innovus / Fusion Compiler hierarchical ILM/abstract SoC flow | Unlocks physical PnR of `mxdot_gemm_tile`, `gpt_oss_vec_simd`, `gpt_oss_bolt_top`, and multi-tile `neongrid_fabric` clusters without OOMing | Hardened tile `.lef`+`.lib`+`.gds` instantiated cleanly in a 4-tile cluster OpenROAD run with 0 DRC, 0 LVS, and closed inter-tile timing |
+| **7** | **Real Macro Placement Hub (`OpenROAD mpl2` → `WireMask-BBO` → `AutoDMP`)** | Innovus Mixed-Placer / AutoDMP | Places real weight/KV/activation SRAM banks in `NeonBolt` and `NeonGrid` tiles with low routing overflow and clean PDN channels | Measurable HPWL, global-route overflow (`< 1%`), and extracted WNS improvement over `neon_floorplan.py`'s naive perimeter ring |
+| **8** | **Vector-Driven Power, SI Crosstalk, POCV/LVF & Coupled IR-Drop/Thermal (`read_vcd` + `PDNSim` + `HotSpot`)** | PrimeTime SI/POCV + PrimePower + Voltus / RedHawk-SC | Replaces `12 fF/bit` & uniform power guesses with real `gpt-oss-20b` switching activity mapped to extracted post-route parasitics and IR-drop maps | Real OpenSTA `read_vcd` power + `PDNSim` worst-case IR drop (`< 3% VDD`) + coupled `HotSpot` spatial temperature grid + SI crosstalk delta-delay report |
+| **9** | **Coverage-Driven Verification Closure (`Verilator --coverage` + Constrained-Random + SVA)** | VCS / Xcelium coverage & Verdi coverage browser | Quantifies functional, line, branch, toggle, and FSM coverage holes across `rtl/` and `neongrid_fabric` | Merged `lcov`/HTML coverage report embedded in `sim_report.py` with `≥ 95%` line/toggle coverage on signoff blocks |
+| **10** | **Commercial-Clean DFT & SRAM MBIST (`tools/neon_dft.py` + `AutoMBIST`)** | Siemens Tessent / Synopsys TestMAX | Adds scan chains, multi-clock scan balancing, Apache-2.0/MIT SAT-ATPG (`CaDiCaL`/`Kissat`), and March MBIST/BIRA/BISR on SRAM macros | `> 98%` stuck-at fault coverage on scan-stitched `tt_um_neon_mxdot` / `gpt_oss_top` + LEC pass (`scan_en=0`) + verified MBIST simulation |
+| **11** | **Closed-Loop Autonomous PPA Agent (`ORFS-agent` + Multi-Objective BO over Real METRICS2.1)** | Synopsys DSO.ai / Cadence Cerebrus | Automatically tunes synthesis strategy, floorplan util/aspect, placement density, resizer margins, and SDC knobs to close hard blocks like `rmsnorm_lut` and `gpt_oss_top` | Real overnight runs (`neon_overnight.py` + `neon_study.py`) improve post-route Pareto PPA on real blocks within `≤ 24 h` using early-pruning |
+| **12** | **Incremental `.odb` Physical ECO + Local Remapping + Interactive Debug UI + ML Surrogates (`CircuitNet 3.0`)** | Innovus/FC ECO + Verdi schematic/heatmap + ML PPA predictors | Fast late-stage timing/slew/DRC fixes without full PnR reruns; visual netlist/critical-path/congestion/IR debug; GPU sim (`GEM`) for full-chip clusters | Post-route incremental ECO closes violations in minutes (`< 10%` of full PnR time); web inspector shows schematic + layout overlays; calibrated ML surrogate `< 10%` error |
+
+---
+
+## 5. Deep Upgrade Tracks: Graduating Stubs & Closing Commercial Gaps
+
+### Track A — Immediate Real-Flow Fixes & "Kill the Fake Surrogates"
+
+Before inventing new algorithms, upgrade the existing scripts so every tool in `tools/` executes real silicon engines and respects the reporting rules:
+
+1. **Fix `tools/bench_asap7.sh`, `tools/bench_grid.sh`, `tools/route_grid.sh`, and `tools/grid_route.tcl`:**
+   - Download and pin the remaining ASAP7 NLDM libraries in `tools/route_grid.sh` (SHA-256 verified): **`AO`** (`asap7sc7p5t_AO_RVT_*`), **`OA`** (`asap7sc7p5t_OA_RVT_*`), plus **`LVT`** and **`SLVT`** cell libraries and **`SS` / `FF`** PVT corners (currently only `SIMPLE + INVBUF + SEQ` in `RVT_TT` are loaded!).
+   - In `tools/grid_route.tcl`:
+     - Add **`repair_timing -setup -setup_margin <ps>`** (pre-CTS and post-GRT, with `-skip_pin_swap` / `-repair_tns 100` options) and enable **`CTS_USEFUL_SKEW`** / post-CTS clock latency balancing.
+     - Add **multi-Vt sizing** (synthesize on `RVT`, allow `repair_timing` to swap critical cells to `LVT`/`SLVT`, then run leakage recovery down-swapping non-critical cells back to `RVT`).
+     - Add **real PDN synthesis (`pdngen`)**, tapcells/endcaps, filler cells, and `check_antennas` / `repair_antennas`.
+     - Emit a **METRICS2.1 JSON** file (`metrics.json`) directly from OpenROAD at every stage (floorplan, global place, CTS, global route, detailed route, extracted STA).
+2. **Fix `tools/neon_openroad_tile.py`:**
+   - Add `--run-pnr` mode that actually executes `run_tile_pnr.tcl` end-to-end (including `pdngen`, `repair_design`, `repair_timing -setup -hold`, `detailed_route`, `extract_parasitics`, `write_spef`, `analyze_power_grid`, and `write_abstract_lef` + `write_timing_model`).
+   - Fix `generate_sdc()` for dual-port SRAMs (`ports == 2`): bind Port A pins exclusively to `clk` and Port B pins to `clk_b`, and emit explicit `set_clock_groups -asynchronous` (or synchronous relationship flag) instead of applying `-add_delay` of both clocks to `[all_inputs -no_clock]`.
+   - Support real RTL synthesized netlists (`mxdot_gemm_tile`, `grid_kv_sram`, `gpt_oss_vec_simd`) alongside macro stubs.
+3. **Fix `tools/neon_synth_opt.py`:**
+   - Deprecate the `sha256` hash formula as `"demo_only"` (explicitly labeled non-physical).
+   - Wire `mode="yosys"` to use **`yosys-slang`** (when available), multi-file Liberty lists (`SEQ` + `SIMPLE` + `INVBUF` + `AO` + `OA`), multi-`chparam`, and target delay `-D` sweeps.
+   - Replace naive random mutation with **Optuna TPE / NSGA-II** (or Gaussian-Process string-kernel BOiLS) minimizing `(delay_ps, area_um2)` on real Yosys/ABC runs, with parallel worker pools and SHA-256 recipe caching.
+4. **Fix `tools/neon_vcd_power.py`:**
+   - Add a **`--opensta`** backend that runs OpenSTA's native **`read_vcd -scope <tb_scope>`** / **`read_saif`** directly on a **post-route netlist (`.nl.v`) + extracted `.spef` + multi-corner `.lib`** and calls `report_power -instances` / `report_power -digits 6`.
+   - Fix the legacy `generate_opensta_activity_tcl()` bug: map VCD scopes to netlist net names (`get_nets`) rather than passing dot-separated RTL paths to `get_pins`.
+   - Label the analytical `cap_ff_per_bit` fallback strictly as `model_kind="analytical_vcd_proxy"` so it is never confused with OpenSTA extracted power.
+5. **Fix `tools/neon_overnight.py` & `tools/neon_study.py`:**
+   - Replace `optuna.samplers.GridSampler` in `neon_study.py` with selectable samplers: **`grid`** (exact small sweeps), **`nsga2`** / **`motpe`** (Optuna multi-objective), and **`qehvi`** (BoTorch multi-objective BO) with **Hyperband / MedianPruner** early stopping.
+   - Replace `_default_demo_evaluator` in `neon_flow.py` / `neon_overnight.py` with pluggable real evaluators: `eval_explore` (analytical), `eval_synth` (Yosys/ABC), `eval_asap7` (`route_grid.sh`), and `eval_librelane` (real 9-corner SKY130/GF180/IHP PnR).
+6. **Clarify & Respect `tools/neon_sim.py` vs. `tb/grid_sim.py`:**
+   - Keep `tools/neon_sim.py` strictly as the **architectural cycle-level simulator** (`SCALE-Sim` / Platform Architect equivalent) calibrated by `tools/neon_calibrate.py` against real RTL cycle counts from `tb/`.
+   - Put all **RTL simulation, Verilator threading, coverage collection, VCD/FST dumping, and GPU RTL simulation (`GEM`)** upgrades into `tb/grid_sim.py` and a new `tools/neon_verif.py` + `tools/sim_report.py` — **not** into `tools/neon_sim.py`.
+
+---
+
+### Track B — Commercial-Grade Frontend, Synthesis & Datapath Optimization
+
+1. **Native `yosys-slang` Migration:**
+   - Enable `"USE_SLANG": true` across all `asic/*/config.json` (LibreLane 3.0.17 supports it natively) and switch `tools/bench_asap7.sh`, `tools/bench_grid.sh`, and `neon_mxdot/syn/synth.tcl` to `read_slang` when the plugin is present. Benchmark runtime, peak RAM, and routed area/Fmax deltas in CI.
+2. **Automated Integrated Clock Gating (ICG) Insertion:**
+   - Commercial compilers cut dynamic power 30–50% by converting registered `if (en) q <= d;` banks (wide buses `≥ 8` bits, e.g., `mxdot_dotpath` shift buffers, `kv_cache_ring`, `rmsnorm_lut` accumulators, `gpt_oss_top` stage registers) into PDK ICG cells (`sky130_fd_sc_hd__dlclkp_*`, ASAP7 `ICG*`).
+   - Implement a Yosys pass / synthesis hook (`tools/neon_clock_gate.py` or Yosys `clkbufmap`/custom pass) with configurable minimum flop-bank fanout (`>= 8` bits) + automatic **OpenSTA clock-gating setup/hold checks** (`set_clock_gating_check`) + mandatory post-ICG LEC (`kepler-formal`)!
+3. **Sequential Register Retiming & Mockturtle Boolean Optimization:**
+   - Add an opt-in **ABC sequential retiming (`retime -M 1`)** + **EPFL Mockturtle** (MIG/XAG/k-LUT + exact synthesis) recipe option in `tools/neon_synth_opt.py`, paired with mandatory **Sequential Equivalence Checking (SEC)** (`kepler-formal` / ABC `dsec`).
+   - Evaluate **PruneX**-style resub/mfs2 pruning when synthesis time grows on `> 50k`-cell blocks.
+4. **Verified E-Graph Datapath Rewriting (`ROVER` / `egglog`):**
+   - Custom arithmetic units (`mxdot_fma`, `grid_acc`, `vec_add_fp32`, `rmsnorm_lut`, `swiglu_pwl64`, `rope_yarn`) lose 15–30% PPA in open-source synthesis because Yosys lacks commercial DesignWare CSA/Booth/Carry-Select datapath inference.
+   - Build a targeted e-graph datapath explorer (`tools/neon_datapath_opt.py`) inspired by **ROVER** (Coward et al., CAV 2023) and **E-Syn** (technology-aware e-graph extraction) to rewrite FP32 adders, partial-product trees, and PWL/NR datapaths, gated by **automatic formal equivalence** (SymbiYosys / `kepler-formal`).
+
+---
+
+### Track C — Hierarchical Physical Design, Macro Placement & Incremental ECO
+
+1. **Bottom-Up Hierarchical Macro Hardening (`tools/neon_hier_pnr.py`):**
+   - This is the **single biggest architectural unlock** for scaling from 98k-cell `gpt_oss_top` to full `NeonBolt` and 64–256-tile `NeonGrid` chips:
+     1. Harden a leaf tile (`mxdot_gemm_tile`, `gpt_oss_vec_simd`, or a 1-cluster `neongrid_tile` with SRAM macros) with fixed pin-track abutment constraints.
+     2. Export its physical abstract (`write_abstract_lef`) and characterized multi-corner timing abstract (OpenSTA `write_timing_model` → `.lib`, plus `.gds` & `.spice` for LVS).
+     3. Assemble `N` hardened tiles + top-level interconnect/NoC + top-level PDN in a parent OpenROAD/LibreLane run, verifying inter-tile timing and LVS cleanly within `< 16 GiB` RAM.
+2. **Pluggable Macro Placement Hub (`tools/neon_floorplan.py` v2):**
+   - Keep the fast perimeter ring only as `--backend ring` for early sizing.
+   - Add three real placement backends behind one JSON/DEF/Tcl contract:
+     - `--backend mpl2` (**OpenROAD native `rtl_macro_placer` / Hier-RTLMP**): zero extra installs, hierarchy + dataflow aware, immediate commercial-grade baseline.
+     - `--backend wiremask` (**WireMask-BBO**): fast black-box refinement over netlist hypergraphs + periphery-push cost (**IncreMacro**) to keep central standard-cell corridors open.
+     - `--backend autodmp` (**AutoDMP / DREAMPlace 4.0**, GPU via local CUDA or headless Colab/Kaggle): mixed-size analytical placement + multi-objective BO for `> 16` SRAM macros (`NeonBolt` all-SRAM / `NeonGrid` cluster).
+   - Couple all backends with **RUDY congestion maps**, automatic halo/channel-width checks, and **pin-access / PDN-strap compatibility checks**.
+3. **Post-Placement / Post-Route Incremental Physical ECO Engine (`tools/neon_eco.py`):**
+   - Save deterministic binary `.odb` checkpoints after Floorplan, CTS, Global Route, and Detailed Route.
+   - Implement an incremental ECO loop (gate resizing, multi-Vt cell swap, buffer insertion/removal, useful-skew adjustment, pin swapping, spare-cell rewiring, and metal-only ECO) operating directly on **OpenDB (`openroad -python`)** + OpenSTA so late-stage setup/hold/slew/DRC fixes run in **minutes** instead of hours.
+   - Prototype **Timing-Driven Logic Remapping with Local Physical Context** (`arXiv:2610.01918`) on critical cones inside OpenDB once multi-Vt + Resizer are maxed out (since OpenROAD's Resizer cannot alter Boolean cell decompositions post-placement).
+   - Benchmark **CUGR 2.0 / EDGE** vs. OpenROAD FastRoute on congested multi-macro tiles via `tools/neon_route_eval.py`.
+
+---
+
+### Track D — Commercial-Grade Signoff STA, Power, SI, IR Drop & Physical Cockpit
+
+1. **Multi-Corner Multi-Mode Signoff & SDC Linter (`tools/neon_mcmm.py`):**
+   - Orchestrate parallel OpenSTA across **PVT × RC corners** (`SS`/`TT`/`FF` × `min`/`nom`/`max` RC) and **modes** (`func`, `scan_shift`, `scan_capture`, `bist`).
+   - Run commercial-style **`check_timing` SDC lint** as a hard gate: fail on unconstrained endpoints, missing clock definitions, unclocked registers, combinational loops, missing input/output transitions, or unintended cross-clock paths.
+   - Enable OpenSTA native **OCV / AOCV / POCV (`sta_pocv_mode` with LVF)** where library tables exist (or calibrated OCV derates `set_timing_derate -early/-late` where LVF is absent, such as SKY130/ASAP7).
+   - Enable **Signal Integrity (SI) / Crosstalk** checks: extract coupled capacitances in OpenRCX (`extract_parasitics -coupling_threshold 0.01`), run OpenSTA crosstalk delta-delay and `report_aggressors` checks.
+   - Add **UPF power-intent** support (`read_upf` in OpenROAD) for future multi-voltage/power-gated `NeonGrid` SRAM/compute islands.
+2. **Closed-Loop Vector-Driven Power → Dynamic/Static IR Drop → Electro-Thermal (`tools/neon_power_signoff.py`):**
+   - Pipeline: `Verilator/Icarus GLS VCD (real gpt-oss-20b trace)` → `OpenSTA read_vcd` on routed `.nl.v` + `.spef` → per-instance dynamic + leakage power → `OpenROAD PDNSim (check_power_grid + analyze_power_grid -vsrc ...)` spatial IR-drop map → `HotSpot` (`tools/neon_chiplet.py`) 2D/3D spatial temperature grid → iterate temperature-dependent leakage & wire resistance back until `< 0.5 °C` convergence!
+   - Gate signoff on **`< 3% VDD` static IR drop** (and `< 5%` dynamic/worst-case drop) and verify **Electromigration (EM)** current-density limits on power stripes.
+3. **Unified Commercial Signoff Cockpit (`tools/neon_signoff.py`):**
+   - Single machine-readable signoff scorecard + HTML report (`metrics.json` in METRICS2.1 format) gating every tapeout candidate on **14 hard commercial signoff checks**:
+     1. RTL Lint (`slang` + `verilator -Wall`) = 0 errors/warnings
+     2. Static CDC / RDC (`neon_lint_cdc.py`) = 0 unsynchronized crossings
+     3. SDC Lint (`check_timing`) = 0 unconstrained endpoints / loops
+     4. Functional + Coverage Verification = 100% pass, target coverage met
+     5. Formal Unit Properties (`sby`) = 0 counterexamples
+     6. Post-Route Formal LEC (`kepler-formal` / `EQY`) = RTL == routed `.nl.v`
+     7. Multi-Corner Setup/Hold STA = `WNS ≥ 0` across all PVT×RC corners & modes
+     8. Electrical DRV Signoff = `0` max-slew, `0` max-cap, `0` max-fanout violations across all corners *(would have caught `vec_add_fp32`'s 255 slew violations automatically!)*
+     9. SI / Crosstalk = 0 glitch / delta-delay violations
+     10. SDF Timing-Annotated GLS (min + max corners) = 100% bit-exact, 0 timing violations, 0 X-propagation failures
+     11. Physical DRC (`TritonRoute` + `Magic` + `KLayout` + `GDS XOR`) = 0 violations
+     12. LVS (`Netgen`) + Antenna (`OpenROAD`) = 0 errors
+     13. Power Grid Continuity & IR Drop (`PDNSim`) = 0 disconnected nodes, IR drop `< budget`
+     14. DFT / MBIST (for full-chip / DFT-enabled blocks) = `> 98%` stuck-at coverage + MBIST pass
+
+---
+
+### Track E — Commercial Verification, Coverage Closure, Formal Signoff & DFT/MBIST
+
+1. **Static Lint, CDC & RDC Engine (`tools/neon_lint_cdc.py` via `pyslang`):**
+   - Build on `pyslang` (official Python bindings to `slang`'s IEEE 1800-2023 elaborated AST) to construct a queryable clock/reset/dataflow graph:
+     - Detect every signal crossing between distinct clocks without a recognized 2-FF synchronizer or Gray-coded `async_fifo`.
+     - Detect Reset-Domain Crossings (RDC), mixed async/sync reset bugs, inferred latches, width mismatches, and dead/unreachable RTL blocks with zero testbench hits.
+2. **SDF Back-Annotated Gate-Level Simulation & X-Prop (`tools/run_routed_gls.sh` v2):**
+   - Export min (`ff`) and max (`ss`) `.sdf` files directly from OpenSTA (`write_sdf`) during LibreLane / OpenROAD runs.
+   - Upgrade `tools/run_routed_gls.sh` to support `--sdf <corner.sdf>` (running Icarus/Verilator timing-annotated GLS with `$sdf_annotate` and `-gspecify` / timing checks enabled) plus **X-pessimism / uninitialized-register randomization** (`verilator --x-initial unique --x-assign unique`) to catch reset bugs that zero-init hides!
+3. **Code, Toggle & Assertion Coverage Closure (`tools/neon_verif.py` + `tools/sim_report.py`):**
+   - Add `COVERAGE=1` support in `tb/grid_sim.py` (`verilator --coverage-line --coverage-toggle --coverage-user`), merge `.dat` coverage across tests via `verilator_coverage --write-info`, and render per-module line/branch/toggle/coverpoint heatmaps inside `tools/sim_report.html`.
+   - Add constrained-random stimulus generators (`cocotb-coverage` / seeded adversarial corner suites) and SystemVerilog Assertions (`assert`/`cover` properties checked in BOTH simulation and SymbiYosys).
+   - When full multi-cluster `neongrid_fabric` RTL simulation outgrows Verilator CPU threading (`--threads` / RepCut), integrate NVIDIA **GEM** (`arXiv:2601.18140`, CUDA GPU cycle-exact RTL simulator) on local GPU or Colab/Kaggle A100 via `tb/grid_sim.py` (`SIM=gem`). *(Do **not** adopt `FoldSim` `arXiv:2611.26472`, which requires a physical FPGA board and violates NeonSilicon's `$0` rule.)*
+4. **Universal Post-Route Formal Equivalence Checking (`tools/neon_lec.py`):**
+   - Generalize `neon_mxdot/syn/equiv.tcl` into a repo-wide LEC runner (`make lec BLOCK=<name>`) supporting **both** RTL-vs-synthesized and RTL-vs-post-PnR routed `.nl.v` netlists (handling buffer insertion, tie cells, clock tree buffers, scan muxes with `scan_en=0`, and retimed flops).
+   - Integrate **`kepler-formal`** (multi-threaded C++ LEC/SEC) alongside **Yosys EQY** and ABC `dsec` so large blocks (`gpt_oss_top` 98k cells, `rope_yarn` 40k cells) prove in minutes instead of timing out.
+5. **Commercial-Clean DFT & Automated SRAM MBIST (`tools/neon_dft.py`):**
+   - **Scan Insertion & Stitching:** Replace DFFs with scan-DFFs (`sky130_fd_sc_hd__sdfxtp_*` / ASAP7 scan cells), stitch multi-clock balanced scan chains with lockup latches across clock domains, and emit scan-mode SDC constraints (`scan_shift` + `scan_capture`).
+   - **Clean-License SAT-ATPG:** Do **not** depend on Atalanta/PODEM bundled in `AUCOHL/Fault` (non-commercial license restrictions). For full-scan netlists, sequential ATPG reduces to combinational fault sensitization — build an Apache-2.0/MIT **incremental SAT-based ATPG engine** backed by **CaDiCaL / Kissat** (targeting stuck-at and launch-on-capture transition-delay faults) with fault collapsing, parallel fault simulation, and STIL/testbench pattern export.
+   - **Automated SRAM MBIST / BIRA / BISR:** Integrate **`AutoMBIST`**-style March-C-/March-LR MBIST controller + redundancy wrapper generation directly alongside `tools/neon_sram_macro.py` (and `OpenRAM` macros) so every SRAM bank in `NeonBolt`/`NeonGrid` ships with synthesizable, verified self-test.
+
+---
+
+### Track F — Autonomous Closed-Loop DSE, ML Surrogates & Visual Debug Workbench
+
+1. **ORFS-Agent + Multi-Objective BO Closed-Loop Tuner (`tools/neon_autotune.py`):**
+   - Couple real METRICS2.1 stage telemetry from LibreLane/OpenROAD with:
+     - **Multi-objective BO (`Optuna NSGA-II` / `BoTorch qEHVI`)** optimizing `(Fmax, area, power)` subject to `0 DRC / 0 hold / 0 slew`.
+     - **LLM/Agentic Closed-Loop Flow Optimizer** modeled on **`ORFS-agent` (`arXiv:2506.08332`)**: reads critical paths, congestion reports, and slew/cap failures, diagnoses root causes (e.g., increasing `GRT_RESIZER_SETUP_SLACK_MARGIN`, lowering `FP_CORE_UTIL`, switching `SYNTH_STRATEGY`, adjusting `DESIGN_REPAIR_MAX_SLEW_PCT`, or suggesting RTL pipeline cutpoints), and executes bounded trials with **early pruning** of doomed runs after placement/CTS.
+2. **Real Pre-PnR ML PPA Surrogates (`tools/neon_predict.py` + `tools/neon_circuit_graph.py` v2):**
+   - Upgrade `tools/neon_circuit_graph.py` to export **OpenDB physical+logical graphs** (matching `CircuitOps` / `CircuitNet 3.0` feature schemas: pin coordinates, RUDY density, cell Liberty delays, fanout, slew) rather than bare Yosys JSON hop counts.
+   - Train/fine-tune lightweight GNN / LightGBM surrogates on **CircuitNet 3.0** + NeonSilicon's accumulated real METRICS2.1 runs to predict pre-route WNS, congestion hotspots, and IR-drop risk in seconds — plus **MasterRTL**-style RTL line-level slack annotation to guide RTL designers before synthesis.
+3. **Web-Native Schematic, Layout & Heatmap Workbench (`tools/neon_workbench.py` / `frontier.html` / `neon_pnr_report.py`):**
+   - Integrate **`naja-schematic`** (lazy hierarchical netlist schematic explorer) + OpenROAD layout snapshots (`gui::dump_png` / KLayout PNG) + critical-path highlighting + RUDY congestion, PDNSim IR-drop, and HotSpot thermal heatmap overlays into a unified offline HTML workbench — delivering a `$0` Verdi/Innovus inspection experience.
+
+---
+
+## 6. Direct Impact Plan for Our Current ASICs
+
+Every Part 2 milestone must prove itself by **measurably upgrading our real hardware blocks**:
+
+| Current ASIC / Block | Known Bottleneck Today | Part 2 Tool / Upgrade Applied | Concrete Target Improvement |
+| --- | --- | --- | --- |
+| **`rmsnorm_lut`** (SKY130) | `-2.071 ns` worst setup slack (`116` setup vio, `1,249` slew vio) at 50 MHz | `USE_SLANG` + real Yosys/ABC recipe search (`neon_synth_opt`) + e-graph/retiming on NR datapath + `ORFS-agent` knob tuning + `neon_eco.py` | **Close 9-corner 50 MHz (`WNS ≥ 0`, `0` slew vio)**, pass `kepler-formal` LEC + SDF GLS |
+| **`vec_add_fp32` (`PIPE=2`)** (SKY130) | Setup/hold closed at 50 MHz, but **`255` slow-corner max-slew violations** remain | `neon_eco.py` incremental post-GRT DRV/slew buffer repair + `neon_signoff.py` DRV gate + SDF GLS | **0 slew / 0 cap violations across all 9 corners** without losing `+0.764 ns` setup closure |
+| **`gpt_oss_top`** (SKY130, 98k cells) | Only `39.4 MHz` worst SS corner (`+4.837 ns` TT), no ICG clock gating, no post-route LEC, no SDF GLS | Automated ICG clock gating (`neon_clock_gate.py`) + `USE_SLANG` + `neon_autotune.py` + `kepler-formal` LEC + `read_vcd` OpenSTA power + `PDNSim` IR drop | **Close 50 MHz SS**, **≥ 25% dynamic power drop** (VCD-measured), **100% LEC + SDF GLS + IR signoff** |
+| **`grid_acc` & `mxdot_fma`** (ASAP7 7 nm) | `1,941 ps` (`515 MHz`) and `1,497 ps` (`668 MHz`) — far from `1.5 GHz` (`667 ps`); only `SIMPLE+INVBUF` RVT TT, no setup repair | Full ASAP7 `AO`+`OA`+`LVT`+`SLVT` + `repair_timing -setup` + useful-skew CTS + ABC retiming / e-graph carry-save trees | Push extracted multi-corner ASAP7 `Fmax` to **`≥ 1.0–1.5 GHz`** with 0 DRC and multi-corner (`SS`/`TT`/`FF`) signoff |
+| **`weight_dma_burst` & `grid_hbm_dma`** | FIFOs/RAMs synthesize into `4,096+` FFs / distributed RAM | Replace register-array buffers with real `neon_sram_macro.py` / `OpenRAM` banked SRAM macros + `AutoMBIST` wrappers + `mpl2` macro placement | **`> 50%` area & power reduction**, clean macro-based OpenROAD PnR on SKY130 & ASAP7 |
+| **`mxdot_gemm_tile` & `gpt_oss_vec_simd`** | Verified in RTL/formal, **never hardened to GDS** | Hierarchical macro hardening (`neon_hier_pnr.py`) producing hardened `.gds` + `.lef` + `.lib` timing abstracts on ASAP7 | Real extracted tile `Fmax`, area, and VCD-annotated `tok/s/W` replacing proxy estimates in `neonBench`/`neonExplore` |
+| **`neongrid_fabric` (Cluster) & `gpt_oss_bolt_top`** | Architectural projections only; no physical cluster PnR | Bottom-up hierarchical 4-tile cluster PnR with `mpl2`/`AutoDMP` SRAM macro placement, `PDNSim` IR drop, `HotSpot` thermal, and `neon_lint_cdc.py` CDC signoff | First physically routed multi-macro cluster on ASAP7 feeding true silicon constraints back into `neon_explore.py` |
+
+---
+
+## 7. Phased Implementation Roadmap (Execute in Order)
+
+### Phase A — Commercial Baseline Hardening & Quick PPA Wins (Weeks 1–3)
+*Goal: Unlock all dormant commercial-grade capabilities in LibreLane 3.0.17, OpenROAD, OpenSTA, and Yosys, and close open violations on existing SKY130/ASAP7 blocks.*
+
+- [ ] **A1. Full ASAP7 Flow Upgrade (`tools/route_grid.sh`, `tools/grid_route.tcl`, `tools/bench_asap7.sh`, `tools/bench_grid.sh`):** Fetch SHA-256-pinned `AO`/`OA` + `LVT`/`SLVT` + `SS`/`FF` ASAP7 libraries; add `repair_timing -setup`, useful-skew CTS, multi-Vt sizing, `pdngen`, and METRICS2.1 `metrics.json` output. Re-benchmark `grid_acc` & `mxdot_fma`.
+  *Implementation recorded in `42a10f9`. Both blocks mapped with the complete RVT TT library. The extracted comparison and useful-skew validation remain open. See [Phase A1 benchmark status](WORKFLOW_ROADMAP.md#phase-a1-benchmark-status).*
+- [ ] **A2. Enable `USE_SLANG` Repo-Wide:** Turn on `"USE_SLANG": true` across `asic/*/config.json` and `read_slang` in ASAP7 scripts; record runtime/RAM/area deltas in CI.
+- [ ] **A3. Unified Signoff Cockpit (`tools/neon_signoff.py`):** Define METRICS2.1 validation schema + 14-gate signoff scorecard (including max-slew/max-cap/max-fanout DRV gates and SDC `check_timing` lint); integrate with `tools/neon_pnr_report.py` and `tools/neon_flow.py`.
+- [ ] **A4. Static Lint & CDC/RDC Engine (`tools/neon_lint_cdc.py`):** Build `pyslang` AST clock/reset-domain graph checker covering `rtl/common/async_fifo.sv`, `gpt_oss_soc.sv`, and `neongrid_fabric.sv`; add to `make lint` / CI.
+- [ ] **A5. Close Open SKY130 Signoff Violations:** Fix `vec_add_fp32`'s `255` slow-corner slew violations and `rmsnorm_lut`'s `-2.071 ns` setup violation using real flow tuning + incremental repair.
+
+### Phase B — Signoff Trust: Post-Route LEC, SDF-GLS, Real VCD Power & Coverage (Weeks 4–8)
+*Goal: Reach true tapeout-grade verification and signoff confidence across all hardened blocks.*
+
+- [ ] **B1. Universal Post-Route Formal LEC (`tools/neon_lec.py`):** Integrate `kepler-formal` + Yosys EQY + ABC `dsec`; prove RTL == post-route `.nl.v` across all 12+ hardened blocks (`make lec`).
+- [ ] **B2. SDF Timing-Annotated GLS & X-Prop (`tools/run_routed_gls.sh` v2):** Emit min/max `.sdf` via OpenSTA `write_sdf`; run SDF-annotated routed GLS + Verilator `--x-initial unique` reset verification on `tt_um_neon_mxdot`, `vec_add_fp32`, `rmsnorm_lut`, and `gpt_oss_top`.
+- [ ] **B3. Real Vector-Driven Power, SI Crosstalk & PDNSim IR Drop (`tools/neon_vcd_power.py` v2 + `tools/neon_mcmm.py`):** Wire `VCD -> OpenSTA read_vcd` on routed `.nl.v` + coupled `.spef` -> `PDNSim analyze_power_grid` -> `HotSpot` spatial thermal loop; enable OpenSTA crosstalk (`report_aggressors`) and POCV/OCV derates.
+- [ ] **B4. Coverage Closure Pipeline (`tb/grid_sim.py` + `tools/sim_report.py`):** Add `COVERAGE=1` Verilator line/branch/toggle/assertion collection, `lcov` merging, and coverage-hole reporting in `sim_report.html`.
+- [ ] **B5. Fixed Commercial-Benchmark Regression Suite:** Lock 6 diverse designs (arithmetic: `mxdot_fma`, `vec_add_fp32`; control/mem: `sdram_ctrl`, `weight_dma_burst`; SoC/tile: `gpt_oss_top`, `mxdot_gemm_tile`) across SKY130, GF180, IHP SG13G2, and ASAP7 with weekly METRICS2.1 PPA tracking.
+
+### Phase C — Synthesis Depth, Hierarchical Tile PnR & Macro Placement (Months 3–4)
+*Goal: Scale NeonSilicon physically to multi-macro tiles and multi-tile clusters with commercial-grade synthesis and floorplanning.*
+
+- [ ] **C1. Real Synthesis Optimizer, ICG Clock Gating & E-Graph Datapaths (`tools/neon_synth_opt.py` v2, `tools/neon_clock_gate.py`, `tools/neon_datapath_opt.py`):** Replace hash surrogate with Optuna/BOiLS over real Yosys-Slang + ABC/Mockturtle recipes; add automated ICG insertion (`>= 8`-bit register banks) + ABC sequential retiming + `ROVER`/egglog datapath rewriting (all gated by `neon_lec.py`).
+- [ ] **C2. Hierarchical Macro Hardening (`tools/neon_hier_pnr.py` + `tools/neon_openroad_tile.py` v2):** Run real end-to-end tile PnR (with PDN, setup/hold closure, RCX, and `write_abstract_lef` + `write_timing_model` `.lib` generation); harden `mxdot_gemm_tile`, `gpt_oss_vec_simd`, and a 4-tile `neongrid_fabric` cluster with real SRAM macros.
+- [ ] **C3. Pluggable Macro Placement Hub (`tools/neon_floorplan.py` v2):** Add OpenROAD native `mpl2` (Hier-RTLMP), `WireMask-BBO` (+ IncreMacro periphery push), and GPU `AutoDMP` / `DREAMPlace 4.0` backends; benchmark HPWL, RUDY overflow, and extracted WNS against the ring baseline.
+- [ ] **C4. Incremental `.odb` ECO & Local Physical Remapping (`tools/neon_eco.py`):** Implement OpenDB Python/Tcl incremental setup/hold/slew/DRC ECO pass, multi-Vt leakage recovery, and local physical-context logic remapping (`arXiv:2610.01918`); benchmark `CUGR 2.0` vs. FastRoute (`tools/neon_route_eval.py`).
+
+### Phase D — DFT/MBIST, Autonomous PPA Agents, Debug UI & Scale-Out (Months 5–9)
+*Goal: Close the final gaps with Tessent/TestMAX, DSO.ai/Cerebrus, Verdi, and full-chip verification.*
+
+- [ ] **D1. Commercial-Clean DFT & SRAM MBIST (`tools/neon_dft.py`):** Automated scan-FF substitution, multi-clock balanced scan stitching with lockup latches, Apache-2.0/MIT SAT-ATPG (`CaDiCaL`/`Kissat`) for stuck-at & transition-delay faults, and `AutoMBIST` March-algorithm MBIST/BIRA/BISR wrappers integrated with `neon_sram_macro.py` / `OpenRAM`.
+- [ ] **D2. Autonomous Closed-Loop PPA Optimizer (`tools/neon_autotune.py`, `tools/neon_study.py` v2, `tools/neon_overnight.py` v2):** Upgrade `neon_study.py` to multi-objective BO (`NSGA-II` / BoTorch `qEHVI`) + early pruning, and build an **`ORFS-agent`**-style closed-loop tuner over real LibreLane/OpenROAD METRICS2.1 outputs that autonomously closes timing/power/area targets within bounded overnight budgets.
+- [ ] **D3. Real ML PPA Surrogates & RTL Slack Annotation (`tools/neon_predict.py`, `tools/neon_circuit_graph.py` v2):** Export OpenDB/CircuitOps feature graphs; train congestion/WNS/IR-drop predictors on **CircuitNet 3.0** + NeonSilicon historical METRICS2.1 runs; add MasterRTL-style pre-synthesis RTL line slack annotations.
+- [ ] **D4. Interactive Debug Workbench & GPU Full-Chip Sim:** Integrate **`naja-schematic`** + layout/critical-path/congestion/IR/thermal heatmap overlays into the offline HTML dashboard; wire NVIDIA **GEM** (`arXiv:2601.18140`) into `tb/grid_sim.py` (`SIM=gem`) when multi-cluster RTL regressions exceed CPU Verilator throughput.
+- [ ] **D5. Reproducible Commercial-Reference Scorecard:** Publish clean, reproducible benchmark tables comparing NeonSilicon Part 2 vs. stock LibreLane/ORFS and published commercial-tool PPA baselines on ASAP7, SKY130HD, and IHP SG13G2.
+
+---
+
+## 8. Explicit Anti-Goals & Sequencing Guardrails (Do Not Waste Time On)
+
+1. **No custom GPU STA (Arnoldi), GPU Maze Routing (`GAMER`), or 3D-IC STA (`HeteroSTA3D`) before Phase C/D:** Our current blocks are `5k–200k` cells where single-die multi-corner PPA, multi-Vt, ICG, and hierarchical tile PnR dominate by an order of magnitude. Revisit GPU STA/routing only when flat partitions exceed `> 1M` cells or multi-die 3D-IC physical layout starts.
+2. **No `FoldSim` (`arXiv:2611.26472`) integration:** FoldSim is an FPGA-emulation folding compiler requiring physical FPGA hardware, violating NeonSilicon's `$0` no-board rule. Use cached Verilator + `--threads` + NVIDIA **GEM** (CUDA GPU) instead.
+3. **No hand-coded Python Lagrangian-Relaxation sizer before maximizing OpenROAD's C++ Resizer + Multi-Vt + Useful Skew:** Wrap and exhaust native OpenROAD C++ engines first (per Rule #2 of [NEONSILICON_AGENT_PROMPT.md](NEONSILICON_AGENT_PROMPT.md)); only build Python/C++ OpenDB extensions for what OpenROAD fundamentally lacks (e.g., local post-placement Boolean remapping, custom multi-Vt leakage recovery, or automated ICG).
+4. **No non-commercial ATPG binaries:** Never bundle Atalanta/PODEM (non-commercial license terms) into NeonSilicon's DFT flow; use Apache-2.0/MIT SAT solvers (`CaDiCaL`/`Kissat`) for clean commercial-parity ATPG.
+5. **Never hide proxies behind silicon-sounding names:** Every tool output JSON must explicitly declare `"measurement_kind": "analytical_proxy" | "ml_surrogate" | "pre_route_estimate" | "post_route_extracted"` so dashboards, CI gates, and autonomous agents never confuse estimates with tapeout signoff.
+
+---
+
+## 9. Commercial-Parity Exit Criteria
+
+| Domain | Commercial-Parity Target Gate |
+| --- | --- |
+| **Synthesis & Datapath** | Within `5–10%` of commercial reference ADP on ASAP7/SKY130/IHP benchmarks (`USE_SLANG` + full `AO`/`OA` + multi-Vt + ICG + BOiLS/e-graph); `≥ 25%` dynamic power drop on `gpt_oss_top` via ICG. |
+| **Hierarchical PnR & Macro Placement** | Automated bottom-up tile hardening (`.lef`/`.lib`/`.gds`) + cluster assembly with `0` DRC, `0` LVS, `0` antenna, and `< 1%` global routing overflow on `≥ 16–32` SRAM macro designs (`mpl2` / `WireMask-BBO` / `AutoDMP`). |
+| **Signoff Confidence (14-Gate Cockpit)** | `0` setup/hold/slew/cap/fanout violations across all PVT×RC corners & modes, `0` SDC `check_timing` errors, `0` CDC/RDC violations, `100%` post-route formal LEC pass (`kepler-formal`), min/max **SDF-annotated GLS** pass, SI crosstalk clean, and vector-driven `PDNSim` IR drop `< 3% VDD` + coupled `HotSpot` thermal within `Tj_max`. |
+| **Verification & Testability (DFT)** | `≥ 95%` merged line/toggle coverage on signoff blocks; `> 98%` stuck-at fault coverage via automated scan stitching + Apache-2.0/MIT SAT-ATPG; verified `AutoMBIST` on all SRAM macros. |
+| **Turnaround Time & Autonomy** | Incremental `.odb` ECO closes late timing/slew fixes in `< 10%` of full PnR time; autonomous `ORFS-agent` + BO DSE finds Pareto-optimal post-route PPA within `≤ 24 h` on a single workstation/GPU node. |
+
+---
+
+## 10. Curated Open-Source Tools & Verified Research References (Part 2)
+
+- **Native Core Engines (Maximize First):**
+  - **LibreLane 3.0.17** (`USE_SLANG`, METRICS2.1 `final/metrics.json`, 9-corner MCMM, `state_out.json` checkpointing)
+  - **OpenROAD** (`mpl2` / Hier-RTLMP macro placer, `repair_timing` + `CTS_USEFUL_SKEW`, `PDNSim` `check_power_grid`/`analyze_power_grid`, `OpenRCX` coupled extraction, `write_abstract_lef`, OpenDB Python API)
+  - **OpenSTA** (`read_vcd`, `read_saif`, `write_sdf`, `write_timing_model`, `check_timing`, `sta_pocv_mode` POCV/LVF, `report_aggressors` SI crosstalk)
+- **Frontend, Lint, Synthesis & Datapath:**
+  - `yosys-slang` & `pyslang` (IEEE 1800-2023 SystemVerilog AST & synthesis frontend; ETH Zurich PULP VLSI 2025 benchmarks)
+  - **EPFL Mockturtle** (MIG/XAG Boolean networks) & **PruneX** (fast ABC `resub`/`mfs2` pruning)
+  - **ROVER** (Coward et al., CAV 2023 — verified e-graph RTL datapath optimization), **E-Syn** (technology-aware e-graph extraction), and **Dr. RTL** (`arXiv:2611.13713` — autonomous RTL/synthesis optimization benchmarks)
+  - **Timing-Driven Logic Remapping with Local Physical Context** (Jiang et al., `arXiv:2610.01918`, Oct 2026)
+- **Placement & Routing:**
+  - **AutoDMP** (`NVlabs/AutoDMP`, ISPD 2023) & **DREAMPlace 4.0**
+  - **WireMask-BBO** & **IncreMacro / Hier-RTLMP / DG-RePlAce** (ICLR 2026 macro placement benchmarks)
+  - **CUGR 2.0 / EDGE** (DAG-based 3D global routing)
+- **Verification, Formal LEC, DFT & Debug UI:**
+  - **`kepler-formal`** (KeplerTech open-source C++ multi-threaded LEC/SEC) & **Yosys EQY**
+  - **GEM** (NVIDIA Research, DAC 2025 / `arXiv:2601.18140` — CUDA GPU cycle-exact RTL simulator)
+  - **AUCOHL Fault** (Apache-2.0 scan-stitching architecture; pair with clean-license **CaDiCaL / Kissat** SAT-ATPG) & **AutoMBIST** (open-source MBIST/BIRA/BISR generator for SRAM macros)
+  - **Naja / `naja-schematic`** (open-source netlist DB & lazy interactive schematic viewer)
+- **Autonomous DSE & ML-for-EDA:**
+  - **ORFS-agent** (`arXiv:2506.08332` — LLM + METRICS2.1 + BO closed-loop flow optimization)
+  - **CircuitNet 3.0** (ICLR 2026 — multi-modal RTL-to-layout PPA dataset) & **CircuitOps** (`NVlabs/CircuitOps`) & **MasterRTL** (pre-synthesis RTL slack annotation)

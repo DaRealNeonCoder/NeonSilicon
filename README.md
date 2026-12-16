@@ -73,6 +73,11 @@ The [Verilator cache benchmark](docs/sim-cache.md#include-aware-benchmark)
 passed 157 tests per run and reused all 19 eligible builds. Wall time fell
 from 581.363 s cold to 105.317 s warm (5.52× faster).
 
+The ASAP7 A1 flow mapped `grid_acc` at 2,200.79 ps and `mxdot_fma` at
+1,604.55 ps in Yosys/ABC (RVT TT pre-route estimates). WSL interrupted
+physical validation before the new extracted comparison.
+[ASAP7 benchmark status](docs/WORKFLOW_ROADMAP.md#phase-a1-benchmark-status)
+
 | Block | Simulation | Formal | SKY130 HD Area | Signoff / Notes |
 |---|---|---|---|---|
 | `e2m1_mul` (`rtl/mx/`) | all 4,096 inputs match golden | proven at W=8, W=16 | 3,633 µm² (72 × 83 µm die) | DRC/LVS/antenna clean, 126 MHz ECP5-85F |
