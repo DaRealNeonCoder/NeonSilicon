@@ -322,7 +322,9 @@ Extracted TT Fmax rose 35.4% from the Part 1 baseline of 668.09 MHz.
 `grid_acc` reached 715.61 MHz at TT, a 38.9% increase from 515.17 MHz.
 One site of horizontal padding on both sides, a 300 ps setup-repair
 margin, and detailed-router seed 13 cleared the M1 spacing conflict.
-The run kept the original 2,400 ps benchmark constraint.
+The run kept the original 2,400 ps benchmark constraint. The unpadded
+default and 300 ps trials had extracted TT Fmax of 643.57 and 710.15 MHz,
+respectively. Each finished with one router DRC violation.
 
 | `grid_acc` corner | Min period (ps) | Fmax (MHz) | Setup slack (ps) | Hold slack (ps) |
 | --- | ---: | ---: | ---: | ---: |
