@@ -60,6 +60,9 @@ if {[info exists sta::cmd_args(clock_tree_synthesis)] &&
 puts "NEON_CTS_USEFUL_SKEW $useful_skew"
 utl::metric clock__useful_skew $useful_skew
 clock_tree_synthesis {*}$cts_args
+set delay_buffer_count [llength [get_cells -quiet delaybuf_*]]
+utl::metric_int clock__delay_buffer_count $delay_buffer_count
+puts "NEON_CTS_DELAY_BUFFERS $delay_buffer_count"
 set_propagated_clock [all_clocks]
 detailed_placement
 estimate_parasitics -placement

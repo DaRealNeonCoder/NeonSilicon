@@ -1,22 +1,36 @@
 # Shared setup for the standalone ASAP7 physical and timing flows.
 proc read_asap7_liberties {corners} {
-    if {[llength $corners] > 1} {
+    set multi_corner [expr {[llength $corners] > 1}]
+    set scene_api [expr {$multi_corner && [llength [info commands define_scene]] > 0}]
+    if {$multi_corner && !$scene_api} {
         define_corners {*}$corners
     }
     foreach corner $corners {
         set corner_args {}
-        if {[llength $corners] > 1} {
+        if {$multi_corner && !$scene_api} {
             set corner_args [list -corner $corner]
         }
+        set libraries {}
         foreach vt {RVT LVT SLVT} {
             foreach {family rev} {SEQ 220123 INVBUF 220122 SIMPLE 211120 AO 211120 OA 211120} {
                 if {$family eq "SIMPLE" && $vt eq "RVT" && $corner eq "FF"} {
                     set rev 250407
                 }
                 set name asap7sc7p5t_${family}_${vt}_${corner}_nldm_${rev}.lib
-                read_liberty {*}$corner_args [file join $::env(ASAP7_DIR) $name]
+                set path [file join $::env(ASAP7_DIR) $name]
+                read_liberty {*}$corner_args $path
+                lappend libraries $path
             }
         }
+        if {$scene_api} {
+            dict set scene_libraries $corner $libraries
+        }
+    }
+    if {$scene_api} {
+        foreach corner $corners {
+            define_scene $corner -liberty [dict get $scene_libraries $corner]
+        }
+        set_scene [lindex $corners 0]
     }
 }
 
