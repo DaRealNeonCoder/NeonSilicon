@@ -1,4 +1,19 @@
-"""Run a bounded, resumable Linux/WSL Optuna sweep and export all attempts."""
+"""Run a bounded, resumable Linux/WSL Optuna sweep and export all attempts.
+
+Phase D2 additions (all opt-in; the historical `grid` behaviour is unchanged):
+- ``--sampler pure-nsga2``: zero-dependency pure-Python NSGA-II driving
+  ``study.ask()/tell()`` over the same ``design`` categorical space using
+  non-dominated sorting + crowding distance (tools/neon_abo.py); honours
+  ``--early-stop-freeze`` (stop after N consecutive non-improving attempts).
+- ``--sampler nsga2``/``motpe``/``qehvi``: Optuna-native multi-objective
+  samplers (NSGA-II / MOTPE / BoTorch qEHVI) when installed; error otherwise.
+- Every emitted JSON document declares ``measurement_kind``. Study rows are
+  Grid-model projections, so they carry ``"analytical_proxy"``; real METRICS2.1
+  telemetry is tagged ``"post_route_extracted"`` by ``neon_autotune``.
+- Reports carry a pure-Python hypervolume indicator and Pareto-front marks.
+
+Optuna remains required for SQLite study storage, unchanged from v1.
+"""
 import argparse
 from dataclasses import asdict
 import fcntl
@@ -12,12 +27,20 @@ from optuna.trial import TrialState
 
 if __package__:
     from .study_grid import FIRST_SEED, Config, candidates, evaluate
+    from .neon_abo import (ANALYTICAL, crowding_distance, hypervolume_indicator,
+                           non_dominated_sort, pareto_front)
 else:
     from study_grid import FIRST_SEED, Config, candidates, evaluate
+    from neon_abo import (ANALYTICAL, crowding_distance, hypervolume_indicator,
+                          non_dominated_sort, pareto_front)
 
 
 class EvaluationError(Exception):
     """Record an evaluator failure without swallowing storage failures."""
+
+
+SAMPLER_CHOICES = ("grid", "pure-nsga2", "nsga2", "motpe", "qehvi")
+MEASUREMENT_KIND = ANALYTICAL  # Grid-model rows are projections, not silicon.
 
 
 def _identity(config, seed, space):
@@ -48,7 +71,19 @@ def _open_study(db, name, identity, sampler):
     return study
 
 
-def _report(study, identity):
+def _annotate_pareto(rows):
+    """Pure-Python NSGA-II bookkeeping over (aggregate_tps max, usd min)."""
+    if not rows:
+        return []
+    objectives = [(float(r["aggregate_tps"]), -float(r["usd"])) for r in rows]
+    front = pareto_front(objectives)
+    for index, row in enumerate(rows):
+        row["pareto"] = index in front
+        row["measurement_kind"] = MEASUREMENT_KIND
+    return front
+
+
+def _report(study, identity, hv_ref=None):
     space = identity["space"]
     rows, history = [], []
     for trial in study.trials:
@@ -65,25 +100,61 @@ def _report(study, identity):
     streams = inputs["streams"]
     inputs.update(streams=streams[0] if len(streams) == 1 else None, stream_counts=streams)
     exhausted = len(history) == len(space)
+    front = _annotate_pareto(rows)
+    hypervolume = 0.0
+    crowd = {}
+    if rows:
+        objectives = [(float(r["aggregate_tps"]), -float(r["usd"])) for r in rows]
+        if hv_ref is not None:
+            reference = [float(hv_ref[0]), -float(hv_ref[1])]
+        else:
+            # Nadir reference strictly below every observed point (usd > 0).
+            reference = [0.0, -(max(r["usd"] for r in rows) + 1.0)]
+        hypervolume = hypervolume_indicator(objectives, ref=reference)
+        raw_crowd = crowding_distance([objectives[i] for i in front], list(range(len(front))))
+        # Boundary points carry infinite crowding distance; export them as a
+        # large finite sentinel so allow_nan=False output stays valid JSON.
+        crowd = {str(k): (v if v != float("inf") else 1e30) for k, v in raw_crowd.items()}
     metadata = dict(name=study.study_name, seed=identity["seed"], space_size=len(space),
                     optuna_version=identity["optuna_version"], source_sha256=identity["source_sha256"],
                     attempted=len(history), completed=len(rows), history=history,
                     filtered=sum(h["state"] == "PRUNED" for h in history),
                     failed=sum(h["state"] == "FAIL" for h in history),
-                    exhausted=exhausted, partial=not exhausted)
+                    exhausted=exhausted, partial=not exhausted,
+                    measurement_kind=MEASUREMENT_KIND,
+                    hypervolume=hypervolume, pareto_size=len(front),
+                    crowding={str(k): v for k, v in crowd.items()})
     return dict(kind="SRAM analytical projections", inputs=inputs, rank="aggregate_tps",
-                first_seed=FIRST_SEED, winner_elaborated=False, results=rows, study=metadata)
+                first_seed=FIRST_SEED, winner_elaborated=False, measurement_kind=MEASUREMENT_KIND,
+                results=rows, study=metadata)
 
 
-def _run(args, config):
-    space = candidates(config)
-    identity = _identity(config, args.seed, space)
-    # A single categorical parameter enumerates legal tuples only. A Cartesian
-    # product of the three dimensions would include unbalanced designs.
-    indices = list(range(len(space)))
-    sampler = optuna.samplers.GridSampler({"design": indices}, seed=args.seed) if indices else None
-    study = _open_study(args.db, args.name, identity, sampler)
+def _make_sampler(args, space):
+    indices = list(range(len(space))) if space else []
+    if args.sampler == "grid":
+        # A single categorical parameter enumerates legal tuples only. A Cartesian
+        # product of the three dimensions would include unbalanced designs.
+        return optuna.samplers.GridSampler({"design": indices}, seed=args.seed) if indices else None
+    if args.sampler == "pure-nsga2":
+        # ask()/tell() driver: GridSampler forbids manual tell() outside
+        # optimize(); RandomSampler simply honours the single-choice
+        # suggest_categorical() the driver passes, so proposal control stays
+        # entirely with the pure-Python NSGA-II proposer below.
+        return optuna.samplers.RandomSampler(seed=args.seed)
+    if args.sampler == "nsga2":
+        return optuna.samplers.NSGAIISampler(seed=args.seed)
+    if args.sampler == "motpe":
+        return optuna.samplers.MOTPESampler(seed=args.seed)
+    if args.sampler == "qehvi":
+        try:
+            import botorch  # noqa: F401
+        except ImportError:
+            raise ValueError("qehvi sampler needs BoTorch: pip install botorch") from None
+        return optuna.integration.BoTorchSampler(seed=args.seed)
+    raise ValueError(f"unsupported sampler {args.sampler!r}")
 
+
+def _objective(config, space, indices):
     def objective(trial):
         index = trial.suggest_categorical("design", indices)
         try:
@@ -98,15 +169,105 @@ def _run(args, config):
             raise optuna.TrialPruned()
         trial.set_user_attr("result", row)
         return values
+    return objective
+
+
+def _run_pure_nsga2(study, args, config, space, indices):
+    """Drive additional trials through the pure-Python NSGA-II proposer.
+
+    Zero third-party search dependencies: non-dominated sorting + crowding
+    distance (tools/neon_abo.py) choose the next legal design tuple, which is
+    recorded through ``optuna.trial.create_trial + study.add_trial`` with the
+    *full* constant ``design`` distribution (keeping the distribution
+    fingerprint static across trials), so ``_report`` and resume semantics of
+    the grid path are untouched. Pruned (filtered) evaluations consume budget
+    exactly as in v1.
+    """
+    distribution = optuna.distributions.CategoricalDistribution(tuple(indices))
+    tried = {t.params["design"] for t in study.trials if "design" in t.params}
+    remaining = [i for i in indices if i not in tried]
+    quota = min(args.trials, len(remaining))
+    objectives = [(t.user_attrs["result"]["aggregate_tps"], -t.user_attrs["result"]["usd"])
+                  for t in study.trials
+                  if t.state == TrialState.COMPLETE and "result" in t.user_attrs]
+    stale = 0
+    best_hv = 0.0
+
+    def record(state, chosen, values, result=None, error=None):
+        user_attrs = {}
+        if result is not None:
+            user_attrs["result"] = result
+        if error is not None:
+            user_attrs["error"] = error
+        study.add_trial(optuna.trial.create_trial(
+            values=values, params={"design": chosen},
+            distributions={"design": distribution}, state=state,
+            user_attrs=user_attrs,
+        ))
+
+    while quota > 0 and remaining:
+        chosen = remaining[0]
+        if objectives:
+            fronts = non_dominated_sort(objectives)
+            front = fronts[0]
+            pts = [objectives[i] for i in front]
+            crowd = crowding_distance(pts, list(range(len(pts))))
+            # Crowding-distance exemplar: propose the untried design nearest
+            # the least crowded front member to extend search into sparse
+            # regions of the objective space (exploration tie-break).
+            exemplar = min(range(len(pts)), key=lambda i: crowd[i])
+            nearest = min(remaining, key=lambda i: abs(i - front[exemplar]))
+            chosen = nearest
+        remaining.remove(chosen)
+        try:
+            row = evaluate(config, space[chosen])
+            if row is None:
+                record(TrialState.PRUNED, chosen, values=None)
+                quota -= 1
+                continue
+            json.dumps(row, allow_nan=False)
+            record(TrialState.COMPLETE, chosen, values=(row["aggregate_tps"], row["usd"]),
+                   result=row)
+            objectives.append((row["aggregate_tps"], -row["usd"]))
+        except Exception as exc:
+            record(TrialState.FAIL, chosen, values=None,
+                   error=f"{type(exc).__name__}: {exc}")
+            quota -= 1
+            continue
+        quota -= 1
+        if args.early_stop_freeze is not None and objectives:
+            # Hypervolume progress monitor: stop after N stale attempts.
+            hv = hypervolume_indicator(
+                objectives, ref=[0.0, -max(-o[1] for o in objectives) - 1.0])
+            if hv > best_hv:
+                best_hv = hv
+                stale = 0
+            else:
+                stale += 1
+            if stale >= args.early_stop_freeze:
+                break
+
+
+def _run(args, config):
+    space = candidates(config)
+    identity = _identity(config, args.seed, space)
+    indices = list(range(len(space)))
+    sampler = _make_sampler(args, space)
+    study = _open_study(args.db, args.name, identity, sampler)
+    objective = _objective(config, space, indices)
 
     # A restarted GridSampler can repeat a point if asked past exhaustion.
     previous = len(study.trials)
     remaining = len(space) - previous
     try:
-        if remaining > 0:
+        if remaining > 0 and args.sampler == "pure-nsga2":
+            _run_pure_nsga2(study, args, config, space, indices)
+        elif remaining > 0:
             study.optimize(objective, n_trials=min(args.trials, remaining), catch=(EvaluationError,))
     finally:
-        report = _report(study, identity)
+        report = _report(study, identity,
+                         hv_ref=(args.hv_ref_tps, args.hv_ref_usd)
+                         if args.hv_ref_tps is not None else None)
         tmp = None
         try:
             with NamedTemporaryFile(mode="w", dir=args.output.parent, encoding="utf-8", delete=False) as f:
@@ -136,11 +297,23 @@ def main():
     parser.add_argument("--max-area", type=float)
     parser.add_argument("--min-tps", type=float, default=0.0)
     parser.add_argument("--scenario", choices=("low", "base", "high"), default="base")
+    parser.add_argument("--sampler", choices=SAMPLER_CHOICES, default="grid",
+                        help="grid (default, unchanged), pure-nsga2, or Optuna nsga2/motpe/qehvi")
+    parser.add_argument("--early-stop-freeze", type=int, default=None, metavar="N",
+                        help="pure-nsga2: stop after N consecutive non-improving attempts")
+    parser.add_argument("--hv-ref-tps", type=float, default=None,
+                        help="hypervolume reference point, throughput dimension")
+    parser.add_argument("--hv-ref-usd", type=float, default=None,
+                        help="hypervolume reference point, cost dimension")
     args = parser.parse_args()
     optuna.logging.set_verbosity(optuna.logging.ERROR)
     try:
         if args.trials < 1 or not 0 <= args.seed < 2**32 or not args.name.strip():
             raise ValueError("expected positive trials, unsigned 32-bit seed and nonempty name")
+        if args.early_stop_freeze is not None and args.early_stop_freeze < 1:
+            raise ValueError("early-stop-freeze must be a positive integer")
+        if (args.hv_ref_tps is None) != (args.hv_ref_usd is None):
+            raise ValueError("hv-ref-tps and hv-ref-usd must be given together")
         config = Config(context=args.context, ghz=args.ghz, seeds=args.seeds,
                         streams=tuple(args.streams), max_usd=args.max_usd, max_area=args.max_area,
                         minimum=args.min_tps, scenario=args.scenario)
