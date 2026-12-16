@@ -14,7 +14,11 @@ detailed_route -output_drc drc.rpt
 if {![design_is_routed]} { error "Detailed route left unrouted nets in $top" }
 check_antennas -report_file antenna.rpt
 utl::metric_int route__antenna_violation_count [ant::antenna_violation_count]
-filler_placement {FILLER_ASAP7_75t_R FILLERxp5_ASAP7_75t_R}
+set fillers {}
+foreach vt {R L SL} {
+    lappend fillers FILLER_ASAP7_75t_${vt} FILLERxp5_ASAP7_75t_${vt}
+}
+filler_placement $fillers
 global_connect
 check_asap7_power_grid
 report_asap7_cell_metrics
