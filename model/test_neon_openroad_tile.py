@@ -330,3 +330,46 @@ def test_live_openroad_view_load_verification(
     log_text = (out_dir / "check_views.log").read_text(encoding="utf-8")
     assert "NEON_VIEWS_OK" in log_text
     assert "created 1 library cells" in log_text
+
+
+@pytest.mark.parametrize("pdk", ["asap7", "sky130"])
+def test_v2_tcl_and_metrics21_emission(tmp_path: Path, pdk: str) -> None:
+    out_dir = tmp_path / f"v2_{pdk}"
+    manifest = run_tile_pnr(
+        design=f"v2_tile_{pdk}",
+        pdk=pdk,
+        num_macros=4,
+        macro_depth=256,
+        macro_width=64,
+        compute_area_um2=4000.0 if pdk == "asap7" else 180000.0,
+        clock_period_ns=1.5 if pdk == "asap7" else 10.0,
+        out_dir=out_dir,
+        dry_run=True,
+    )
+
+    assert manifest["measurement_kind"] == "pre_route_estimate"
+    metrics_path = Path(manifest["artifacts"]["metrics_json"])
+    assert metrics_path.is_file()
+    metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+    assert metrics["metrics_version"] == "METRICS2.1"
+    assert metrics["measurement_kind"] == "pre_route_estimate"
+    assert metrics["design__name"] == f"v2_tile_{pdk}"
+    assert metrics["design__pdk"] == pdk
+    assert metrics["design__die__area"] > 0
+    assert metrics["floorplan__overlap_count"] == 0
+
+    pnr_tcl = (out_dir / "run_tile_pnr.tcl").read_text(encoding="utf-8")
+    _assert_balanced_braces(pnr_tcl)
+    for cmd in (
+        "pdngen",
+        "repair_timing -setup -hold",
+        "extract_parasitics",
+        "write_spef",
+        "write_abstract_lef",
+        "write_timing_model",
+        "write_verilog",
+    ):
+        assert cmd in pnr_tcl, f"Missing v2 command {cmd!r} in run_tile_pnr.tcl"
+    # Post-CTS and post-GRT repair_timing -setup -hold must both appear
+    assert pnr_tcl.count("repair_timing -setup -hold") >= 2
+

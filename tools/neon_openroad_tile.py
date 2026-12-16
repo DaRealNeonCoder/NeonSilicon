@@ -51,6 +51,12 @@ class TilePdkConfig:
     default_tech_lef: str
     default_std_lef: str
     default_std_libs: tuple[str, ...]
+    power_net: str = "VDD"
+    ground_net: str = "VSS"
+    tapcell_master: str = ""
+    endcap_master: str = ""
+    tapcell_distance: float = 25.0
+    filler_cells: tuple[str, ...] = ()
 
 
 TILE_PDKS: dict[str, TilePdkConfig] = {
@@ -73,6 +79,12 @@ TILE_PDKS: dict[str, TilePdkConfig] = {
             "asap7sc7p5t_SEQ_RVT_TT_nldm_220123.lib",
             "asap7sc7p5t_SIMPLE_RVT_TT_nldm_211120.lib",
         ),
+        power_net="VDD",
+        ground_net="VSS",
+        tapcell_master="TAPCELL_ASAP7_75t_R",
+        endcap_master="TAPCELL_ASAP7_75t_R",
+        tapcell_distance=25.0,
+        filler_cells=("FILLER_ASAP7_75t_R", "FILLERxp5_ASAP7_75t_R"),
     ),
     "sky130": TilePdkConfig(
         name="sky130",
@@ -89,6 +101,19 @@ TILE_PDKS: dict[str, TilePdkConfig] = {
         default_tech_lef="sky130_fd_sc_hd__nom.tlef",
         default_std_lef="sky130_fd_sc_hd.lef",
         default_std_libs=("sky130_fd_sc_hd__tt_025C_1v80.lib",),
+        power_net="VPWR",
+        ground_net="VGND",
+        tapcell_master="sky130_fd_sc_hd__tapvpwrvgnd_1",
+        endcap_master="sky130_fd_sc_hd__decap_3",
+        tapcell_distance=13.0,
+        filler_cells=(
+            "sky130_fd_sc_hd__fill_1",
+            "sky130_fd_sc_hd__fill_2",
+            "sky130_fd_sc_hd__decap_3",
+            "sky130_fd_sc_hd__decap_4",
+            "sky130_fd_sc_hd__decap_6",
+            "sky130_fd_sc_hd__decap_8",
+        ),
     ),
 }
 
@@ -189,10 +214,14 @@ def resolve_pdk_views(pdk: str) -> dict[str, Any]:
 
         tech_lef = None
         std_lef = None
+        extra_std_lefs: list[Path] = []
         std_libs: list[Path] = []
         make_tracks = None
         set_rc = None
         rcx_rules = None
+        global_connect_tcl = None
+        pdn_strategy_tcl = None
+        tapcell_tcl = None
 
         for base in search_dirs:
             if not base.is_dir():
@@ -201,6 +230,11 @@ def resolve_pdk_views(pdk: str) -> dict[str, Any]:
                 tech_lef = _first_existing(sorted(base.glob("asap7_tech_1x_*.lef")))
             if std_lef is None:
                 std_lef = _first_existing(sorted(base.glob("asap7sc7p5t_*_R_*.lef")))
+            if not extra_std_lefs:
+                for vt in ("L", "SL"):
+                    vt_lef = _first_existing(sorted(base.glob(f"asap7sc7p5t_*_{vt}_*.lef")))
+                    if vt_lef is not None:
+                        extra_std_lefs.append(vt_lef)
             if not std_libs:
                 found_libs = sorted(base.glob("asap7sc7p5t_*_RVT_TT_nldm_*.lib"))
                 if found_libs:
@@ -217,6 +251,16 @@ def resolve_pdk_views(pdk: str) -> dict[str, Any]:
                 cand = base / "rcx_patterns.rules"
                 if cand.is_file():
                     rcx_rules = cand
+            if global_connect_tcl is None:
+                cand = base / "global_connect.tcl"
+                if cand.is_file():
+                    global_connect_tcl = cand
+            if pdn_strategy_tcl is None:
+                pdn_strategy_tcl = _first_existing(sorted(base.glob("*grid_strategy*.tcl")))
+            if tapcell_tcl is None:
+                cand = base / "tapcell.tcl"
+                if cand.is_file():
+                    tapcell_tcl = cand
 
         found = tech_lef is not None and std_lef is not None and len(std_libs) > 0
         fallback_root = Path(f"$PLATFORM/{pdk}")
@@ -224,10 +268,14 @@ def resolve_pdk_views(pdk: str) -> dict[str, Any]:
             "found": found,
             "tech_lef": str(tech_lef or (fallback_root / cfg.default_tech_lef)),
             "std_lef": str(std_lef or (fallback_root / cfg.default_std_lef)),
+            "extra_std_lefs": [str(p) for p in extra_std_lefs],
             "std_libs": [str(p) for p in std_libs] if std_libs else [str(fallback_root / lib) for lib in cfg.default_std_libs],
             "make_tracks_tcl": str(make_tracks) if make_tracks else None,
             "set_rc_tcl": str(set_rc) if set_rc else None,
             "rcx_rules": str(rcx_rules) if rcx_rules else None,
+            "global_connect_tcl": str(global_connect_tcl) if global_connect_tcl else None,
+            "pdn_strategy_tcl": str(pdn_strategy_tcl) if pdn_strategy_tcl else None,
+            "tapcell_tcl": str(tapcell_tcl) if tapcell_tcl else None,
             "tech_lef_exists": tech_lef is not None,
             "std_lef_exists": std_lef is not None,
             "std_libs_exist": len(std_libs) > 0,
@@ -247,16 +295,27 @@ def resolve_pdk_views(pdk: str) -> dict[str, Any]:
     ])
 
     hd_dirs: list[Path] = []
+    openlane_dirs: list[Path] = []
     for root in roots:
         hd_dirs.extend([
             root / "sky130A" / "libs.ref" / "sky130_fd_sc_hd",
             root / "libs.ref" / "sky130_fd_sc_hd",
             root,
         ])
+        openlane_dirs.extend([
+            root / "sky130A" / "libs.tech" / "openlane",
+            root / "libs.tech" / "openlane",
+        ])
+        versions_dir = root / "versions"
+        if versions_dir.is_dir():
+            for ver in sorted(versions_dir.iterdir(), reverse=True):
+                hd_dirs.append(ver / "sky130A" / "libs.ref" / "sky130_fd_sc_hd")
+                openlane_dirs.append(ver / "sky130A" / "libs.tech" / "openlane")
 
     tech_lef = None
     std_lef = None
     std_libs = []
+    rcx_rules = None
     for hd in hd_dirs:
         if not hd.is_dir():
             continue
@@ -278,16 +337,30 @@ def resolve_pdk_views(pdk: str) -> dict[str, Any]:
             if tt_lib is not None:
                 std_libs = [tt_lib]
 
+    for ol_dir in openlane_dirs:
+        if not ol_dir.is_dir():
+            continue
+        if rcx_rules is None:
+            rcx_rules = _first_existing([
+                ol_dir / "rules.openrcx.sky130A.nom.magic",
+                ol_dir / "rules.openrcx.sky130A.nom.calibre",
+                ol_dir / "rules.openrcx.sky130A.nom.spef_extractor",
+            ])
+
     found = tech_lef is not None and std_lef is not None and len(std_libs) > 0
     fallback_hd = Path("$PDK_ROOT/sky130A/libs.ref/sky130_fd_sc_hd")
     return {
         "found": found,
         "tech_lef": str(tech_lef or (fallback_hd / "techlef" / cfg.default_tech_lef)),
         "std_lef": str(std_lef or (fallback_hd / "lef" / cfg.default_std_lef)),
+        "extra_std_lefs": [],
         "std_libs": [str(p) for p in std_libs] if std_libs else [str(fallback_hd / "lib" / cfg.default_std_libs[0])],
         "make_tracks_tcl": None,
         "set_rc_tcl": None,
-        "rcx_rules": None,
+        "rcx_rules": str(rcx_rules) if rcx_rules else None,
+        "global_connect_tcl": None,
+        "pdn_strategy_tcl": None,
+        "tapcell_tcl": None,
         "tech_lef_exists": tech_lef is not None,
         "std_lef_exists": std_lef is not None,
         "std_libs_exist": len(std_libs) > 0,
@@ -415,6 +488,82 @@ def generate_check_views_tcl(
     return "\n".join(lines)
 
 
+def generate_pdn_tcl_lines(
+    pdk: str,
+    pdk_views: dict[str, Any],
+    *,
+    include_macros: bool = True,
+) -> list[str]:
+    """Emit OpenROAD global_connect, tapcell, PDN grid definition, and pdngen Tcl lines."""
+    cfg = TILE_PDKS[pdk]
+    lines: list[str] = ["# Power delivery network (PDN), global connections, and tapcells"]
+
+    if pdk == "asap7":
+        if pdk_views.get("global_connect_tcl"):
+            lines.append(f"source {_tcl_quote(pdk_views['global_connect_tcl'])}")
+        else:
+            lines.extend([
+                "add_global_connection -net {VDD} -inst_pattern {.*} -pin_pattern {^VDD$} -power",
+                "add_global_connection -net {VDD} -inst_pattern {.*} -pin_pattern {^VDDPE$}",
+                "add_global_connection -net {VDD} -inst_pattern {.*} -pin_pattern {^VDDCE$}",
+                "add_global_connection -net {VSS} -inst_pattern {.*} -pin_pattern {^VSS$} -ground",
+                "add_global_connection -net {VSS} -inst_pattern {.*} -pin_pattern {^VSSE$}",
+            ])
+        lines.append(
+            f"tapcell -distance {cfg.tapcell_distance:g} "
+            f"-tapcell_master {cfg.tapcell_master} -endcap_master {cfg.endcap_master}"
+        )
+        lines.append("global_connect")
+        if pdk_views.get("pdn_strategy_tcl"):
+            lines.append(f"source {_tcl_quote(pdk_views['pdn_strategy_tcl'])}")
+        else:
+            lines.extend([
+                "set_voltage_domain -name {CORE} -power {VDD} -ground {VSS}",
+                "define_pdn_grid -name {top} -voltage_domains {CORE} -pins {M6}",
+                "add_pdn_stripe -grid {top} -layer {M1} -width {0.018} -pitch {0.54} -offset {0} -followpins",
+                "add_pdn_stripe -grid {top} -layer {M2} -width {0.018} -pitch {0.54} -offset {0} -followpins",
+                "add_pdn_stripe -grid {top} -layer {M5} -width {0.12} -spacing {0.072} -pitch {5.4} -offset {0.300}",
+                "add_pdn_stripe -grid {top} -layer {M6} -width {0.288} -spacing {0.096} -pitch {5.4} -offset {0.513}",
+                "add_pdn_connect -grid {top} -layers {M1 M2}",
+                "add_pdn_connect -grid {top} -layers {M2 M5}",
+                "add_pdn_connect -grid {top} -layers {M5 M6}",
+            ])
+            if include_macros:
+                lines.extend([
+                    "define_pdn_grid -name {CORE_macro_grid_1} -voltage_domains {CORE} -macro -orient {R0 R180 MX MY} -halo {1.9 1.9 1.9 1.9} -default",
+                    "add_pdn_connect -grid {CORE_macro_grid_1} -layers {M4 M5}",
+                    "define_pdn_grid -name {CORE_macro_grid_2} -voltage_domains {CORE} -macro -orient {R90 R270 MXR90 MYR90} -halo {1.9 1.9 1.9 1.9} -default",
+                    "add_pdn_connect -grid {CORE_macro_grid_2} -layers {M4 M5}",
+                ])
+        lines.append("pdngen")
+        return lines
+
+    # sky130
+    lines.extend([
+        "add_global_connection -net {VPWR} -inst_pattern {.*} -pin_pattern {^VPWR$} -power",
+        "add_global_connection -net {VPWR} -inst_pattern {.*} -pin_pattern {^VPB$}",
+        "add_global_connection -net {VGND} -inst_pattern {.*} -pin_pattern {^VGND$} -ground",
+        "add_global_connection -net {VGND} -inst_pattern {.*} -pin_pattern {^VNB$}",
+        f"tapcell -distance {cfg.tapcell_distance:g} "
+        f"-tapcell_master {cfg.tapcell_master} -endcap_master {cfg.endcap_master}",
+        "global_connect",
+        "set_voltage_domain -name {CORE} -power {VPWR} -ground {VGND}",
+        "define_pdn_grid -name {stdcell_grid} -voltage_domains {CORE} -pins {met5}",
+        "add_pdn_stripe -grid {stdcell_grid} -layer {met1} -width {0.48} -pitch {5.44} -offset {0} -followpins",
+        "add_pdn_stripe -grid {stdcell_grid} -layer {met4} -width {1.6} -spacing {1.6} -pitch {27.2} -offset {5.0}",
+        "add_pdn_stripe -grid {stdcell_grid} -layer {met5} -width {1.6} -spacing {1.6} -pitch {27.2} -offset {5.0}",
+        "add_pdn_connect -grid {stdcell_grid} -layers {met1 met4}",
+        "add_pdn_connect -grid {stdcell_grid} -layers {met4 met5}",
+    ])
+    if include_macros:
+        lines.extend([
+            "define_pdn_grid -name {macro_grid} -voltage_domains {CORE} -macro -orient {R0 R180 MX MY} -halo {2.0 2.0 2.0 2.0} -default",
+            "add_pdn_connect -grid {macro_grid} -layers {met4 met5}",
+        ])
+    lines.append("pdngen")
+    return lines
+
+
 def generate_run_tile_pnr_tcl(
     design: str,
     pdk: str,
@@ -426,12 +575,12 @@ def generate_run_tile_pnr_tcl(
     clock_period_ns: float,
     pdk_views: dict[str, Any],
 ) -> str:
-    """Emit a complete, ready-to-run OpenROAD PnR + STA Tcl driver."""
+    """Emit a complete, ready-to-run OpenROAD PnR + PDN + OpenRCX + Abstract Tcl driver."""
     cfg = TILE_PDKS[pdk]
     period_str = f"{clock_period_ns:.6g}"
 
     lines = [
-        f"# Generated by tools/neon_openroad_tile.py (design: {design}, pdk: {pdk})",
+        f"# Generated by tools/neon_openroad_tile.py v2 (design: {design}, pdk: {pdk})",
         "set out_dir [file dirname [file normalize [info script]]]",
         f'set design "{design}"',
         "",
@@ -470,6 +619,14 @@ def generate_run_tile_pnr_tcl(
 
     if pdk_views.get("set_rc_tcl"):
         lines.append(f"source {_tcl_quote(pdk_views['set_rc_tcl'])}")
+    elif pdk == "sky130":
+        lines.extend([
+            "set_wire_rc -signal -layer met2",
+            "set_wire_rc -clock -layer met5",
+        ])
+
+    lines.append("")
+    lines.extend(generate_pdn_tcl_lines(pdk, pdk_views, include_macros=True))
 
     lines.extend([
         "",
@@ -479,33 +636,103 @@ def generate_run_tile_pnr_tcl(
         f"  create_clock -name clk -period {period_str} [get_ports clk]",
         "}",
         "",
-        "# 5. Placement, clock tree synthesis, and routing",
+        "# 5. Placement, pre-CTS repair, CTS, and post-CTS timing repair",
         f"set_routing_layers -signal {cfg.signal_layers} -clock {cfg.clock_layers}",
         f"set_global_routing_layer_adjustment {cfg.signal_layers} 0.25",
         f"place_pins -hor_layers {cfg.hor_layers} -ver_layers {cfg.ver_layers}",
         "global_placement -density 0.55",
         "estimate_parasitics -placement",
+        "repair_design",
+        "detailed_placement",
+        "repair_timing -setup",
         "detailed_placement",
         f"clock_tree_synthesis -buf_list {{{cfg.cts_buf_list}}} -root_buf {cfg.cts_root_buf}",
         "set_propagated_clock [all_clocks]",
         "detailed_placement",
+        "estimate_parasitics -placement",
+        "repair_timing -setup -hold",
+        "detailed_placement",
         "check_placement",
+        "",
+        "# 6. Global routing, post-GRT timing repair, detailed routing, and fillers",
         'global_route -guide_file [file join $out_dir "route.guide"]',
         "estimate_parasitics -global_routing",
+        "repair_timing -setup -hold",
+        "detailed_placement",
+        'global_route -guide_file [file join $out_dir "route.guide"]',
         'detailed_route -output_drc [file join $out_dir "drc.rpt"]',
+    ])
+    if cfg.filler_cells:
+        filler_list = " ".join(cfg.filler_cells)
+        lines.append(f"filler_placement {{{filler_list}}}")
+    lines.append("global_connect")
+
+    lines.extend([
         "",
-        "# 6. Signoff timing & area reports",
+        "# 7. OpenRCX parasitic extraction and post-route SPEF annotation",
+    ])
+    if pdk_views.get("rcx_rules"):
+        lines.append(f"extract_parasitics -ext_model_file {_tcl_quote(pdk_views['rcx_rules'])}")
+    else:
+        lines.append("extract_parasitics")
+    lines.extend([
+        'write_spef [file join $out_dir "${design}.spef"]',
+        'read_spef [file join $out_dir "${design}.spef"]',
+        "",
+        "# 8. Signoff timing, area reports, and hardened macro abstract emission",
         "report_design_area",
         "report_wns",
         "report_tns",
+        "report_worst_slack -max -digits 3",
+        "report_worst_slack -min -digits 3",
         "report_checks -path_delay max -digits 3",
         "report_checks -path_delay min -digits 3",
         'write_db [file join $out_dir "routed.odb"]',
         'write_def [file join $out_dir "routed.def"]',
+        'write_verilog [file join $out_dir "${design}.nl.v"]',
+        'write_abstract_lef -bloat_occupied_layers [file join $out_dir "${design}.lef"]',
+        'write_timing_model -library_name $design -cell_name $design [file join $out_dir "${design}.lib"]',
         'puts "NEON_TILE_PNR_DONE $design"',
         "",
     ])
     return "\n".join(lines)
+
+
+def build_metrics21(
+    *,
+    design: str,
+    pdk: str,
+    measurement_kind: str,
+    floorplan_report: dict[str, Any],
+    clock_period_ns: float,
+    pnr_bundle: dict[str, Any],
+    abstract_lef: str | Path | None = None,
+    abstract_lib: str | Path | None = None,
+) -> dict[str, Any]:
+    """Build a METRICS2.1-compatible metrics dictionary with explicit measurement_kind."""
+    pnr = pnr_bundle.get("pnr") or {}
+    metrics: dict[str, Any] = {
+        "metrics_version": "METRICS2.1",
+        "measurement_kind": measurement_kind,
+        "design__name": design,
+        "design__pdk": pdk,
+        "design__die__area": floorplan_report.get("die_area_um2"),
+        "design__core__area": floorplan_report.get("core_area_um2"),
+        "design__instance__area__stdcell": floorplan_report.get("compute_area_um2"),
+        "design__instance__utilization": round(float(floorplan_report.get("target_util", 0.0)), 4),
+        "design__instance__count__macros": floorplan_report.get("num_macros"),
+        "design__instance__count__stdcell": pnr.get("cell_count"),
+        "floorplan__macro_area_pct": floorplan_report.get("macro_area_pct"),
+        "floorplan__overlap_count": floorplan_report.get("overlap_count"),
+        "clock__period__ns": clock_period_ns,
+        "timing__setup__ws": pnr.get("wns_ns"),
+        "timing__setup__tns": pnr.get("tns_ns"),
+        "route__drc_errors": pnr.get("drc_violations"),
+        "route__antenna_violations": pnr.get("antenna_violations"),
+        "macro__abstract__lef": str(abstract_lef) if abstract_lef else None,
+        "macro__abstract__lib": str(abstract_lib) if abstract_lib else None,
+    }
+    return metrics
 
 
 def verify_openroad_views(
@@ -705,9 +932,35 @@ def run_tile_pnr(
         encoding="utf-8",
     )
 
+    # Rule of Iron: only mark post_route_extracted when actual routed+extracted
+    # artifacts exist; tile planning / view-load checks are pre_route_estimate.
+    routed_spef_path = root / f"{design}.spef"
+    abstract_lef_path = root / f"{design}.lef"
+    abstract_lib_path = root / f"{design}.lib"
+    is_extracted = (
+        routed_spef_path.is_file()
+        and abstract_lef_path.is_file()
+        and abstract_lib_path.is_file()
+    )
+    measurement_kind = "post_route_extracted" if is_extracted else "pre_route_estimate"
+
+    metrics_path = root / "metrics.json"
+    metrics_payload = build_metrics21(
+        design=design,
+        pdk=pdk,
+        measurement_kind=measurement_kind,
+        floorplan_report=floorplan_report,
+        clock_period_ns=clock_period_ns,
+        pnr_bundle=bundle,
+        abstract_lef=abstract_lef_path if abstract_lef_path.is_file() else None,
+        abstract_lib=abstract_lib_path if abstract_lib_path.is_file() else None,
+    )
+    _write_json(metrics_path, metrics_payload)
+
     manifest_path = root / "tile_pnr_manifest.json"
     manifest: dict[str, Any] = {
         "model_kind": "openroad_tile_pnr",
+        "measurement_kind": measurement_kind,
         "design": design,
         "pdk": pdk,
         "macro_name": macro_name,
@@ -749,6 +1002,7 @@ def run_tile_pnr(
             "ring_counts": floorplan_report["ring_counts"],
         },
         "pnr_report": bundle,
+        "metrics": metrics_payload,
         "artifacts": {
             "lef": str(macro_lef),
             "lib": str(macro_lib),
@@ -764,6 +1018,7 @@ def run_tile_pnr(
             "check_views_log": str(check_views_log) if check_views_log else None,
             "pnr_report_bundle_json": str(bundle_json_path),
             "pnr_dashboard_html": str(dashboard_html_path),
+            "metrics_json": str(metrics_path),
             "manifest_json": str(manifest_path),
         },
     }
