@@ -23,7 +23,7 @@
 
 | Item / Track | Owned Files | Agent / Session | Status | Updated (UTC) |
 | --- | --- | --- | --- | --- |
-| A1 ASAP7 multi-corner closure | Isolated worktree on codex/asap7-phase-a1, tools/bench_asap7.sh, tools/bench_grid.sh, tools/route_grid.sh, tools/grid_*.tcl, tools/asap7* | Codex | done on codex/asap7-phase-a1 (dc14c43) | 2026-12-16 13:27:13 |
+| A1 ASAP7 multi-corner closure | tools/bench_asap7.sh, tools/bench_grid.sh, tools/route_grid.sh, tools/grid_*.tcl, tools/asap7*, roadmap and README | Codex (codex/asap7-phase-a1) | done (848157c, two-block replay verified) | 2026-12-16 13:27:00 |
 | A2 `USE_SLANG` repo-wide | `asic/*/config.json`, `neon_mxdot/syn/synth.tcl` (not the A1-owned ASAP7 scripts) | Hermes Phase A (subagent) | done — 13/13 configs; LibreLane 3.0.17 e2m1_mul gf180mcuD slang run PPA delta 0 vs baseline, synth step 36.6 s → 4.3 s | 2026-12-16 13:56:00 |
 | A3 Unified signoff cockpit & METRICS2.1 backbone | `tools/neon_signoff.py`, `model/test_neon_signoff.py`, `tools/neon_flow.py`, `tools/neon_pnr_report.py` | Hermes Phase A (subagent) | done — 14-gate scorecard CLI/API + flow/PnR-report integration; 51 pytest pass; real e2m1_mul & rmsnorm runs FAIL honestly on STA/DRV | 2026-12-16 13:56:00 |
 | A4 Static lint / CDC / RDC engine | `tools/neon_lint_cdc.py`, `model/test_neon_lint_cdc.py` | Hermes Phase A (subagent) | done — pyslang 12.2.0 engine; 9 pytest pass; real async_fifo 0 findings, gpt_oss_soc 30 dead-module warnings, neongrid_fabric 22 (representative scope) | 2026-12-16 13:56:00 |
@@ -230,7 +230,7 @@ Every Part 2 milestone must prove itself by **measurably upgrading our real hard
 ### Phase A — Commercial Baseline Hardening & Quick PPA Wins (Weeks 1–3)
 *Goal: Unlock all dormant commercial-grade capabilities in LibreLane 3.0.17, OpenROAD, OpenSTA, and Yosys, and close open violations on existing SKY130/ASAP7 blocks.*
 
-- [ ] **A1. Full ASAP7 Flow Upgrade (`tools/route_grid.sh`, `tools/grid_route.tcl`, `tools/bench_asap7.sh`, `tools/bench_grid.sh`):** Fetch SHA-256-pinned `AO`/`OA` + `LVT`/`SLVT` + `SS`/`FF` ASAP7 libraries; add `repair_timing -setup`, useful-skew CTS, multi-Vt sizing, `pdngen`, and METRICS2.1 `metrics.json` output. Re-benchmark `grid_acc` & `mxdot_fma`.
+- [x] **A1. Full ASAP7 Flow Upgrade (`tools/route_grid.sh`, `tools/grid_route.tcl`, `tools/bench_asap7.sh`, `tools/bench_grid.sh`):** merged from `codex/asap7-phase-a1` (848157c): SHA-256-pinned AO/OA + LVT/SLVT + SS/FF ASAP7 libraries, `repair_timing -setup`, useful-skew CTS, multi-Vt sizing, `pdngen`, METRICS2.1 `metrics.json`; both blocks pass router DRC and extracted setup/hold at TT/SS/FF (TT Fmax +38.9% / +35.4%).
 - [x] **A2. Enable `USE_SLANG` Repo-Wide:** `"USE_SLANG": true` is on all 13 `asic/*/config.json`; `neon_mxdot/syn/synth.tcl` uses yosys-slang `read_slang` when present (fallback `read_verilog -sv`). *(ASAP7 scripts owned by A1 `codex/asap7-phase-a1` — not touched here.)*
 - [x] **A3. Unified Signoff Cockpit (`tools/neon_signoff.py`):** METRICS2.1 validation + 14-gate scorecard (PASS/FAIL/SKIPPED/MISSING, `measurement_kind` on every record, fail-closed gates); integrated into `neon_pnr_report.py` (dashboard section, `--scorecard`) and `neon_flow.py` (always writes `signoff_scorecard.json` + `signoff_report.html`).
 - [~] **A4. Static Lint & CDC/RDC Engine (`tools/neon_lint_cdc.py`):** `pyslang` 12.2.0 elaborated-AST engine implemented and run on `async_fifo`, `gpt_oss_soc`, `neongrid_fabric`; **not yet wired into `make lint` / CI** (Makefile/CI untouched to avoid colliding with other sessions).

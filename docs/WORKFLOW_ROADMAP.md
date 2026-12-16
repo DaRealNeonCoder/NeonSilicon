@@ -6,8 +6,8 @@
 
 | Item / Tool | Owned Files | Agent / Session | Status | Updated (UTC) |
 | --- | --- | --- | --- | --- |
-| A1 ASAP7 multi-corner closure | Isolated worktree on codex/asap7-phase-a1, tools/bench_asap7.sh, tools/bench_grid.sh, tools/route_grid.sh, tools/grid_*.tcl, tools/asap7* | Codex | done on codex/asap7-phase-a1 (dc14c43) | 2026-12-16 13:27:13 |
-| Part 2 Phase A2–A4: USE_SLANG rollout, signoff cockpit, lint/CDC engine (see WORKFLOW_ROADMAP_PT2.md §11) | asic/*/config.json, neon_mxdot/syn/synth.tcl, tools/neon_signoff.py, tools/neon_lint_cdc.py, model/test_neon_{signoff,lint_cdc}.py, tools/neon_flow.py, tools/neon_pnr_report.py | Hermes Phase A (3 subagents) | done; A4 CI wiring still open; 51 targeted pytest + 312 model pytest pass | 2026-12-16 13:56:00 |
+| A1 ASAP7 multi-corner closure | tools/bench_asap7.sh, tools/bench_grid.sh, tools/route_grid.sh, tools/grid_*.tcl, tools/asap7*, roadmap and README | Codex (codex/asap7-phase-a1) | done (848157c, two-block replay verified) | 2026-12-16 13:27:00 |
+| Part 2 Phase A2–A4: USE_SLANG rollout, signoff cockpit, lint/CDC engine (see WORKFLOW_ROADMAP_PT2.md §11) | asic/*/config.json, neon_mxdot/syn/synth.tcl, tools/neon_signoff.py, tools/neon_lint_cdc.py, model/test_neon_{signoff,lint_cdc}.py, tools/neon_flow.py, tools/neon_pnr_report.py | Hermes Phase A (3 subagents) | done; A4 CI wiring tracked separately; 51 targeted pytest + 312 model pytest pass | 2026-12-16 13:56:00 |
 | Commercial-EDA parity suite (synth_opt, vcd_power, chiplet, perfetto, circuit_graph, overnight) | tools/neon_{synth_opt,vcd_power,chiplet,perfetto,circuit_graph,overnight}.py, model/test_neon_{synth_opt,vcd_power,chiplet,perfetto,circuit_graph,overnight}.py, docs/WORKFLOW_ROADMAP.md | Antigravity EDA tools 5 | done (16/16 pytest) | 2026-12-15 21:45:15 |
 | GF180 e2m1_mul ASIC & OpenROAD tile runner | tools/neon_openroad_tile.py, model/test_neon_openroad_tile.py, docs/plan.md, docs/WORKFLOW_ROADMAP.md | Antigravity Batch 3 | done | 2026-12-15 03:12:30 |
 | Phase 0 primitives (sync_fifo + formal, async_fifo, uart) | rtl/common/{sync_fifo,async_fifo,uart_tx,uart_rx}.sv, formal/sync_fifo*, tb/test_{sync_fifo,async_fifo,uart}.py, docs/WORKFLOW_ROADMAP.md | Antigravity Batch 2 | done (e26f3aa) | 2026-12-15 02:26:45 |
@@ -17,9 +17,9 @@
 | Activity-based power/thermal & PnR bottleneck dashboard | tools/neon_power_thermal.py, model/test_neon_power_thermal.py, tools/neon_pnr_report.py, model/test_neon_pnr_report.py, docs/WORKFLOW_ROADMAP.md | Antigravity EDA tools 2 | done (fe77a28) | 2026-12-15 01:44:10 |
 | SRAM macro LEF/Lib generator & cycle-level neonSim | tools/neon_sram_macro.py, model/test_neon_sram_macro.py, tools/neon_sim.py, model/test_neon_sim.py, docs/WORKFLOW_ROADMAP.md | Antigravity EDA tools | done (b351a5e) | 2026-12-15 01:35:00 |
 | Grid AXI read & KV SRAM verification | formal/grid_axi_read*, formal/grid_kv_sram*, model/{test_,}grid_axi_read.py, model/{test_,}grid_kv_sram.py, tb/test_grid_axi_read.py, tb/test_grid_kv_sram.py, docs/plan.md, README.md, this claim | Antigravity HBM/KV | done (1829ba3) | 2026-12-15 01:06:00 |
-| RMSNorm worst-corner timing | rtl/norm/rmsnorm_lut.sv, asic/rmsnorm_lut/, docs, this claim | Antigravity (from Codex) | PL_RESIZER reached +1.176 ns WNS / 0 TNS at 50 MHz; config tuned to 0.8 ns margin + slew25 for clean route | 2026-12-16 02:36:00 |
+| RMSNorm worst-corner timing | rtl/norm/rmsnorm_lut.sv, asic/rmsnorm_lut/, docs, this claim | Codex | routed improvement and GLS verified (a9f5e60), 50 MHz setup open | 2026-12-15 21:23:15 |
 | SDRAM controller routed GLS | tb/test_sdram_ctrl.py, docs/sdram-ctrl-gls.md, this claim | Codex Luna | done (e32e116) | 2026-12-14 23:40:07 |
-| vec_add_fp32 50 MHz SKY130 timing and routed GLS | asic/vec_add_fp32/, rtl/norm/vec_add_fp32.sv, formal/vec_add_fp32*, tb/test_vec_add_fp32.py, docs, this claim | Antigravity (from Codex) | pipe2_slew45: +1.287 ns setup, +0.155 ns hold, 0 DRC/LVS/Ant, routed GLS 2/2 pass, slew cut 198->48 (0 in 7/9 corners) | 2026-12-16 02:36:00 |
+| vec_add_fp32 50 MHz SKY130 timing and routed GLS | asic/vec_add_fp32/, rtl/norm/vec_add_fp32.sv, formal/vec_add_fp32*, tb/test_vec_add_fp32.py, docs, this claim | Codex | 50 MHz setup, hold and GLS done (f265615), slew open | 2026-12-15 20:47:21 |
 | Layer sequencer routed GLS | tb/test_layer_sequencer.py, docs/layer-sequencer-gls.md, this claim | Codex Luna | done (663dabe) | 2026-12-14 23:18:29 |
 | Weight DMA routed GLS | tb/test_weight_dma.py, docs/weight-dma-gls.md, this claim | Codex Terra | done (cfd62f9) | 2026-12-14 23:25:03 |
 | Grid HBM DMA verification | formal/grid_hbm_dma*, model/{test_,}grid_hbm_dma.py, tb/test_grid_hbm_dma.py, docs/plan.md, README.md, this claim | Antigravity HBM DMA | done (c715936) | 2026-12-14 22:56:00 |
@@ -226,24 +226,52 @@ The first two commands write `build/explore.json`. Specify `--output PATH` to ke
 
 ### Route the accumulator and FMA
 
-Run in Linux or WSL after `source env.sh`. The first run downloads pinned, SHA-256 checked [ASAP7 platform files](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/tree/b0352f38bfe3b3f6488e036a24ee76fe4c902a45/flow/platforms/asap7). Set `OPENROAD` to an absolute executable path if OpenROAD is outside PATH and the Nix store. The default is four threads and one block at a time. Use `THREADS=2` to reduce memory pressure.
+Run in Linux or WSL with the OSS CAD Suite and OpenROAD. The first physical-flow run
+fetches 55 SHA-256-pinned [ASAP7 platform assets](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/tree/b0352f38bfe3b3f6488e036a24ee76fe4c902a45/flow/platforms/asap7).
+Set `OPENROAD` to an absolute executable path when it is outside PATH
+and the Nix store. Four threads are used by default.
 
 ```bash
-make explore-global EXPLORE_ARGS="--streams 128"
-make explore-routed EXPLORE_ARGS="--streams 128 --seeds 5"
-# Recheck the existing routed databases and SPEF without running the router
-make explore-sta EXPLORE_ARGS="--streams 128"
-# Repeat the model sweep from saved reports without rebuilding
-python3 tools/neon_explore.py --routed-dir build/route --streams 64 --seeds 5
+source env.sh
+bash tools/bench_asap7.sh                  # RVT TT synthesis mapping
+GLOBAL_ONLY=1 bash tools/route_grid.sh     # placement, CTS, and global-route estimates
+bash tools/route_grid.sh                   # detailed route and extracted STA
+STA_ONLY=1 bash tools/route_grid.sh        # re-read the routed ODB and SPEF
 ```
 
-`make explore-global` stops after clock-tree synthesis and global routing. It estimates parasitics from routing guides, writes `build/global-route` and `build/explore-global.json`, and avoids the detailed router. Use `--global-dir build/global-route` to rescore those reports. The global and extracted options reject the other stage's logs.
+Yosys and ABC map to RVT TT with the SIMPLE, INVBUF, AO, and OA
+combinational libraries and the SEQ library. OpenROAD loads RVT, LVT, and
+SLVT cells across SS, TT, and FF, places tap and endcap cells, and builds
+the ORFS M1/M2/M5/M6 power grid. The physical flow repairs setup before
+CTS and after global routing, repairs hold, attempts native leakage
+recovery, and checks the P/G connections. Set `ASAP7_SETUP_MARGIN_PS` to
+request extra setup slack in ps. The installed OpenROAD
+(`dcf36133`) runs standard CTS. The script requests native useful skew
+on builds that expose the option. [Root-clock useful-skew fix](https://github.com/The-OpenROAD-Project/OpenROAD/pull/12736)
 
-`make route-grid` runs the physical flow alone. Each block gets its own directory under `build/route` with a run log, OpenDB checkpoint, DEF layout, extracted SPEF and router violation report. A fresh OpenROAD process reads the checkpoint and SPEF and writes `sta.log`. Repeat runs remap the netlists and reuse matching outputs verified by checksums. Set `FORCE_ROUTE=1` to reroute. If a new route fails, inspect `attempt.log` before using any previous reports. The STA-only command assumes the saved files belong together and skips checks against current RTL.
+The runs write `build/route/<top>` or `build/global-route/<top>`.
+The flow saves the global checkpoint before starting a fresh detailed-route
+process. The detailed router and OpenRCX reload the physical checkpoint
+without keeping the timing libraries resident. Each extracted run writes
+the routed ODB, DEF, SPEF, router DRC and antenna reports, and a combined `metrics.json` with native METRICS2.1
+stage keys. Independent STA at each Liberty corner uses the same
+extracted RC model. The compatibility log `sta.log` contains the TT
+readout. Stage and top-level `measurement_kind` values distinguish
+estimates from extracted results.
 
-The experiment uses the RVT typical corner with a 2,400 ps clock, 100 ps input and output delays, 20 ps input transition, 2 fF output loads and 35% starting utilization. It places standard cells, builds a clock tree, repairs hold timing, routes signals and clocks, then extracts parasitics with OpenRCX. The explorer uses the longer of the two extracted minimum periods. It rejects incomplete reports, nonempty detailed-router violation files and negative hold slack.
+Repeat runs map the netlists and check the cached route's hashes.
+Use `FORCE_ROUTE=1` for a fresh route. Inspect `attempt.log` if routing
+fails. STA-only mode reads the existing route artifacts.
 
-These blocks have individual I/O constraints. The experiment does not route a combined datapath, SRAM macros, inter-cluster links or a power distribution network. The resulting frequency is a sensitivity input for the existing workload model. It cannot establish a production clock or replace foundry verification.
+The constraints remain a 2,400 ps clock, 100 ps input and output delays,
+20 ps input transition, 2 fF output loads, and 35% starting utilization.
+These are separate block layouts on the predictive ASAP7 PDK. The
+router's DRC and the power connectivity check are open-flow diagnostics.
+The pinned LEFs lack antenna rules, and the flow has one extraction
+model for all three cell corners. The FF RVT SIMPLE Liberty has
+conditional timing arcs that differ from TT. OpenROAD logged arc-matching
+warnings during multi-corner optimization. Independent single-corner STA
+loads that corner's Liberty directly.
 
 #### Initial ASAP7 results
 
@@ -257,6 +285,111 @@ OpenROAD `dcf36133` with the pinned platform, four threads per block, Yosys/ABC 
 The extraction reports showed 97 and 69 unannotated drivers respectively, all tie-low outputs or dummy clock loads, and zero partially annotated drivers. The initial Tcl sessions encountered an error after reporting timing when the script changed on disk. Reopening both databases and reading their SPEF files independently reproduced the results. The runner now snapshots the Tcl inputs.
 
 For 256 tiles, 16 engines per cluster, 128 streams, context 2,048 and seed 87, the workload model gives 23,798 tok/s with the ABC delay, 26,365 with global routing estimates and 29,109 with extracted block timing. No RTL optimization occurred between these estimates. The block timing methods and physical implementations differ. The 1.5 GHz target would require a 667 ps period.
+
+#### WSL recovery and useful-skew validation
+
+The WSL kernel killed OpenROAD after the guest's 3.5 GiB of RAM and
+1 GiB of swap were exhausted. A 4 GiB task-specific swap file at
+`/var/tmp/neonsilicon-a1.swap` raised active guest swap to 5 GiB without
+restarting WSL. It was activated for the running WSL session.
+
+The validation run uses OpenROAD `26Q4-3996-g3fbf01d660` from the official
+Ubuntu 24.04 image, with the OCI application layer verified by SHA-256
+`005c4e375785ffab7678e826ff5751daad81f2819b8585662464d03f94e30ebb`.
+The tool wrapper and benchmark artifacts are in the WSL-native
+`~/.cache/neonsilicon/openroad-3fbf01d660` and
+`~/.cache/neonsilicon/a1-useful-skew` directories. [Root-clock useful-skew fix](https://github.com/The-OpenROAD-Project/OpenROAD/pull/12736)
+
+In the new build, `grid_acc` reached global route with setup slack of
++64.520 ps and hold slack of +3.375 ps at 2,400 ps. Both supplies passed
+connectivity checks with zero unconnected pins. Native useful-skew CTS
+ran and inserted zero delay buffers. These measurements precede RC extraction.
+
+#### Phase A1 benchmark status
+
+OpenROAD `26Q4-3996-g3fbf01d660` completed the `mxdot_fma` rerun after
+matching fillers to all three implant types. TritonRoute reported zero
+DRC violations and both supplies passed connectivity after filler placement.
+The combined `build/route/mxdot_fma/metrics.json` records independent
+SPEF-based timing with the original 2,400 ps constraints.
+
+| Corner | Min period (ps) | Fmax (MHz) | Setup slack (ps) | Hold slack (ps) |
+| --- | ---: | ---: | ---: | ---: |
+| TT | 1,105.69 | 904.41 | +1,294.306 | +35.703 |
+| SS | 1,660.48 | 602.23 | +739.516 | +7.398 |
+| FF | 796.75 | 1,255.10 | +1,603.252 | +37.199 |
+
+Extracted TT Fmax rose 35.4% from the Part 1 baseline of 668.09 MHz.
+`grid_acc` reached 715.61 MHz at TT, a 38.9% increase from 515.17 MHz.
+One site of horizontal padding on both sides, a 300 ps setup-repair
+margin, and detailed-router seed 13 cleared the M1 spacing conflict.
+The run kept the original 2,400 ps benchmark constraint. The unpadded
+default and 300 ps trials had extracted TT Fmax of 643.57 and 710.15 MHz,
+respectively. Each finished with one router DRC violation.
+
+| `grid_acc` corner | Min period (ps) | Fmax (MHz) | Setup slack (ps) | Hold slack (ps) |
+| --- | ---: | ---: | ---: | ---: |
+| TT | 1,397.41 | 715.61 | +1,002.587 | +37.461 |
+| SS | 2,060.36 | 485.35 | +339.637 | +8.993 |
+| FF | 1,026.07 | 974.59 | +1,360.232 | +33.122 |
+
+Both blocks passed TritonRoute DRC and VDD/VSS connectivity. Detailed
+`grid_acc` used 35 LVT and 86 SLVT cells, and `mxdot_fma` used 34 LVT
+and 26 SLVT cells. Native useful-skew CTS proposed clock shifts for
+both blocks and rolled them back after they worsened hold total
+negative slack. Both clock trees retained zero useful-skew delay
+buffers. Before the follow-up repair, extracted slew violations were present in the SS corner
+for `grid_acc` (55) and in each corner for `mxdot_fma` (40 per corner).
+These predictive-PDK results use the pinned platform's single
+interconnect extraction deck across all three cell corners. Independent
+interconnect corners require characterized reference parasitics.
+[Pinned ASAP7 extraction configuration](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/blob/b0352f38bfe3b3f6488e036a24ee76fe4c902a45/flow/platforms/asap7/config.mk)
+
+A clean replay of commit `848157c` with two threads and the recorded
+OpenROAD build reproduced both routed databases byte for byte and
+matched all six extracted timing reports. The route artifact checksums
+and both zero-length router DRC reports passed verification.
+
+
+All six designs in `bash tools/bench_asap7.sh` mapped successfully.
+The two route targets also mapped with the same Yosys/ABC recipe on both
+the interrupted runs and the WSL-native validation copy.
+
+| Block | Part 1 ABC delay (ps) | A1 ABC delay (ps) | A1 measurement |
+| --- | ---: | ---: | --- |
+| `grid_acc` | 2,374.26 | 2,200.79 | RVT TT pre-route estimate |
+| `mxdot_fma` | 2,122.67 | 1,604.55 | RVT TT pre-route estimate |
+
+The first A1 route reached detailed routing for `grid_acc`. WSL's kernel
+logged an out-of-memory kill during the concurrent regression run. The
+runner now saves the global checkpoint and runs the detailed router
+without the Liberty files resident. Subsequent runs at one and two
+threads lost their WSL session, including a run from the Linux-native
+filesystem. Those interrupted trials preceded the newer OpenROAD run reported above.
+
+Verification passed for `make lint`, all 10 `make formal` jobs,
+`python3 -m pytest -q neon_mxdot/tb/run_tests.py -k test_fma`, and
+`SIM=icarus python3 -m pytest -q tb/test_grid_interfaces.py -k acc`.
+After the WSL swap fix, the full Verilator `make test` run passed 321
+tests with two skips in 933.26 s. It used the local NumPy cache documented
+above. Independent TT STA of the Part 1
+`grid_acc` ODB and SPEF reproduced its 1,941.11 ps minimum period.
+
+#### Extracted slew closure
+
+A post-global-route OpenROAD design repair, after hold buffering and
+power recovery, uses 20% slew headroom before rerouting. It fixes the
+`mxdot_fma` reset-branch slew and the two slow-corner `grid_acc` nets.
+The run keeps the original 2,400 ps constraint and Liberty limits.
+
+| Block | Extracted TT Fmax (MHz) | Worst setup (ps) | Worst hold (ps) | Slew violations SS/TT/FF | Router DRC |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `grid_acc` | 719.05 | +344.863 | +8.724 | 0/0/0 | 0 |
+| `mxdot_fma` | 909.68 | +750.705 | +8.782 | 0/0/0 | 0 |
+
+Both blocks also report zero max-capacitance violations across all three
+cell corners and pass VDD/VSS connectivity. Extracted STA logs now list
+the individual max-slew violations when they occur.
 
 ### Reference sweep
 

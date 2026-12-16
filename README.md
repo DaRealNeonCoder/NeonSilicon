@@ -73,6 +73,11 @@ The [Verilator cache benchmark](docs/sim-cache.md#include-aware-benchmark)
 passed 157 tests per run and reused all 19 eligible builds. Wall time fell
 from 581.363 s cold to 105.317 s warm (5.52× faster).
 
+The ASAP7 A1 benchmark measured extracted TT Fmax of 719.05 MHz for
+`grid_acc` (+39.6%) and 909.68 MHz for `mxdot_fma` (+36.2%). Both
+passed router DRC and extracted setup, hold, and max slew at TT, SS, and FF.
+[ASAP7 benchmark results](docs/WORKFLOW_ROADMAP.md#phase-a1-benchmark-status)
+
 | Block | Simulation | Formal | SKY130 HD Area | Signoff / Notes |
 |---|---|---|---|---|
 | `e2m1_mul` (`rtl/mx/`) | all 4,096 inputs match golden | proven at W=8, W=16 | 3,633 µm² (72 × 83 µm die) | DRC/LVS/antenna clean, 126 MHz ECP5-85F |
