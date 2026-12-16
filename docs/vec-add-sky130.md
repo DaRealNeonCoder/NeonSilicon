@@ -82,3 +82,42 @@ The equivalence check proves both RTL configurations return the same bits
 and tags for arbitrary operands with an always-ready consumer, accounting
 for the extra cycle. Model-based simulation checks the arithmetic contract
 and covers backpressure with seeded input streams.
+
+## Part 2 A5 — 50 MHz DRV closure attempt (2026-12-16)
+
+A full nine-corner LibreLane 3.0.17 run (`asic/vec_add_fp32/runs/vec_clean50`)
+with `USE_SLANG: true` and `SYNTH_PARAMETERS: ["PIPE_STAGES=2"]` in
+`asic/vec_add_fp32/config.json` closed setup and hold at 50 MHz and cut the
+remaining DRV violations:
+
+| Metric | Previous (`pipe2_slew45`) | `vec_clean50` |
+| --- | ---: | ---: |
+| Worst setup slack | +1.287 ns | +1.046 ns |
+| Worst hold slack | +0.155 ns | +0.177 ns |
+| Setup violations | 0 | 0 |
+| Hold violations | 0 | 0 |
+| Max-slew violations | 48 | 61 |
+| Max-cap violations | 0 | 0 |
+| Max-fanout violations | 117 | 1 |
+
+The run used `SYNTH_STRATEGY: "DELAY 2"`, `FP_CORE_UTIL: 45`,
+`PL_TARGET_DENSITY_PCT: 55`, `MAX_FANOUT_CONSTRAINT: 10`,
+`MAX_TRANSITION_CONSTRAINT: 0.75`, resizer setup margins 0.25 / 2.3 ns,
+`DESIGN_REPAIR_MAX_SLEW_PCT: 20`, `RUN_POST_GRT_DESIGN_REPAIR: false`,
+`GRT_DESIGN_REPAIR_MAX_SLEW_PCT/CAP_PCT: 10`, and
+`RUN_HEURISTIC_DIODE_INSERTION: false`. Magic DRC, KLayout DRC, LVS, XOR
+and antenna checks all reported 0 violations across the nine corners.
+
+Remaining open: 61 max-slew violations in the slow corners (`max_ss_100C_1v60`
+61; other corners 0) and 1 max-fanout violation — so the A5 "0 slew"
+target is not yet met. Runs that raised `DESIGN_REPAIR_MAX_SLEW_PCT` to 45
+(with `MAX_FANOUT_CONSTRAINT` 8-10) entered a non-converging
+`RepairDesignPostGPL` buffering loop and exhausted the 3.5 GB WSL memory
+budget, so the lower repair cap is kept.
+
+Reproduce:
+
+```bash
+bash asic/librelane.sh librelane -p sky130A -j 1 -c DRT_THREADS=2 \
+    --run-tag vec_clean50 asic/vec_add_fp32/config.json
+```

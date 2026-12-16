@@ -59,3 +59,41 @@ RMSNORM_LUT_NETLIST="$PWD/asic/rmsnorm_lut/runs/half-select-50mhz/final/nl/rmsno
 The tests cover 315 directed and seeded inverse-square-root inputs and a
 128-element scaling vector with activation outliers. Gate simulation does
 not apply SDF delays. LibreLane reports provide nine-corner timing.
+
+## Part 2 A5 — 50 MHz DRV closure attempt (2026-12-16)
+
+A full nine-corner LibreLane 3.0.17 run (`asic/rmsnorm_lut/runs/rms_a5_final`)
+with `USE_SLANG: true` and the tuned `asic/rmsnorm_lut/config.json` improved
+every open metric relative to `v1_sky130`, but setup at 50 MHz is still open:
+
+| Metric | `v1_sky130` | `rms_a5_final` |
+| --- | ---: | ---: |
+| Worst setup slack | −2.547 ns | −1.708 ns |
+| Worst hold slack | +0.173 ns | +0.174 ns |
+| Setup violations (all corners) | 335 | 314 (slow corners only: 114 max_ss, 108 nom_ss, 92 min_ss) |
+| Hold violations | 0 | 0 |
+| Max-slew violations | 1781 | 175 (175 max_ss, 44 nom_ss) |
+| Max-cap violations | 0 | 14 |
+| Max-fanout violations | 493 | 0 |
+
+Configuration: `SYNTH_STRATEGY: "DELAY 2"`, `FP_CORE_UTIL: 45`,
+`PL_TARGET_DENSITY_PCT: 55`, `MAX_FANOUT_CONSTRAINT: 25`,
+`MAX_TRANSITION_CONSTRAINT: 1.4`, resizer setup margins 0.8 / 0.8 ns,
+`DESIGN_REPAIR_MAX_SLEW_PCT: 25`, `RUN_POST_GRT_DESIGN_REPAIR: true`,
+`GRT_DESIGN_REPAIR_MAX_SLEW_PCT/CAP_PCT: 20`, `RUN_HEURISTIC_DIODE_INSERTION: false`.
+Magic DRC, KLayout DRC, LVS, XOR and antenna checks reported 0 violations.
+
+Remaining open: setup at 50 MHz (−1.708 ns worst slow corner, 314 violations)
+and 175 max-slew / 14 max-cap violations. A follow-up attempt with
+`SYNTH_STRATEGY: "DELAY 4"`, `FP_CORE_UTIL: 35`, `PL_TARGET_DENSITY_PCT: 45`
+and 1.5 ns resizer margins stalled in a non-converging PostCTS resizer loop
+(worst path `_9371_/D`, slack −0.769 ns, >1,400 iterations) and was aborted;
+RTL changes were avoided because the formal invariant fixes the exact
+FSM cycle states.
+
+Reproduce:
+
+```bash
+bash asic/librelane.sh librelane -p sky130A -j 1 -c DRT_THREADS=2 \
+    --run-tag rms_a5_final asic/rmsnorm_lut/config.json
+```
