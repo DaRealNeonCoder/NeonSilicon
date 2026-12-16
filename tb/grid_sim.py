@@ -13,6 +13,29 @@ import cocotb
 from cocotb_tools.runner import get_runner
 
 
+_COVERAGE_FLAGS = ("--coverage-line", "--coverage-toggle", "--coverage-user")
+
+
+def _coverage_enabled(coverage=None):
+    if coverage is not None:
+        return bool(coverage)
+    value = os.getenv("COVERAGE", "").strip().lower()
+    return value not in ("", "0", "false", "no", "off")
+
+
+def _collect_coverage(run_dir, top, module):
+    src = run_dir / "coverage.dat"
+    if not src.is_file():
+        return None
+    dest_dir = Path(os.getenv("NEON_COVERAGE_DIR") or "build/coverage/raw")
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    safe_top = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(top))
+    safe_mod = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(module))
+    dest = dest_dir / f"{safe_top}__{safe_mod}__{run_dir.name}.dat"
+    shutil.copy2(src, dest)
+    return dest
+
+
 def _preprocess(sources, build_dir, options):
     """Mirror cocotb's Verilator input options, letting Verilator resolve nested headers."""
     args = ["verilator", "-E", "--preproc-comments", "-cc", "-Mdir", str(build_dir),
@@ -45,7 +68,7 @@ def cache_key(sources, options, *, build_dir=None, build_options=None):
         allowed = {"hdl_toplevel", "parameters", "defines", "includes", "build_args",
                    "timescale", "always", "waves"}
         if build_options.keys() - allowed or any(
-            not re.fullmatch(r"-W(?:all|no-[A-Z0-9_]+)", arg)
+            not re.fullmatch(r"(?:-W(?:all|no-[A-Z0-9_]+)|--coverage(?:-(?:line|toggle|user))?)", arg)
             for arg in build_options.get("build_args", ())
         ):
             return None
@@ -104,13 +127,21 @@ def run_grid(build_dir, module, top, sources, **kwargs):
     run_sim(build_dir, module, top, sources, **kwargs)
 
 
-def run_sim(build_dir, module, top, sources, *, sim="verilator", extra_env=None, **kwargs):
+def run_sim(build_dir, module, top, sources, *, sim="verilator", extra_env=None,
+            coverage=None, **kwargs):
     """Run cocotb in a private directory, optionally appending JSONL cache telemetry."""
     start = perf_counter()
     trace = os.getenv("NEON_CACHE_TRACE") if sim == "verilator" else None
+    cov = sim == "verilator" and _coverage_enabled(coverage)
     runner = get_runner(sim)
     sources = list(sources)
     options = dict(hdl_toplevel=top, **kwargs)
+    if cov:
+        build_args = list(options.get("build_args", ()))
+        for flag in _COVERAGE_FLAGS:
+            if flag not in build_args:
+                build_args.append(flag)
+        options["build_args"] = build_args
     # Never trust a previous build or its results, even on a forced rebuild.
     Path(build_dir).mkdir(parents=True, exist_ok=True)
     run = Path(tempfile.mkdtemp(prefix="run-", dir=build_dir)).resolve()
@@ -136,9 +167,16 @@ def run_sim(build_dir, module, top, sources, *, sim="verilator", extra_env=None,
             runner.build(sources=sources, build_dir=run, **options)
             if key and key == cache_key(sources, signature, build_dir=run, build_options=options):
                 _publish(cache, key, binary)
-        runner.test(build_dir=run, hdl_toplevel=top, hdl_toplevel_lang="verilog",
-                    test_module=module, extra_env={} if extra_env is None else dict(extra_env))
+        saved_cov_env = os.environ.pop("COVERAGE", None) if (cov and (not extra_env or "COVERAGE" not in extra_env)) else None
+        try:
+            runner.test(build_dir=run, hdl_toplevel=top, hdl_toplevel_lang="verilog",
+                        test_module=module, extra_env={} if extra_env is None else dict(extra_env))
+        finally:
+            if saved_cov_env is not None:
+                os.environ["COVERAGE"] = saved_cov_env
     finally:
+        if cov:
+            _collect_coverage(run, top, module)
         if trace:
             event = dict(status=status, top=top, module=module, key=key, bypass_reason=reason,
                          bytes=binary.stat().st_size if binary.exists() else 0,

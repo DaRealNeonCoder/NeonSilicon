@@ -43,7 +43,29 @@ td span {display:block;font:11px/1.6 ui-monospace,monospace}
 .bar i {display:block;height:100%;background:var(--teal);border-radius:4px}
 .negative {color:#9a480e}
 .negative i {background:#c06f35}
-#note {margin-top:10px}
+#note,#cov-note,#hole-note {margin-top:10px}
+.cov-bar {min-width:110px}
+.cov-bar div {height:8px;background:#e5edee;border-radius:4px;overflow:hidden;margin-top:4px}
+.cov-bar i {display:block;height:100%;background:var(--teal);border-radius:4px}
+.cov-bar.warn i {background:#d9822b}
+.cov-bar.low i {background:#c83e37}
+.cov-bar.na i {background:#b8c6ca}
+.heatmap {display:flex;gap:2px;flex-wrap:wrap;max-width:220px;align-items:center;justify-content:flex-end}
+.hm {width:7px;height:14px;border-radius:2px;display:inline-block}
+.hm-0 {background:#d9483b}
+.hm-1 {background:#e09132}
+.hm-2 {background:#2ca58d}
+.hm-3 {background:#00765e}
+.badge {display:inline-block;padding:2px 7px;border-radius:999px;font:600 11px/1.4 ui-monospace,monospace;text-transform:uppercase}
+.badge-pass {background:#dff5ec;color:#16463e}
+.badge-fail {background:#fde8e6;color:#8f221b}
+.badge-na {background:#e8eef0;color:#4a606a}
+.badge-line {background:#fde8e6;color:#8f221b}
+.badge-toggle {background:#fff0da;color:#76460d}
+.badge-branch {background:#ede7fb;color:#4a2b82}
+.badge-user {background:#e3f2fd;color:#134b7a}
+.legend {display:flex;gap:10px;align-items:center;font-size:12px;color:var(--muted);flex-wrap:wrap;margin-top:8px}
+.legend span {display:inline-flex;gap:5px;align-items:center}
 details {margin:16px 2px}
 summary {cursor:pointer;font-weight:600}
 #versions {margin-top:10px}
@@ -54,6 +76,7 @@ summary {cursor:pointer;font-weight:600}
 <body>
 <header><div><b>neon<span>Silicon</span></b><small>Verilator / Regression suite</small></div></header>
 <main>
+  <div id="timing-root">
   <h1>Simulation timing</h1>
   <p id="tests"></p>
   <div class="tiles">
@@ -84,12 +107,70 @@ summary {cursor:pointer;font-weight:600}
     <p id="note" aria-live="polite"></p>
   </section>
   <details open><summary>Run details</summary><div id="versions"></div></details>
+  </div>
+  <div id="coverage-root" hidden>
+    <h1 id="cov-title">RTL coverage</h1>
+    <p id="cov-subtitle"></p>
+    <div class="tiles">
+      <article><small>Line coverage</small><strong id="cov-line"></strong><p id="cov-line-sub"></p></article>
+      <article><small>Toggle coverage</small><strong id="cov-toggle"></strong><p id="cov-toggle-sub"></p></article>
+      <article><small>Branch coverage</small><strong id="cov-branch"></strong><p id="cov-branch-sub"></p></article>
+      <article><small>Coverpoints / Gate</small><strong id="cov-user"></strong><p id="cov-gate-sub"></p></article>
+    </div>
+    <section>
+      <div class="flex">
+        <h2>Module coverage &amp; line heatmap</h2>
+        <div class="flex">
+          <label>Filter <input type="search" id="cov-filter" placeholder="Module or file"></label>
+          <label>Sort <select id="cov-sort">
+            <option value="line">Lowest line %</option>
+            <option value="toggle">Lowest toggle %</option>
+            <option value="holes">Most holes</option>
+            <option value="module">Module name</option>
+          </select></label>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i class="hm hm-0"></i>0 hits (hole)</span>
+        <span><i class="hm hm-1"></i>1-9 hits</span>
+        <span><i class="hm hm-2"></i>10-99 hits</span>
+        <span><i class="hm hm-3"></i>100+ hits</span>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Module / file</th><th>Line</th><th>Branch</th><th>Toggle</th><th>Coverpoints</th><th>Line heatmap</th></tr></thead>
+          <tbody id="cov-rows"></tbody>
+        </table>
+      </div>
+      <p id="cov-note" aria-live="polite"></p>
+    </section>
+    <section>
+      <div class="flex">
+        <h2>Coverage holes</h2>
+        <div class="flex">
+          <label>Type <select id="hole-kind">
+            <option value="all">All holes</option>
+            <option value="line">Uncovered lines</option>
+            <option value="toggle">Uncovered toggles</option>
+            <option value="branch">Uncovered branches</option>
+            <option value="user">Uncovered coverpoints</option>
+          </select></label>
+        </div>
+      </div>
+      <div class="scroll" id="hole-table">
+        <table>
+          <thead><tr><th>Module / file</th><th>Type</th><th>Line / range</th><th>Detail</th></tr></thead>
+          <tbody id="hole-rows"></tbody>
+        </table>
+      </div>
+      <p id="hole-note" aria-live="polite"></p>
+    </section>
+  </div>
 </main>
 <script type="application/json" id="report">__REPORT_JSON__</script>
 <script>
 const el = id => document.getElementById(id);
-const {current,baseline,warnings,warm_delta_pct} = JSON.parse(el("report").textContent);
-const [cold,warm] = current.runs;
+const {current,baseline,warnings,warm_delta_pct,coverage} = JSON.parse(el("report").textContent);
 const seconds = n => n.toLocaleString("en-US",{maximumFractionDigits:2})+" s";
 const put = (id,text) => { el(id).textContent = text; };
 function add(parent,tag,text="") {
@@ -98,64 +179,172 @@ function add(parent,tag,text="") {
   parent.append(node);
   return node;
 }
-put("tests",current.test+" · "+warm.summary.split(" in ")[0]);
-put("warm",seconds(warm.wall_s));
-put("saved",seconds(cold.wall_s-warm.wall_s)+" saved");
-put("cold",seconds(cold.wall_s));
-put("misses",cold.misses+" misses · "+cold.bypasses+" bypasses");
-put("speedup",(cold.wall_s/warm.wall_s).toFixed(2)+"×");
-put("hits",warm.hits+" hits");
-put("bytes",warm.bypasses+" bypasses · "+warm.cache_bytes.toLocaleString("en-US")+" bytes");
-if (baseline) {
-  el("comparison").hidden = false;
-  el("comparison").classList.toggle("warning",warnings.length>0);
-  const change = warnings.length ? "Direct comparison unavailable. "+warnings.join(" ")
-      : (warm_delta_pct>0 ? "+" : "")+warm_delta_pct.toFixed(2)+"% warm time change.";
-  put("comparison","Previous warm run "+seconds(baseline.runs[1].wall_s)+" · "+change+
-      " Wall time also depends on machine load and test mix.");
-}
-function details(label,report) {
-  const target = el("versions");
-  add(target,"b",label);
-  for (const run of report.runs)
-    add(target,"p",run.stage+" · "+run.summary+" · "+run.hits+" hits · "+run.misses+" misses · "+run.bypasses+" bypasses · "+run.cache_bytes.toLocaleString("en-US")+" bytes");
-  add(target,"p",Object.entries(report.versions).map(([k,v])=>k+" "+v).join(" · "));
-}
-details("Current",current);
-if (baseline) details("Previous",baseline);
-function draw() {
-  const metric = el("metric").value;
-  const filter = el("filter").value.trim().toLowerCase();
-  const rows = current.timings.filter(r => [r.top,r.module,r.key,r.bypass_reason].join(" ").toLowerCase().includes(filter))
-      .sort((a,b)=>b[metric]-a[metric]);
-  const peak = rows.reduce((n,r)=>Math.max(n,Math.abs(r[metric])),0);
-  put("axis",el("metric").selectedOptions[0].textContent);
-  el("rows").replaceChildren();
-  for (const r of rows) {
-    const tr = add(el("rows"),"tr");
-    const name = add(tr,"td");
-    add(name,"b",r.top);
-    const key = r.key ? r.key.slice(0,10) : "Bypass · "+(r.bypass_reason || "unknown");
-    add(name,"span",[r.module,key].filter(Boolean).join(" · ")).title = r.key || key;
-    add(tr,"td",r.calls);
-    for (const k of ["cold_s","warm_s","saved_s"]) {
-      const cell = add(tr,"td",r[k].toFixed(3));
-      if (k===metric) cell.style.fontWeight = "700";
-      if (r[k]<0) cell.className = "negative";
-    }
-    const bar = add(tr,"td");
-    bar.className = r[metric]<0 ? "bar negative" : "bar";
-    add(add(bar,"div"),"i").style.width = (peak ? Math.abs(r[metric])*100/peak : 0)+"%";
+if (current) {
+  const [cold,warm] = current.runs;
+  put("tests",current.test+" · "+warm.summary.split(" in ")[0]);
+  put("warm",seconds(warm.wall_s));
+  put("saved",seconds(cold.wall_s-warm.wall_s)+" saved");
+  put("cold",seconds(cold.wall_s));
+  put("misses",cold.misses+" misses · "+cold.bypasses+" bypasses");
+  put("speedup",(cold.wall_s/warm.wall_s).toFixed(2)+"×");
+  put("hits",warm.hits+" hits");
+  put("bytes",warm.bypasses+" bypasses · "+warm.cache_bytes.toLocaleString("en-US")+" bytes");
+  if (baseline) {
+    el("comparison").hidden = false;
+    el("comparison").classList.toggle("warning",warnings.length>0);
+    const change = warnings.length ? "Direct comparison unavailable. "+warnings.join(" ")
+        : (warm_delta_pct>0 ? "+" : "")+warm_delta_pct.toFixed(2)+"% warm time change.";
+    put("comparison","Previous warm run "+seconds(baseline.runs[1].wall_s)+" · "+change+
+        " Wall time also depends on machine load and test mix.");
   }
-  put("note",rows.length ? rows.length+" of "+current.timings.length+" groups · Times sum all calls per key. Bars show magnitude. Orange indicates extra time. Suite wall time also includes other tests and setup." : "No matching simulations.");
-}
-if (current.timings) {
-  el("filter").oninput = el("metric").onchange = draw;
-  draw();
+  function details(label,report) {
+    const target = el("versions");
+    add(target,"b",label);
+    for (const run of report.runs)
+      add(target,"p",run.stage+" · "+run.summary+" · "+run.hits+" hits · "+run.misses+" misses · "+run.bypasses+" bypasses · "+run.cache_bytes.toLocaleString("en-US")+" bytes");
+    add(target,"p",Object.entries(report.versions).map(([k,v])=>k+" "+v).join(" · "));
+  }
+  details("Current",current);
+  if (baseline) details("Previous",baseline);
+  function draw() {
+    const metric = el("metric").value;
+    const filter = el("filter").value.trim().toLowerCase();
+    const rows = current.timings.filter(r => [r.top,r.module,r.key,r.bypass_reason].join(" ").toLowerCase().includes(filter))
+        .sort((a,b)=>b[metric]-a[metric]);
+    const peak = rows.reduce((n,r)=>Math.max(n,Math.abs(r[metric])),0);
+    put("axis",el("metric").selectedOptions[0].textContent);
+    el("rows").replaceChildren();
+    for (const r of rows) {
+      const tr = add(el("rows"),"tr");
+      const name = add(tr,"td");
+      add(name,"b",r.top);
+      const key = r.key ? r.key.slice(0,10) : "Bypass · "+(r.bypass_reason || "unknown");
+      add(name,"span",[r.module,key].filter(Boolean).join(" · ")).title = r.key || key;
+      add(tr,"td",r.calls);
+      for (const k of ["cold_s","warm_s","saved_s"]) {
+        const cell = add(tr,"td",r[k].toFixed(3));
+        if (k===metric) cell.style.fontWeight = "700";
+        if (r[k]<0) cell.className = "negative";
+      }
+      const bar = add(tr,"td");
+      bar.className = r[metric]<0 ? "bar negative" : "bar";
+      add(add(bar,"div"),"i").style.width = (peak ? Math.abs(r[metric])*100/peak : 0)+"%";
+    }
+    put("note",rows.length ? rows.length+" of "+current.timings.length+" groups · Times sum all calls per key. Bars show magnitude. Orange indicates extra time. Suite wall time also includes other tests and setup." : "No matching simulations.");
+  }
+  if (current.timings) {
+    el("filter").oninput = el("metric").onchange = draw;
+    draw();
+  } else {
+    el("controls").hidden = el("table").hidden = true;
+    el("controls").style.display = "none";
+    put("note","This older report only recorded totals. Run make bench-sim-suite again to collect individual timings.");
+  }
 } else {
-  el("controls").hidden = el("table").hidden = true;
-  el("controls").style.display = "none";
-  put("note","This older report only recorded totals. Run make bench-sim-suite again to collect individual timings.");
+  el("timing-root").hidden = true;
+}
+if (coverage) {
+  el("coverage-root").hidden = false;
+  if (current) el("cov-title").style.marginTop = "28px";
+  const fmtPct = m => m.pct===null ? "n/a" : m.pct.toFixed(2)+"%";
+  const fmtRatio = m => m.hit+" / "+m.total+" covered";
+  const t = coverage.totals;
+  put("cov-subtitle",coverage.measurement_kind+" · "+coverage.modules.length+" modules · "+(coverage.inputs ? coverage.inputs.length : 0)+" inputs");
+  put("cov-line",fmtPct(t.line));
+  put("cov-line-sub",fmtRatio(t.line));
+  put("cov-toggle",fmtPct(t.toggle));
+  put("cov-toggle-sub",fmtRatio(t.toggle));
+  put("cov-branch",fmtPct(t.branch));
+  put("cov-branch-sub",fmtRatio(t.branch));
+  put("cov-user",fmtPct(t.user));
+  const gate = coverage.gates || {status:"NOT_CONFIGURED",failures:[]};
+  put("cov-gate-sub",fmtRatio(t.user)+" · Gate: "+gate.status);
+
+  function addMetricCell(tr,m) {
+    const td = add(tr,"td");
+    const cls = m.pct===null ? "cov-bar na" : m.pct<70 ? "cov-bar low" : m.pct<90 ? "cov-bar warn" : "cov-bar";
+    td.className = cls;
+    add(td,"b",fmtPct(m));
+    add(td,"span",m.hit+"/"+m.total);
+    add(add(td,"div"),"i").style.width = (m.pct===null ? 0 : m.pct)+"%";
+  }
+  function addHeatmapCell(tr,lineHits) {
+    const td = add(tr,"td");
+    const wrap = add(td,"div");
+    wrap.className = "heatmap";
+    const entries = Object.entries(lineHits || {}).sort((a,b)=>Number(a[0])-Number(b[0]));
+    const maxCells = 120;
+    const step = entries.length > maxCells ? Math.ceil(entries.length / maxCells) : 1;
+    for (let i=0;i<entries.length;i+=step) {
+      const slice = entries.slice(i,i+step);
+      const minHits = slice.reduce((acc,x)=>Math.min(acc,x[1]),Infinity);
+      const cell = add(wrap,"i");
+      cell.className = "hm "+(minHits===0 ? "hm-0" : minHits<10 ? "hm-1" : minHits<100 ? "hm-2" : "hm-3");
+      cell.title = slice.length===1 ? "Line "+slice[0][0]+": "+slice[0][1]+" hits"
+          : "Lines "+slice[0][0]+"-"+slice[slice.length-1][0]+": min "+minHits+" hits";
+    }
+    if (!entries.length) add(wrap,"span","No line data");
+  }
+  function holeCount(m) {
+    return (m.uncovered_lines||[]).length+(m.uncovered_branches||[]).length+(m.uncovered_toggles||[]).length+(m.uncovered_user||[]).length;
+  }
+  function drawCoverage() {
+    const filter = el("cov-filter").value.trim().toLowerCase();
+    const sortBy = el("cov-sort").value;
+    const mods = coverage.modules.filter(m => (m.module+" "+m.file).toLowerCase().includes(filter));
+    const val = pct => pct===null ? 101 : pct;
+    mods.sort((a,b)=>{
+      if (sortBy==="line") return val(a.line.pct)-val(b.line.pct) || a.module.localeCompare(b.module);
+      if (sortBy==="toggle") return val(a.toggle.pct)-val(b.toggle.pct) || a.module.localeCompare(b.module);
+      if (sortBy==="holes") return holeCount(b)-holeCount(a) || a.module.localeCompare(b.module);
+      return a.module.localeCompare(b.module);
+    });
+    el("cov-rows").replaceChildren();
+    for (const m of mods) {
+      const tr = add(el("cov-rows"),"tr");
+      const name = add(tr,"td");
+      add(name,"b",m.module);
+      add(name,"span",m.file);
+      addMetricCell(tr,m.line);
+      addMetricCell(tr,m.branch);
+      addMetricCell(tr,m.toggle);
+      addMetricCell(tr,m.user);
+      addHeatmapCell(tr,m.line_hits);
+    }
+    put("cov-note",mods.length ? mods.length+" of "+coverage.modules.length+" modules shown." : "No matching modules.");
+  }
+  const allHoles = [];
+  const h = coverage.holes || {};
+  for (const x of (h.uncovered_lines || []))
+    allHoles.push({module:x.module,file:x.file,kind:"line",loc:(x.ranges||[]).join(", "),detail:x.count+" uncovered line(s)"});
+  for (const x of (h.uncovered_toggles || []))
+    allHoles.push({module:x.module,file:x.file,kind:"toggle",loc:"line "+x.line,detail:x.signal});
+  for (const x of (h.uncovered_branches || []))
+    allHoles.push({module:x.module,file:x.file,kind:"branch",loc:"line "+x.line,detail:x.label});
+  for (const x of (h.uncovered_user || []))
+    allHoles.push({module:x.module,file:x.file,kind:"user",loc:"line "+x.line,detail:x.label});
+  function drawHoles() {
+    const kind = el("hole-kind").value;
+    const rows = kind==="all" ? allHoles : allHoles.filter(x=>x.kind===kind);
+    el("hole-rows").replaceChildren();
+    for (const r of rows) {
+      const tr = add(el("hole-rows"),"tr");
+      const name = add(tr,"td");
+      add(name,"b",r.module);
+      add(name,"span",r.file);
+      const badgeCell = add(tr,"td");
+      const b = add(badgeCell,"span",r.kind);
+      b.className = "badge badge-"+r.kind;
+      add(tr,"td",r.loc);
+      add(tr,"td",r.detail);
+    }
+    el("hole-table").hidden = rows.length===0;
+    put("hole-note",rows.length ? rows.length+" coverage hole(s) listed." : "No coverage holes for this filter.");
+  }
+  el("cov-filter").oninput = el("cov-sort").onchange = drawCoverage;
+  el("hole-kind").onchange = drawHoles;
+  drawCoverage();
+  drawHoles();
 }
 </script>
 </body>
