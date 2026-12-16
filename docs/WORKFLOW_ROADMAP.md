@@ -6,6 +6,7 @@
 
 | Item / Tool | Owned Files | Agent / Session | Status | Updated (UTC) |
 | --- | --- | --- | --- | --- |
+| A1 ASAP7 multi-corner closure | Isolated worktree on codex/asap7-phase-a1; tools/bench_asap7.sh, tools/bench_grid.sh, tools/route_grid.sh, tools/grid_*.tcl, tools/asap7* | Codex | in progress | 2026-12-16 02:24:06 |
 | Commercial-EDA parity suite (synth_opt, vcd_power, chiplet, perfetto, circuit_graph, overnight) | tools/neon_{synth_opt,vcd_power,chiplet,perfetto,circuit_graph,overnight}.py, model/test_neon_{synth_opt,vcd_power,chiplet,perfetto,circuit_graph,overnight}.py, docs/WORKFLOW_ROADMAP.md | Antigravity EDA tools 5 | done (16/16 pytest) | 2026-12-15 21:45:15 |
 | GF180 e2m1_mul ASIC & OpenROAD tile runner | tools/neon_openroad_tile.py, model/test_neon_openroad_tile.py, docs/plan.md, docs/WORKFLOW_ROADMAP.md | Antigravity Batch 3 | done | 2026-12-15 03:12:30 |
 | Phase 0 primitives (sync_fifo + formal, async_fifo, uart) | rtl/common/{sync_fifo,async_fifo,uart_tx,uart_rx}.sv, formal/sync_fifo*, tb/test_{sync_fifo,async_fifo,uart}.py, docs/WORKFLOW_ROADMAP.md | Antigravity Batch 2 | done (e26f3aa) | 2026-12-15 02:26:45 |
@@ -15,9 +16,9 @@
 | Activity-based power/thermal & PnR bottleneck dashboard | tools/neon_power_thermal.py, model/test_neon_power_thermal.py, tools/neon_pnr_report.py, model/test_neon_pnr_report.py, docs/WORKFLOW_ROADMAP.md | Antigravity EDA tools 2 | done (fe77a28) | 2026-12-15 01:44:10 |
 | SRAM macro LEF/Lib generator & cycle-level neonSim | tools/neon_sram_macro.py, model/test_neon_sram_macro.py, tools/neon_sim.py, model/test_neon_sim.py, docs/WORKFLOW_ROADMAP.md | Antigravity EDA tools | done (b351a5e) | 2026-12-15 01:35:00 |
 | Grid AXI read & KV SRAM verification | formal/grid_axi_read*, formal/grid_kv_sram*, model/{test_,}grid_axi_read.py, model/{test_,}grid_kv_sram.py, tb/test_grid_axi_read.py, tb/test_grid_kv_sram.py, docs/plan.md, README.md, this claim | Antigravity HBM/KV | done (1829ba3) | 2026-12-15 01:06:00 |
-| RMSNorm worst-corner timing | rtl/norm/rmsnorm_lut.sv, asic/rmsnorm_lut/, docs, this claim | Codex | routed improvement and GLS verified (a9f5e60), 50 MHz setup open | 2026-12-15 21:23:15 |
+| RMSNorm worst-corner timing | rtl/norm/rmsnorm_lut.sv, asic/rmsnorm_lut/, docs, this claim | Antigravity (from Codex) | PL_RESIZER reached +1.176 ns WNS / 0 TNS at 50 MHz; config tuned to 0.8 ns margin + slew25 for clean route | 2026-12-16 02:36:00 |
 | SDRAM controller routed GLS | tb/test_sdram_ctrl.py, docs/sdram-ctrl-gls.md, this claim | Codex Luna | done (e32e116) | 2026-12-14 23:40:07 |
-| vec_add_fp32 50 MHz SKY130 timing and routed GLS | asic/vec_add_fp32/, rtl/norm/vec_add_fp32.sv, formal/vec_add_fp32*, tb/test_vec_add_fp32.py, docs, this claim | Codex | 50 MHz setup, hold and GLS done (f265615), slew open | 2026-12-15 20:47:21 |
+| vec_add_fp32 50 MHz SKY130 timing and routed GLS | asic/vec_add_fp32/, rtl/norm/vec_add_fp32.sv, formal/vec_add_fp32*, tb/test_vec_add_fp32.py, docs, this claim | Antigravity (from Codex) | pipe2_slew45: +1.287 ns setup, +0.155 ns hold, 0 DRC/LVS/Ant, routed GLS 2/2 pass, slew cut 198->48 (0 in 7/9 corners) | 2026-12-16 02:36:00 |
 | Layer sequencer routed GLS | tb/test_layer_sequencer.py, docs/layer-sequencer-gls.md, this claim | Codex Luna | done (663dabe) | 2026-12-14 23:18:29 |
 | Weight DMA routed GLS | tb/test_weight_dma.py, docs/weight-dma-gls.md, this claim | Codex Terra | done (cfd62f9) | 2026-12-14 23:25:03 |
 | Grid HBM DMA verification | formal/grid_hbm_dma*, model/{test_,}grid_hbm_dma.py, tb/test_grid_hbm_dma.py, docs/plan.md, README.md, this claim | Antigravity HBM DMA | done (c715936) | 2026-12-14 22:56:00 |
