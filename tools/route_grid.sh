@@ -97,7 +97,7 @@ for TOP in grid_acc mxdot_fma; do
         sha256sum "$NETLIST" "$root/tools/asap7_assets.sha256"
         (cd "$work" && sha256sum grid_route.tcl grid_constraints.tcl asap7_openroad.tcl)
         "$road" -version
-        printf '%s\n' "$THREADS" "${ASAP7_SETUP_MARGIN_PS:-0}"
+        printf '%s\n' "$THREADS" "${ASAP7_SETUP_MARGIN_PS-default}"
     } | sha256sum | cut -d' ' -f1)
     run_phase "$global" "$global_key" grid_route.tcl global.odb route.guide
     python3 tools/asap7_metrics.py "$global/metrics.json" "$global/route_metrics.json"

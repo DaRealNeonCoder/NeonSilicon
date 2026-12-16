@@ -10,7 +10,11 @@ set_routing_layers -signal M2-M7 -clock M4-M7
 read_guides route.guide
 
 begin_asap7_metrics detailed_route pre_route_estimate
-detailed_route -output_drc drc.rpt
+set route_args {}
+if {$top eq "grid_acc"} {
+    set route_args {-or_seed 13 -drc_report_iter_step 5}
+}
+detailed_route {*}$route_args -output_drc drc.rpt
 if {![design_is_routed]} { error "Detailed route left unrouted nets in $top" }
 check_antennas -report_file antenna.rpt
 utl::metric_int route__antenna_violation_count [ant::antenna_violation_count]

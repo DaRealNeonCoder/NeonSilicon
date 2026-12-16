@@ -4,7 +4,7 @@ set top $::env(TOP)
 set script_dir [file dirname [info script]]
 source [file join $script_dir asap7_openroad.tcl]
 
-set setup_margin 0
+set setup_margin [expr {$top eq "grid_acc" ? 300 : 0}]
 if {[info exists ::env(ASAP7_SETUP_MARGIN_PS)]} {
     set setup_margin $::env(ASAP7_SETUP_MARGIN_PS)
     if {![string is double -strict $setup_margin] || $setup_margin < 0 || ![expr {abs($setup_margin) < Inf}]} {
@@ -36,6 +36,10 @@ report_asap7_cell_metrics
 utl::pop_metrics_stage
 
 begin_asap7_metrics global_place pre_route_estimate
+# Leave a site on each side for grid_acc M1 signal pin access.
+if {$top eq "grid_acc"} {
+    set_placement_padding -global -left 1 -right 1
+}
 global_placement -density 0.55
 estimate_parasitics -placement
 repair_design
