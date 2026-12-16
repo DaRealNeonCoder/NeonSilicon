@@ -342,9 +342,9 @@ filesystem. Those interrupted trials preceded the newer OpenROAD run reported ab
 Verification passed for `make lint`, all 10 `make formal` jobs,
 `python3 -m pytest -q neon_mxdot/tb/run_tests.py -k test_fma`, and
 `SIM=icarus python3 -m pytest -q tb/test_grid_interfaces.py -k acc`.
-The model suite passed 271 tests with two skips. Both wider Verilator
-`make test` attempts passed 89% progress before WSL interrupted them.
-These runs used the local NumPy cache documented above. Independent TT STA of the Part 1
+After the WSL swap fix, the full Verilator `make test` run passed 321
+tests with two skips in 933.26 s. It used the local NumPy cache documented
+above. Independent TT STA of the Part 1
 `grid_acc` ODB and SPEF reproduced its 1,941.11 ps minimum period.
 
 ### Reference sweep
