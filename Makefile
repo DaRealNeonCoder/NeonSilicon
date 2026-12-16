@@ -11,7 +11,7 @@ RTL   := rtl/mx/e2m1_mul.sv
 BUILD := build
 SIM   ?= verilator
 
-.PHONY: all lint test formal synth fpga asic clean neongrid neongrid-sram
+.PHONY: all lint lint-cdc lint-cdc-grid test formal synth fpga asic clean neongrid neongrid-sram
 
 all: lint test formal synth fpga
 
@@ -63,7 +63,17 @@ bench-sim-cache:
 bench-sim-suite:
 	python3 tools/bench_sim_cache.py --suite
 
-lint:
+# Static lint / CDC / RDC engine (pyslang elaborated AST). Dead-module warnings
+# are expected and exit 0; real CDC/RDC/latch/width errors exit non-zero.
+lint-cdc:
+	python3 tools/neon_lint_cdc.py rtl/common/async_fifo.sv --top async_fifo
+	python3 tools/neon_lint_cdc.py $$(find rtl neon_mxdot/rtl -name '*.sv' | sort) --top gpt_oss_soc
+
+# Full cluster top (~3 min); opt-in, not part of `make all`.
+lint-cdc-grid:
+	python3 tools/neon_lint_cdc.py $$(find rtl neon_mxdot/rtl -name '*.sv' | sort) --top neongrid_fabric
+
+lint: lint-cdc
 	verilator --lint-only -Wall --top-module weight_dma_burst rtl/mem/weight_dma_burst.sv
 	verilator --lint-only -Wall --top-module e2m1_mul $(RTL)
 
