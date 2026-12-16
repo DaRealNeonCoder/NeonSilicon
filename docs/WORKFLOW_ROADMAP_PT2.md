@@ -23,7 +23,7 @@
 
 | Item / Track | Owned Files | Agent / Session | Status | Updated (UTC) |
 | --- | --- | --- | --- | --- |
-| D1 Commercial-clean DFT & SRAM MBIST | `tools/neon_dft.py`, `model/test_neon_dft.py` | Hermes Phase D (subagent D1) | in progress | 2026-12-16 20:42:00 |
+| D1 Commercial-clean DFT & SRAM MBIST | `tools/neon_dft.py`, `model/test_neon_dft.py` | Hermes Phase D (subagent D1) | done — 34 pytest pass; e2m1_mul 334/334 stuck-at (100%) + TDF 128/128, sync_fifo 2 chains + 100%, AutoMBIST ph1-pass/fault-detect/BISR-repair/ph3-pass (Icarus) | 2026-12-16 20:28:00 |
 | D2 Autonomous closed-loop PPA optimizer | `tools/neon_autotune.py`, `tools/neon_study.py`, `tools/neon_overnight.py`, `model/test_neon_autotune.py` | Hermes Phase D (subagent D2) | in progress | 2026-12-16 20:42:00 |
 | D3 Real ML PPA surrogates & RTL slack annotation | `tools/neon_predict.py`, `tools/neon_circuit_graph.py`, `model/test_neon_predict.py`, `model/test_neon_circuit_graph.py` | Hermes Phase D (subagent D3) | in progress | 2026-12-16 20:42:00 |
 | D4 Interactive debug workbench & GPU sim hook | `tools/neon_workbench.py`, `tb/grid_sim.py`, `model/test_neon_workbench.py` | Hermes Phase D (subagent D4) | in progress | 2026-12-16 20:42:00 |
