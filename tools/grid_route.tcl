@@ -87,6 +87,8 @@ global_route -start_incremental
 repair_timing -setup -setup_margin $setup_margin -skip_pin_swap -repair_tns 100
 repair_timing -hold -setup_margin $setup_margin
 repair_timing -recover_power 10 -setup_margin $setup_margin
+# Repair slew after hold buffering and power recovery, with headroom for routed RC.
+repair_design -slew_margin 20
 detailed_placement
 global_route -end_incremental
 repair_antennas -jumper_only

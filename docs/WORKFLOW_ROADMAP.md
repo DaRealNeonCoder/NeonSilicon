@@ -337,7 +337,7 @@ Both blocks passed TritonRoute DRC and VDD/VSS connectivity. Detailed
 and 26 SLVT cells. Native useful-skew CTS proposed clock shifts for
 both blocks and rolled them back after they worsened hold total
 negative slack. Both clock trees retained zero useful-skew delay
-buffers. Extracted slew violations remain in the SS corner
+buffers. Before the follow-up repair, extracted slew violations were present in the SS corner
 for `grid_acc` (55) and in each corner for `mxdot_fma` (40 per corner).
 These predictive-PDK results use the pinned platform's single
 interconnect extraction deck across all three cell corners. Independent
@@ -373,6 +373,22 @@ After the WSL swap fix, the full Verilator `make test` run passed 321
 tests with two skips in 933.26 s. It used the local NumPy cache documented
 above. Independent TT STA of the Part 1
 `grid_acc` ODB and SPEF reproduced its 1,941.11 ps minimum period.
+
+#### Extracted slew closure
+
+A post-global-route OpenROAD design repair, after hold buffering and
+power recovery, uses 20% slew headroom before rerouting. It fixes the
+`mxdot_fma` reset-branch slew and the two slow-corner `grid_acc` nets.
+The run keeps the original 2,400 ps constraint and Liberty limits.
+
+| Block | Extracted TT Fmax (MHz) | Worst setup (ps) | Worst hold (ps) | Slew violations SS/TT/FF | Router DRC |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `grid_acc` | 719.05 | +344.863 | +8.724 | 0/0/0 | 0 |
+| `mxdot_fma` | 909.68 | +750.705 | +8.782 | 0/0/0 | 0 |
+
+Both blocks also report zero max-capacitance violations across all three
+cell corners and pass VDD/VSS connectivity. Extracted STA logs now list
+the individual max-slew violations when they occur.
 
 ### Reference sweep
 
