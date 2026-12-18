@@ -35,6 +35,8 @@ import json
 import os
 import random
 import re
+import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -416,7 +418,7 @@ def report_study(dir_path: Path, name: str) -> dict:
 def _real_summary_to_pred(summary: dict) -> dict:
     """Convert a real (live) summary to the lookahead's objective shape."""
     period = summary["clock_period_ns"] or 10.0
-    fmax = quantize(1000.0 / period if summary["setup_wns_ns"] >= 0 else 1000.0 / max(1.0, period - summary["setup_wns_ns"]), 4)
+    fmax = quantize(1.0 / period if summary["setup_wns_ns"] >= 0 else 1.0 / max(1.0, period - summary["setup_wns_ns"]), 4)
     return {
         "measurement_kind": POST_ROUTE,
         "fmax_ghz": fmax,
@@ -429,7 +431,7 @@ def _real_summary_to_pred(summary: dict) -> dict:
     }
 
 
-def _evaluate_live_run(driver: str, knob_cfg: dict, trial_dir: Path) -> dict | None:
+def _evaluate_live_run(driver: str, knob_cfg: dict, trial_dir: Path, timeout_s: float) -> dict | None:
     """Real LibreLane execution: the driver must write `final/metrics.json`.
 
     Contract: `driver` is a shell command receiving the trial work directory as
@@ -439,14 +441,27 @@ def _evaluate_live_run(driver: str, knob_cfg: dict, trial_dir: Path) -> dict | N
     exists — it is forbidden to fabricate any measurement here.
     """
     trial_dir.mkdir(parents=True, exist_ok=True)
+    metrics_path = trial_dir / "final" / "metrics.json"
+    if metrics_path.exists() or timeout_s <= 0:
+        return None
     cfg_path = trial_dir / "config.json"
     cfg_path.write_text(json.dumps(knob_cfg, indent=2, allow_nan=False) + "\n")
-    cmd = f"{driver} {trial_dir}"
+    cmd = f"{driver} {shlex.quote(str(trial_dir))}"
     try:
-        proc = subprocess.run(
-            cmd, shell=True, capture_output=True, text=True, timeout=3600.0
-        )
-    except (subprocess.TimeoutExpired, OSError):
+        with (trial_dir / "driver.log").open("w") as log, subprocess.Popen(
+            cmd, shell=True, stdout=log, stderr=subprocess.STDOUT,
+            start_new_session=os.name == "posix",
+        ) as proc:
+            try:
+                proc.wait(timeout=min(timeout_s, 3600.0))
+            except subprocess.TimeoutExpired:
+                if os.name == "posix":
+                    os.killpg(proc.pid, signal.SIGKILL)
+                else:
+                    proc.kill()
+                proc.wait()
+                return None
+    except OSError:
         return None
     metrics_path = trial_dir / "final" / "metrics.json"
     if not metrics_path.exists():
@@ -454,9 +469,11 @@ def _evaluate_live_run(driver: str, knob_cfg: dict, trial_dir: Path) -> dict | N
     run = load_run(trial_dir)
     if run is None:
         return None
+    summary = summarize_run(run)
+    summary["drc_errors"] += int(run["metrics"].get("klayout__drc_error__count", 0) or 0)
     return {
         "run_dir": str(trial_dir),
-        "summary": summarize_run(run),
+        "summary": summary,
         "measurement_kind": POST_ROUTE,
         "driver_exit": proc.returncode,
     }
@@ -542,6 +559,9 @@ def run_optimize(
     def evaluate(x_vec: list[float]) -> dict:
         cfg = decode_knob_config(x_vec, names, seed_run["config"])
         pred = lookahead(cfg)
+        measured_summary = None
+        trial_status = "estimated"
+        trial_kind = measurement_label(mode)
         if yosys_overlay is not None:
             pred["yosys_overlay"] = {
                 "measurement_kind": POST_SYNTH,
@@ -554,11 +574,17 @@ def run_optimize(
             # and must produce final/metrics.json in its work directory. Any
             # measurement read back is post_route_extracted real telemetry.
             trial_dir = out_dir / "trials" / f"trial_{len(history) + 1:03d}"
-            live = _evaluate_live_run(driver, cfg, trial_dir)
+            live = _evaluate_live_run(driver, cfg, trial_dir, budget.remaining_seconds())
             if live is not None:
-                pred = _real_summary_to_pred(live["summary"])
+                measured_summary = live["summary"]
+                pred = _real_summary_to_pred(measured_summary)
                 pred["yosys_overlay"] = live.get("overlay")
                 pred["live_run"] = live["run_dir"]
+                pred["driver_exit"] = live["driver_exit"]
+                trial_status = "measured"
+            else:
+                trial_kind = "missing"
+                trial_status = "missing_post_route_metrics"
         knobs_changed = {
             k: {"old": seed_run["config"].get(k), "new": cfg.get(k)}
             for k in names if cfg.get(k) != seed_run["config"].get(k)
@@ -567,8 +593,12 @@ def run_optimize(
             "config": cfg,
             "prediction": pred,
             "knobs_changed": knobs_changed,
-            "feasible_constraints": constraints_hold(seed_summary),
-            "measurement_kind": measurement_label(mode),
+            "feasible_constraints": (
+                measured_summary is not None and constraints_hold(measured_summary)
+                if mode == "librelane" else constraints_hold(seed_summary)
+            ),
+            "measurement_kind": trial_kind,
+            "status": trial_status,
         }
 
     def checkpoint(rec: dict) -> None:
@@ -627,8 +657,9 @@ def run_optimize(
         ref = [min(o[d] for o in objs) - 1.0 for d in range(3)]
         hv = hypervolume_indicator(objs, ref=ref)
 
+    measured_trials = sum(r["status"] == "measured" for r in history)
     report = {
-        "measurement_kind": measurement_label(mode),
+        "measurement_kind": "missing" if mode == "librelane" and not measured_trials else measurement_label(mode),
         "mode": mode,
         "run_dir": str(run_dir),
         "seed": {
@@ -640,6 +671,7 @@ def run_optimize(
         "hard_constraints": HARD_CONSTRAINTS,
         "knobs": list(names),
         "trials_completed": len(history),
+        "measured_trials": measured_trials,
         "pruned": sum(1 for r in history if r.get("prune")),
         "feasible": sum(1 for r in history if r["feasible_constraints"] and not r.get("prune")),
         "stopped_reason": stop_reason or "completed",

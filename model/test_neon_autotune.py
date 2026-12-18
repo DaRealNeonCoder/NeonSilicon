@@ -289,11 +289,49 @@ def test_optimize_cli_replay_smoke(tmp_path, monkeypatch):
     assert any(r["proposal_source"] == "nsga2" for r in state)
 
 
+def test_hypervolume_3d_exact_value():
+    objectives = [[3, 2, 2], [2, 3, 2]]
+    assert abo.hypervolume_indicator(objectives, ref=[1, 1, 1]) == pytest.approx(3.0)
+
+
 def test_optimize_librelane_requires_driver():
     if not REAL_RUNS:
         pytest.skip("no real runs available")
     with pytest.raises(ValueError, match="driver"):
         na.run_optimize(REAL_RUNS[0], mode="librelane")
+
+
+@pytest.mark.parametrize("live_drc", [None, 0, 1])
+def test_optimize_librelane_uses_live_evidence(tmp_path, monkeypatch, live_drc):
+    if not REAL_RUNS:
+        pytest.skip("no real runs available")
+    measured = na.summarize_run(na.load_run(REAL_RUNS[0]))
+    measured.update(
+        drc_errors=live_drc,
+        hold_tns_ns=0,
+        hold_vio_count=0,
+        setup_wns_ns=0,
+        max_slew_violation_count=0,
+    )
+
+    def driver(_cmd, _cfg, trial_dir, timeout_s):
+        assert 0 < timeout_s <= 30
+        if live_drc is None:
+            return None
+        return {"summary": measured, "run_dir": str(trial_dir), "driver_exit": 0}
+
+    monkeypatch.setattr(na, "_evaluate_live_run", driver)
+    report = na.run_optimize(
+        REAL_RUNS[0], mode="librelane", driver="unused",
+        trials=1, budget_s=30, out_dir=tmp_path,
+    )
+    rec = json.loads((tmp_path / "autotune-state.jsonl").read_text())
+    assert report["measured_trials"] == int(live_drc is not None)
+    assert report["measurement_kind"] == ("missing" if live_drc is None else "post_route_extracted")
+    assert rec["measurement_kind"] == report["measurement_kind"]
+    assert rec["prediction"]["measurement_kind"] == ("analytical_proxy" if live_drc is None else "post_route_extracted")
+    assert rec["feasible_constraints"] == (live_drc == 0)
+    assert bool(report["pareto"]) == (live_drc == 0)
 
 
 def test_report_cli_tags_post_route(tmp_path):
@@ -341,3 +379,14 @@ def test_llm_plugin_hook_is_optional_and_failure_tolerant():
     out = na.llm_proposals({}, {"risks": ["setup_paths"]})
     assert out == [{"FP_CORE_UTIL": 55}]
     na.LLM_PLUGIN = None  # reset global
+def test_live_fmax_uses_ghz():
+    summary = {
+        "clock_period_ns": 10.0,
+        "setup_wns_ns": -0.827,
+        "die_area_um2": 100.0,
+        "power_mw": 1.0,
+        "hold_tns_ns": 0.0,
+        "drc_errors": 0,
+        "max_slew_violation_count": 0,
+    }
+    assert na._real_summary_to_pred(summary)["fmax_ghz"] == pytest.approx(0.0924)
