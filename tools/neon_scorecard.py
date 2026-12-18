@@ -421,7 +421,6 @@ _MET21_VALUE_KEYS: tuple[tuple[str, str, str], ...] = (
     ("max_slew_violations", "design__max_slew_violation__count", None),
     ("max_cap_violations", "design__max_cap_violation__count", None),
     ("max_fanout_violations", "design__max_fanout_violation__count", None),
-    ("drc_errors", "route__drc_errors", None),
     ("lvs_errors", "design__lvs_error__count", None),
     ("antenna_violations", "route__antenna_violation__count", None),
     ("ir_drop_worst_v", "ir__drop__worst", "V"),
@@ -491,6 +490,12 @@ def _harvest_met21_run(
         if raw is None:
             continue
         values[name] = _num(raw, unit, kind="extract", path=[key])
+    drc_keys = ("route__drc_errors", "magic__drc_error__count", "klayout__drc_error__count")
+    reported_drc = [key for key in drc_keys if isinstance(metrics.get(key), (int, float))]
+    if reported_drc:
+        worst_drc = max(reported_drc, key=metrics.__getitem__)
+        values["drc_errors"] = _num(metrics[worst_drc], None, kind="extract", path=[worst_drc])
+        notes = (notes + " DRC is the maximum available router, Magic, or KLayout count.").lstrip()
     if not values:
         return None
     return make_row(
@@ -1072,7 +1077,11 @@ def harvest_flow_artifacts(root: Path) -> list[dict[str, Any]]:
                        "post-route-extracted DRC/LVS/antenna number)."),
             ))
     # C4 ECO: in-artefact before/after duals
-    eco = _load_json(root / "build/eco/e2m1_mul_all/e2m1_mul_asic.eco.json")
+    eco_path = "build/roadmap_part2_c4/eco/e2m1_mul_asic.eco.json"
+    eco = _load_json(root / eco_path)
+    if not isinstance(eco, dict):
+        eco_path = "build/eco/e2m1_mul_all/e2m1_mul_asic.eco.json"
+        eco = _load_json(root / eco_path)
     if isinstance(eco, dict):
         rows.append(make_row(
             row_id="flow:c4_eco_e2m1_mul_asic",
@@ -1096,6 +1105,8 @@ def harvest_flow_artifacts(root: Path) -> list[dict[str, Any]]:
                 "leakage_delta_pct": _num((eco.get("delta") or {}).get("leakage_power_pct"),
                                           "percent", kind="extract",
                                           path=["delta", "leakage_power_pct"]),
+                "full_pnr_wall_s": _num(eco.get("full_pnr_wall_s"), "s", kind="extract",
+                                         path=["full_pnr_wall_s"]),
                 "eco_wall_s": _num(eco.get("eco_wall_s"), "s", kind="extract",
                                    path=["eco_wall_s"]),
                 "drc_violations": _num(eco.get("drc_violations"), None, kind="extract",
@@ -1104,13 +1115,10 @@ def harvest_flow_artifacts(root: Path) -> list[dict[str, Any]]:
             measurement_kind=str(eco.get("measurement_kind") or "post_route_extracted"),
             reference_kind="neonsilicon_measured",
             reference_citation=None,
-            evidence_path="build/eco/e2m1_mul_all/e2m1_mul_asic.eco.json",
-            reproduce_command=("python3 tools/neon_eco.py --run-dir asic/e2m1_mul/runs/latest "
-                               "--mode all --corner '*_ss_125C_4v50'"),
+            evidence_path=eco_path,
+            reproduce_command="python3 tools/neon_scorecard.py --verify --row flow:c4_eco_e2m1_mul_asic",
             baseline_kind="measured_same_artifact",
-            notes=("full_pnr_wall_s is null in the artefact and speedup_vs_full_pnr is null, so "
-                   "the section 9 '<10% of full PnR time' ECO ratio is UNVERIFIED "
-                   "(gate:eco_turnaround_autotune)."),
+            notes="Full-PnR runtime is reported when the ECO artifact has a matched baseline.",
         ))
     return rows
 
@@ -1496,25 +1504,29 @@ def evaluate_gates(rows: list[dict[str, Any]], root: Path) -> list[dict[str, Any
     findings.append(finding(
         "verification_coverage_dft",
         "PARTIAL_HAS_REPO_DATA_UNVERIFIED_VS_COMMERCIAL",
-        (f"Coverage harvested ({cov_toggle}% toggle on the two exercised TB blocks; >=95% "
-         "line/toggle gate MET on those blocks) but >98% stuck-at via scan stitching + "
-         "SAT-ATPG is NOT MET: no scan-inserted netlist, no ATPG pattern set and no MBIST "
-         "wrapper on any SRAM macro exists in this repo today (see DFT gaps in "
-         "WORKFLOW_ROADMAP_PT2.md section 3)."),
+        (f"Historical two-block Verilator batch: {cov_toggle}% toggle coverage. "
+         "The roadmap records additional RTL coverage, scan ATPG and SRAM model MBIST runs. "
+         "Inventory-wide verification and physical SRAM MBIST remain open."),
         ["flow:b4_coverage_verilator"],
         "neonsilicon_measured",
     ))
 
     # --- Turnaround & autonomy -------------------------------------------
     eco_row = by_id.get("flow:c4_eco_e2m1_mul_asic")
-    eco_wall = (((eco_row or {}).get("values", {}) or {}).get("eco_wall_s") or {}).get("value")
+    eco_values = (eco_row or {}).get("values", {})
+    eco_wall = eco_values.get("eco_wall_s", {}).get("value")
+    full_wall = eco_values.get("full_pnr_wall_s", {}).get("value")
+    ratio = eco_wall / full_wall if eco_wall is not None and full_wall and full_wall > 0 else None
+    if ratio is None:
+        turnaround_status = "UNVERIFIED_PREREQ_MISSING"
+        turnaround_note = f"Incremental ECO wall time: {eco_wall}s. A matched full-PnR runtime is missing."
+    else:
+        turnaround_status = "FAIL" if ratio >= 0.1 else "PARTIAL"
+        turnaround_note = f"Incremental ECO took {eco_wall}s versus {full_wall}s full PnR ({ratio:.2%})."
     findings.append(finding(
         "eco_turnaround_autotune",
-        "UNVERIFIED_PREREQ_MISSING",
-        (f"Incremental ECO wall time measured: {eco_wall}s (flow:c4_eco_e2m1_mul_asic) but "
-         "the artefact's own full_pnr_wall_s is null, so the '<10% of full PnR time' ratio "
-         "cannot be computed honestly. No ORFS-agent/BO closed-loop DSE timing evidence "
-         "exists yet (D2 not landed when this scorecard was harvested)."),
+        turnaround_status,
+        turnaround_note + " A bounded real post-route Pareto search remains unverified.",
         ["flow:c4_eco_e2m1_mul_asic", "ref:commercial_eco_turnaround"],
         "neonsilicon_measured",
     ))

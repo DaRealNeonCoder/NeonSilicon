@@ -344,6 +344,13 @@ The isolated RMSNorm early-select run used the same resolved 50 MHz settings as 
 - **A5/C2/C3.** The server restart interrupted RMSNorm during detailed routing and interrupted the 16-bank GF180 CTS retry. RMSNorm routing was relaunched from its pre-DRT checkpoint. The SRAM PDN probe emitted final views for the probe stage. The probe verified connected VDD and VSS shapes using Metal2/Metal3-to-Metal4 macro bridges. A one-thread recovery continued from that checkpoint with corrected CTS legalization displacement. Full cluster physical signoff remains open.
 - **B2.** Both fast- and slow-corner vector SDF runs passed two tests each with zero timing and non-diode annotation errors. The full matrix remains open. X-prop now inherits synthesis parameter overrides from the routed configuration. The focused SDF, benchmark and autotune batch passed 66 tests in the working tree.
 
+### Recovered signoff results
+
+- **A5 RMSNorm.** The early-select route finished. At 50 MHz, worst setup was -1.435 ns versus -1.759 ns for the matched baseline, with 308 setup, 237 slew and 13 capacitance violations. Worst hold was +0.167 ns. Router, Magic and KLayout DRC, LVS, XOR and antenna were zero. The improvement in setup came with more slew violations, and the candidate remains isolated. See `build/rms_early_select/runs/rms_early_select_a5_route_recovery/final/metrics.json`.
+- **C2/C3 SRAM.** The sixteen-bank GF180D cluster finished with zero global-routing overflow, router DRC and antenna violations. Worst setup and hold were +52.695 ns and +1.669 ns. Physical signoff failed with 416 Via3 XOR differences from overlapping via arrays, 40,092 Magic DRC markers inside SRAM boundaries, and four LVS errors involving supply connectivity. KLayout DRC lacked a configured runset. See `build/c2_sram16/runs/c2_gf180_sram16_signoff_recovery/final/metrics.json`.
+- **B1/B2 and B4.** Vector X-prop passed four tests using the routed two-stage parameters. Routed EQY proved the vector handshake partitions and timed out on the data output at 420 seconds. Yosys SAT proved the low 22 bits of the combinational vector special-value signal constant zero. The raw toggle total retains all instrumented points.
+- **D2/D5.** The dimensionality fix and provisional live-trial provenance changes passed the focused working-tree suite. They remain uncommitted along with the existing untracked hypervolume module. The regenerated scorecard verifies and reports the maximum available router, Magic or KLayout DRC count plus the measured ECO turnaround gate failure.
+
 ## 10. Curated Open-Source Tools & Verified Research References (Part 2)
 
 - **Native Core Engines (Maximize First):**
