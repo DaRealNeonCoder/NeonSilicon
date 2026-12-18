@@ -23,6 +23,10 @@
 
 | Item / Track | Owned Files | Agent / Session | Status | Updated (UTC) |
 | --- | --- | --- | --- | --- |
+| B1/B2 routed equivalence and timing GLS | tools/neon_lec.py, tools/run_routed_gls.sh, Makefile | Codex formal agent | partial: tools integrated, three routed EQY passes, GLS matrix open | 2026-12-18 03:19 UTC |
+| C2/C3 routed SRAM cluster | tools/neon_hier_pnr.py, tools/neon_openroad_tile.py | Codex hierarchy agent | running: 16 GF180 SRAMs preserved through synthesis and macro checks | 2026-12-18 03:19 UTC |
+| C1/B5/D5 real synthesis and parity evidence, C4/D2 turnaround | tools/neon_flow.py, tools/neon_bench_suite.py, tools/neon_scorecard.py | Codex parity agent | partial: real aggregate synthesis and fresh reports verified; timing benchmark running | 2026-12-18 03:19 UTC |
+| A5, B4 and D1 physical closeout and verification coverage | isolated A5 runs, coverage and DFT evidence, roadmaps | Codex coordinator | partial: three ATPG and two MBIST model checks complete; coverage and RMSNorm routing running | 2026-12-18 03:19 UTC |
 | A5 RMSNorm early-select and vector ECO routed validation | `build/rms_early_select/`, vector ECO runs, roadmaps | Codex | partial: vector electrical closure demonstrated; physical gates open; RMSNorm rerun in progress | 2026-12-18 03:04 UTC |
 | D1 Commercial-clean DFT & SRAM MBIST | `tools/neon_dft.py`, `model/test_neon_dft.py` | Hermes Phase D (subagent D1) | done — 34 pytest pass; e2m1_mul 334/334 stuck-at (100%) + TDF 128/128, sync_fifo 2 chains + 100%, AutoMBIST ph1-pass/fault-detect/BISR-repair/ph3-pass (Icarus) | 2026-12-16 20:28:00 |
 | D2 Autonomous closed-loop PPA optimizer | `tools/neon_autotune.py`, `tools/neon_study.py`, `tools/neon_overnight.py`, `model/test_neon_autotune.py` | Hermes Phase D (subagent D2) | done — 21 pytest pass + 7 study/overnight compat; real `diagnose` on 4 runs emits knob targets (GRT_ADJUSTMENT, MAX_FANOUT, SYNTH_STRATEGY DELAY 2…) | 2026-12-16 21:17:00 |
@@ -323,6 +327,15 @@ The isolated RMSNorm early-select run used the same resolved 50 MHz settings as 
 | **Turnaround Time & Autonomy** | Incremental `.odb` ECO closes late timing/slew fixes in `< 10%` of full PnR time; autonomous `ORFS-agent` + BO DSE finds Pareto-optimal post-route PPA within `≤ 24 h` on a single workstation/GPU node. |
 
 ---
+
+### Parallel continuation
+
+- **A5.** The RMSNorm early-select retry has passed CTS and global routing and entered post-global-route timing repair. No final routed result is available in `build/rms_early_select/a5_resume.log`.
+- **B1/B2.** Integrated the EQY, ABC dsec and Kepler frontends and added `make lec` and `make gls-sdf`. Routed EQY passed for `e2m1_mul_asic`, `layer_sequencer` and `weight_dma`. The `tt_um_neon_mxdot` proof reached ABC PDR and exhausted its 300-second budget. The local `gpt_oss_top` checkpoints lack a final routed netlist. Added a narrow Icarus compatibility fix for the zero-delay RMSNorm tie-low alias and fail-closed handling of other annotation errors. The complete GLS acceptance matrix is pending. Logs are under `build/roadmap_b1` and `build/roadmap_b2`.
+- **C2/C3.** Started a real GF180D 4-by-4 cluster of sixteen 64-by-8 SRAMs using native LEF, GDS, SPICE and corner Liberty views. All sixteen macros survived synthesis and the macro check. Detailed routing and the physical gates remain pending. The PDK behavioral model has an Icarus timing elaboration blocker. See `build/c2_sram16/flow_v2.log`.
+- **B4/D1.** Layer sequencer detected 592/602 stuck-at faults (98.34%, 59 vectors) weight DMA detected 1,584/1,584 (100%, 56 vectors), and SDRAM control detected 3,234/3,234 (100%, 86 vectors) on synthesized generic scan designs. Icarus passed healthy, injected-fault repair and retest phases for 64-by-8 single-port and 512-by-32 dual-port SRAM models. These simulations use generated SRAM models. The physical macro MBIST gate remains open. Coverage-instrumented vector and RMSNorm tests were retried with an aligned Python environment after the first compile failed with an SRE module mismatch. See `build/dft_pt2` and `build/coverage_pt2_norm_retry.log`.
+- **C1/B5/D5.** Real Yosys-Slang/ABC synthesis is now selectable through the aggregate flow, with an explicit analytical mode. Eight real SKY130 trials on `e2m1_mul` reported best delay 2,136.57 ps. The fresh benchmark manifest verifies all 24 pairs (2 measured, 22 unhardened). A freshly generated 85-row local scorecard passed verification. The focused tool batch had 54 passes and two benchmark assertions failed on the live vector ECO's 252 DRC markers. The checked-in report and commercial ADP and full-design ICG measurements remain open.
+- **C4/D2.** A timed matched GF180 `e2m1_mul` full-flow replay precedes its paired ECO measurement in `build/roadmap_part2_c4`. The 10% turnaround target and bounded real post-route Pareto search remain open. Provisional D2 edits are unstaged. Their successful-live-trial regression exposed a dimensionality error in the untracked hypervolume implementation.
 
 ## 10. Curated Open-Source Tools & Verified Research References (Part 2)
 

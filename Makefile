@@ -111,3 +111,11 @@ asic:
 
 clean:
 	rm -rf $(BUILD) tb/__pycache__ model/__pycache__ .pytest_cache asic/*/runs
+
+.PHONY: lec
+lec:
+	python3 tools/neon_lec.py $(LEC_ARGS) $(if $(BLOCK),--top "$(BLOCK)") $(if $(RUN_DIR),--run-dir "$(RUN_DIR)") $(foreach src,$(LEC_RTL),--rtl "$(src)") $(if $(NETLIST),--netlist "$(NETLIST)") $(foreach lib,$(LEC_LIBERTY),--liberty "$(lib)")
+
+.PHONY: gls-sdf
+gls-sdf:
+	bash tools/run_routed_gls.sh --run-dir "$(RUN_DIR)" $(GLS_SDF_ARGS) "$(BLOCK)"

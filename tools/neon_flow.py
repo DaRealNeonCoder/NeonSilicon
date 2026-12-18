@@ -83,8 +83,19 @@ def run_flow(
     enable_signoff: bool = False,
     vcd_path: str | Path | None = None,
     netlist_json_path: str | Path | None = None,
+    synth_mode: str = "yosys",
+    synth_rtl: tuple[Path, ...] = (),
+    synth_liberty: str = "",
+    synth_iterations: int = 12,
 ) -> dict[str, Any]:
     """Execute the full 6-tool exploration and physical-prep flow into `out_dir`."""
+    if enable_synth_opt:
+        if synth_mode not in ("yosys", "surrogate"):
+            raise ValueError(f"Unsupported synthesis mode: {synth_mode}")
+        if synth_mode == "yosys" and not synth_rtl:
+            raise ValueError("Real synthesis requires at least one --synth-rtl source.")
+        if synth_iterations < 1:
+            raise ValueError("Synthesis iterations must be positive.")
     root = Path(out_dir)
     root.mkdir(parents=True, exist_ok=True)
 
@@ -257,12 +268,23 @@ def run_flow(
     if enable_synth_opt:
         synth_json_path = root / "synth_opt.json"
         synth_rep = neon_synth_opt.optimize_recipes(
-            top_module=design, pdk=pdk, iterations=12, seed=seed, mode="surrogate"
+            top_module=design,
+            pdk=pdk,
+            iterations=synth_iterations,
+            seed=seed,
+            mode=synth_mode,
+            rtl_files=tuple(str(path) for path in synth_rtl),
+            liberty=synth_liberty,
         )
         _write_json(synth_json_path, asdict(synth_rep))
         flow_summary["artifacts"]["synth_opt_json"] = str(synth_json_path)
         if synth_rep.best_delay is not None:
+            flow_summary["synth_measurement_kind"] = synth_rep.measurement_kind
+            flow_summary["synth_status"] = "ok"
             flow_summary["synth_best_delay_ps"] = synth_rep.best_delay.delay_ps
+        else:
+            flow_summary["synth_measurement_kind"] = "missing"
+            flow_summary["synth_status"] = "no_successful_trials"
 
     if enable_chiplet:
         chiplet_json_path = root / "chiplet.json"
@@ -353,7 +375,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--trace-steps", type=int, default=4, help="Trace decode steps (default: 4).")
     parser.add_argument("--trace-layers", type=int, default=4, help="Trace transformer layers (default: 4).")
     parser.add_argument("--seed", type=int, default=42, help="Deterministic RNG seed (default: 42).")
-    parser.add_argument("--enable-synth-opt", action="store_true", help="Run BOiLS-style synthesis recipe search.")
+    parser.add_argument("--enable-synth-opt", action="store_true", help="Run synthesis recipe search (real Yosys/ABC by default).")
+    parser.add_argument("--synth-mode", choices=("yosys", "surrogate"), default="yosys", help="Synthesis backend. Surrogate results are analytical estimates.")
+    parser.add_argument("--synth-rtl", action="append", type=Path, default=[], help="RTL source for real synthesis. Repeat in dependency order.")
+    parser.add_argument("--synth-liberty", default="", help="Liberty for real synthesis (auto-discovered if omitted).")
+    parser.add_argument("--synth-iterations", type=int, default=12, help="Additional search trials after the synthesis seed recipes.")
     parser.add_argument("--enable-chiplet", action="store_true", help="Run multi-die chiplet/UCIe/thermal planner.")
     parser.add_argument("--enable-perfetto", action="store_true", help="Export Perfetto/Chrome timeline JSON.")
     parser.add_argument("--enable-overnight", action="store_true", help="Run bounded overnight DSE smoke archive.")
@@ -396,6 +422,10 @@ def main(argv: list[str] | None = None) -> int:
             enable_signoff=args.enable_signoff,
             vcd_path=args.vcd,
             netlist_json_path=args.netlist_json,
+            synth_mode=args.synth_mode,
+            synth_rtl=tuple(args.synth_rtl),
+            synth_liberty=args.synth_liberty,
+            synth_iterations=args.synth_iterations,
         )
     except ValueError as exc:
         parser.error(str(exc))

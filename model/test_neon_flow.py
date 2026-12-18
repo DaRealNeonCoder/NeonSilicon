@@ -231,6 +231,7 @@ def test_neon_flow_extended_stages(tmp_path: Path) -> None:
         memory="sram",
         out_dir=out_dir,
         enable_synth_opt=True,
+        synth_mode="surrogate",
         enable_chiplet=True,
         enable_perfetto=True,
         enable_overnight=True,
@@ -245,5 +246,6 @@ def test_neon_flow_extended_stages(tmp_path: Path) -> None:
         assert key in artifacts
         assert Path(artifacts[key]).is_file()
     assert summary["synth_best_delay_ps"] > 0.0
+    assert summary["synth_measurement_kind"] == "analytical_proxy"
     assert summary["chiplet_peak_temp_c"] > 0.0
     assert summary["overnight_completed_trials"] == 4

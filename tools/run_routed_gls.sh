@@ -9,6 +9,7 @@
 #   tools/run_routed_gls.sh [--sdf <corner.sdf>] [--corner <ff|ss|tt|min|max|nom>]
 #                           [--run-dir <dir>] [--xprop]
 #                           [--clock-period-ns <ns>] [--input-delay-ns <ns>]
+#                           [--build-dir <dir>]
 #                           [--json-out <report.json>]
 #                           <block> [<netlist.nl.v>]
 #
@@ -55,6 +56,7 @@ Options:
   --xprop                   Run Verilator --x-initial unique --x-assign unique reset check
   --clock-period-ns <ns>    Override clock period in ns (default: from SDC or 20.0)
   --input-delay-ns <ns>     Override wrapper input delay in ns (default: from SDC or 4.0)
+  --build-dir <dir>        SDF and simulation output directory (default: build/gls_sdf)
   --json-out <path.json>    Write Gate-10-compatible JSON report
   -h, --help                Show this help message
 
@@ -71,6 +73,7 @@ RUN_DIR=""
 XPROP=0
 CLK_NS=""
 IN_DELAY_NS=""
+BUILD_DIR=""
 JSON_OUT=""
 POSITIONAL=()
 
@@ -98,6 +101,10 @@ while [ "$#" -gt 0 ]; do
             ;;
         --input-delay-ns)
             IN_DELAY_NS="${2:?--input-delay-ns requires a numeric value}"
+            shift 2
+            ;;
+        --build-dir)
+            BUILD_DIR="${2:?--build-dir requires a directory path}"
             shift 2
             ;;
         --json-out)
@@ -149,8 +156,8 @@ case "$BLOCK" in
         ;;
 esac
 
-# Phase B2 path: delegate to tools/neon_sdf_gls.py whenever --sdf, --xprop, --run-dir, or --json-out is requested
-if [ -n "$SDF_PATH" ] || [ "$XPROP" -eq 1 ] || [ -n "$RUN_DIR" ] || [ -n "$JSON_OUT" ]; then
+# Phase B2 path: delegate to the SDF driver whenever timing GLS options are supplied.
+if [ -n "$SDF_PATH$CORNER$RUN_DIR$CLK_NS$IN_DELAY_NS$BUILD_DIR$JSON_OUT" ] || [ "$XPROP" -eq 1 ]; then
     CMD=("$PY" "$ROOT/tools/neon_sdf_gls.py" "--block" "$BLOCK")
     if [ -n "$NETLIST" ]; then
         CMD+=("--netlist" "$NETLIST")
@@ -176,6 +183,9 @@ if [ -n "$SDF_PATH" ] || [ "$XPROP" -eq 1 ] || [ -n "$RUN_DIR" ] || [ -n "$JSON_
     fi
     if [ -n "$IN_DELAY_NS" ]; then
         CMD+=("--input-delay-ns" "$IN_DELAY_NS")
+    fi
+    if [ -n "$BUILD_DIR" ]; then
+        CMD+=("--build-dir" "$BUILD_DIR")
     fi
     if [ -n "$JSON_OUT" ]; then
         CMD+=("--json-out" "$JSON_OUT")

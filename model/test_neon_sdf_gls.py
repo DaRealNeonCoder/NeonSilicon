@@ -22,6 +22,7 @@ from tools.neon_sdf_gls import (
     get_block_spec,
     infer_corner_from_sdf_path,
     normalize_corner,
+    omit_icarus_static_alias_arcs,
     parse_cocotb_results_xml,
     parse_icarus_timing_log,
     parse_netlist_ports,
@@ -264,6 +265,50 @@ def test_prepare_iverilog_cell_lib_and_sdf_clamping(tmp_path: Path) -> None:
     assert clamped == 3
     assert "-0.076" not in ic_sdf.read_text()
     assert "(0.000:0.000:0.000)" in ic_sdf.read_text()
+
+
+def test_icarus_omits_only_zero_delay_private_tie_alias_arcs(tmp_path: Path) -> None:
+    netlist = tmp_path / "dut.nl.v"
+    netlist.write_text(
+        "module dut(input data, output [1:0] y, output z);\n"
+        "wire tie_low;\n"
+        "wire shared;\n"
+        "sky130_fd_sc_hd__conb_1 low (.LO(tie_low));\n"
+        "sky130_fd_sc_hd__conb_1 high (.HI(shared));\n"
+        "assign y[1] = tie_low;\n"
+        "assign y[0] = shared;\n"
+        "assign z = shared;\n"
+        "endmodule\n"
+    )
+    sdf = tmp_path / "prepared.sdf"
+    lines = (
+        "    (INTERCONNECT low.LO y[1] (0.000:0.000:0.000))\n",
+        "    (INTERCONNECT low.LO y[1] (0.001:0.000:0.000))\n",
+        "    (INTERCONNECT high.HI y[0] (0.000:0.000:0.000))\n",
+        "    (INTERCONNECT data u1.A (0.000:0.000:0.000))\n",
+    )
+    sdf.write_text("".join(lines))
+    assert omit_icarus_static_alias_arcs(sdf, netlist, parse_netlist_ports(netlist, "dut")) == [
+        "low.LO -> y[1]"
+    ]
+    assert sdf.read_text() == "".join(lines[1:])
+
+
+def test_signoff_rejects_non_diode_annotation_errors() -> None:
+    report = build_signoff_report(
+        "dut",
+        {
+            "ff": {
+                "passed": True,
+                "bit_exact": True,
+                "timing_violations": 0,
+                "sdf_non_diode_errors": 1,
+            }
+        },
+    )
+    assert report["bit_exact"] is True
+    assert report["passed"] is False
+    assert report["sdf_non_diode_errors"] == 1
 
 
 def test_parse_icarus_timing_log_and_results_xml(tmp_path: Path) -> None:

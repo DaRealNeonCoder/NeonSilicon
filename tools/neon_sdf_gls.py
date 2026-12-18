@@ -715,6 +715,61 @@ def parse_netlist_ports(netlist_path: Path, module_name: str) -> list[PortDecl]:
     return ports
 
 
+def omit_icarus_static_alias_arcs(
+    prepared_sdf: Path, netlist_path: Path, ports: list[PortDecl]
+) -> list[str]:
+    """Remove zero-delay arcs through an OpenROAD output alias driven solely by a tie cell.
+
+    Icarus cannot insert an intermodpath through this continuous assignment.
+    Keep this exception limited to a dedicated sky130 tie output, its private
+    net and a top-level output. Preserve all nonzero arcs and the source SDF.
+    """
+    netlist = Path(netlist_path).read_text(encoding="utf-8")
+    output_names = {port.name for port in ports if port.direction == "output"}
+    tie_outputs = {
+        net: f"{instance}.{pin}"
+        for instance, pin, net in re.findall(
+            r"\bsky130_fd_sc_hd__conb_1\s+(\w+)\s*\(\s*\.(LO|HI)\s*\(\s*(\w+)\s*\)\s*\)\s*;",
+            netlist,
+        )
+    }
+    aliases = {
+        (tie_outputs[net], destination)
+        for destination, base, net in re.findall(
+            r"\bassign\s+((\w+)(?:\[\d+\])?)\s*=\s*(\w+)\s*;", netlist
+        )
+        if base in output_names
+        and net in tie_outputs
+        and re.search(rf"\bwire\s+{net}\s*;", netlist)
+        and len(re.findall(rf"\b{net}\b", netlist)) == 3
+    }
+    if not aliases:
+        return []
+
+    sdf = Path(prepared_sdf)
+    text = sdf.read_text(encoding="utf-8")
+    removed: list[str] = []
+    zero = r"0(?:\.0+)?"
+    zero_delay = rf"\({zero}(?::{zero}:{zero})?\)"
+
+    def omit(match: re.Match[str]) -> str:
+        source, destination = match.groups()
+        if (source, destination) not in aliases:
+            return match.group()
+        removed.append(f"{source} -> {destination}")
+        return ""
+
+    adapted = re.sub(
+        rf"^[ \t]*\(INTERCONNECT\s+(\S+)\s+(\S+)(?:[ \t]+{zero_delay})+\)[ \t]*\n",
+        omit,
+        text,
+        flags=re.MULTILINE,
+    )
+    if removed:
+        sdf.write_text(adapted, encoding="utf-8")
+    return removed
+
+
 def generate_sdf_wrapper(
     module_name: str,
     ports: list[PortDecl],
@@ -900,6 +955,7 @@ def run_sdf_gls(
     ic_sdf_path, clamped_neg = prepare_iverilog_sdf(Path(sdf_path), work_dir / f"{block}_{canon}_ic.sdf")
 
     ports = parse_netlist_ports(Path(netlist_path), spec.block)
+    omitted_static_arcs = omit_icarus_static_alias_arcs(ic_sdf_path, Path(netlist_path), ports)
     wrap_top, wrap_v_path = generate_sdf_wrapper(
         module_name=spec.block,
         ports=ports,
@@ -969,7 +1025,7 @@ def run_sdf_gls(
     log_info = parse_icarus_timing_log(log_text)
     bit_exact = total > 0 and failed_n == 0 and proc.returncode == 0
     timing_clean = log_info["timing_violations"] == 0
-    passed = bit_exact and timing_clean
+    passed = bit_exact and timing_clean and log_info["sdf_non_diode_errors"] == 0
 
     return {
         "measurement_kind": "post_route_extracted",
@@ -991,6 +1047,7 @@ def run_sdf_gls(
         "timing_violations_by_kind": log_info["timing_violations_by_kind"],
         "timing_violation_samples": log_info["timing_violation_samples"],
         "clamped_negative_limits": clamped_neg,
+        "omitted_zero_delay_static_alias_arcs": omitted_static_arcs,
         "sdf_diode_intermodpath_notices": log_info["sdf_diode_intermodpath_notices"],
         "sdf_non_diode_errors": log_info["sdf_non_diode_errors"],
         "cell_lib_adaptation": cell_meta,
@@ -1117,8 +1174,12 @@ def build_signoff_report(
     measurement_kind = "post_route_extracted" if has_sdf else "rtl_xprop"
 
     total_timing_viols = sum(int(c.get("timing_violations", 0)) for c in corner_results.values())
+    total_annotation_errors = sum(int(c.get("sdf_non_diode_errors", 0)) for c in corner_results.values())
     all_corners_bit_exact = has_sdf and all(bool(c.get("bit_exact", False)) for c in corner_results.values())
-    all_corners_passed = has_sdf and all(bool(c.get("passed", False)) for c in corner_results.values())
+    all_corners_passed = (
+        has_sdf and total_annotation_errors == 0
+        and all(bool(c.get("passed", False)) for c in corner_results.values())
+    )
 
     if xprop_result is not None:
         xprop_status = str(xprop_result.get("status", "FAIL"))
@@ -1143,6 +1204,11 @@ def build_signoff_report(
                 f"Clamped {total_clamped} negative SDF TIMINGCHECK limit(s) to 0.000 ns for Icarus Verilog (strictly more conservative than negative Liberty hold/recovery limits)."
             )
         total_diode = sum(int(c.get("sdf_diode_intermodpath_notices", 0)) for c in corner_results.values())
+        total_static = sum(len(c.get("omitted_zero_delay_static_alias_arcs", [])) for c in corner_results.values())
+        if total_static:
+            limitations.append(
+                f"Omitted {total_static} zero-delay interconnect arc(s) through dedicated constant tie output aliases in the Icarus copies. The source SDFs are retained."
+            )
         if total_diode > 0:
             limitations.append(
                 f"{total_diode} benign Icarus intermodpath notice(s) on empty antenna diode cells (sky130_fd_sc_hd__diode_*)."
@@ -1166,6 +1232,7 @@ def build_signoff_report(
         "bit_exact": overall_bit_exact,
         "status": "PASS" if overall_passed else "FAIL",
         "timing_violations": total_timing_viols,
+        "sdf_non_diode_errors": total_annotation_errors,
         "x_prop_failures": x_prop_failures,
         "xprop_status": xprop_status,
         "corners": corner_results,
