@@ -351,6 +351,13 @@ The isolated RMSNorm early-select run used the same resolved 50 MHz settings as 
 - **B1/B2 and B4.** Vector X-prop passed four tests using the routed two-stage parameters. Routed EQY proved the vector handshake partitions and timed out on the data output at 420 seconds. Yosys SAT proved the low 22 bits of the combinational vector special-value signal constant zero. The raw toggle total retains all instrumented points.
 - **D2/D5.** The dimensionality fix and provisional live-trial provenance changes passed the focused working-tree suite. They remain uncommitted along with the existing untracked hypervolume module. The regenerated scorecard verifies and reports the maximum available router, Magic or KLayout DRC count plus the measured ECO turnaround gate failure.
 
+### Continued implementation
+
+- **D2.** A single real GF180 LibreLane optimizer trial completed in 739.24 s. Setup slack improved from -1.6015 to -0.827 ns, with zero reported slew and router DRC violations. This is one measured trial and setup remains failing. KLayout DRC was unavailable. The generated trial report incorrectly labels 92.3617 MHz as GHz. The conversion was corrected to 0.0924 GHz in the working tree and covered by regression; regenerate reports before using that field. Optimizer changes and the pre-existing untracked `tools/neon_abo.py` remain uncommitted.
+- **B1/B2.** Fresh routed EQY attempts for SDRAM, vector add, KV cache and top-4 routing exhausted their time budgets. RMSNorm SDF ff and ss each timed out at 390 seconds without completed tests. Timeout cleanup now stops detached EQY solver groups, and SDF annotation filtering requires matching diode arc evidence. The SDF and optimizer regression batch passed 56 tests.
+- **A5.** A new reroute with 0.48 square-micron router-side metal-3 area margin reached zero router DRC and zero antenna violations. Extracted worst setup and hold are +1.09977 ns and +0.17508 ns. Seven max-RC slow-corner slew violations remain, with worst transition 0.75181 ns. Physical signoff is in `asic/vec_add_fp32/runs/vec_a5_next_signoff`.
+- **C2/C3.** The 16-bank cluster rerouted using a Metal3-only macro power bridge. Power-grid connectivity, router DRC, antenna and GDS XOR checks passed, reducing XOR differences from 416 to zero. Magic DRC and LVS are in `build/c2_sram16/runs/c2_pdn_m3_signoff`. The GF180 KLayout DRC deck remains unavailable.
+
 ## 10. Curated Open-Source Tools & Verified Research References (Part 2)
 
 - **Native Core Engines (Maximize First):**

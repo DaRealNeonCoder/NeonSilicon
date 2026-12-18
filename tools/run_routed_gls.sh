@@ -58,6 +58,7 @@ Options:
   --clock-period-ns <ns>    Override clock period in ns (default: from SDC or 20.0)
   --input-delay-ns <ns>     Override wrapper input delay in ns (default: from SDC or 4.0)
   --build-dir <dir>        SDF and simulation output directory (default: build/gls_sdf)
+  --sdf-timeout <seconds>  Icarus build and simulation budget per corner (default: 600)
   --json-out <path.json>    Write Gate-10-compatible JSON report
   -h, --help                Show this help message
 
@@ -75,6 +76,7 @@ XPROP=0
 CLK_NS=""
 IN_DELAY_NS=""
 BUILD_DIR=""
+SDF_TIMEOUT=""
 JSON_OUT=""
 POSITIONAL=()
 
@@ -106,6 +108,10 @@ while [ "$#" -gt 0 ]; do
             ;;
         --build-dir)
             BUILD_DIR="${2:?--build-dir requires a directory path}"
+            shift 2
+            ;;
+        --sdf-timeout)
+            SDF_TIMEOUT="${2:?--sdf-timeout requires seconds}"
             shift 2
             ;;
         --json-out)
@@ -158,7 +164,7 @@ case "$BLOCK" in
 esac
 
 # Phase B2 path: delegate to the SDF driver whenever timing GLS options are supplied.
-if [ -n "$SDF_PATH$CORNER$RUN_DIR$CLK_NS$IN_DELAY_NS$BUILD_DIR$JSON_OUT" ] || [ "$XPROP" -eq 1 ]; then
+if [ -n "$SDF_PATH$CORNER$RUN_DIR$CLK_NS$IN_DELAY_NS$BUILD_DIR$SDF_TIMEOUT$JSON_OUT" ] || [ "$XPROP" -eq 1 ]; then
     CMD=("$PY" "$ROOT/tools/neon_sdf_gls.py" "--block" "$BLOCK")
     if [ -n "$NETLIST" ]; then
         CMD+=("--netlist" "$NETLIST")
@@ -187,6 +193,9 @@ if [ -n "$SDF_PATH$CORNER$RUN_DIR$CLK_NS$IN_DELAY_NS$BUILD_DIR$JSON_OUT" ] || [ 
     fi
     if [ -n "$BUILD_DIR" ]; then
         CMD+=("--build-dir" "$BUILD_DIR")
+    fi
+    if [ -n "$SDF_TIMEOUT" ]; then
+        CMD+=("--sdf-timeout" "$SDF_TIMEOUT")
     fi
     if [ -n "$JSON_OUT" ]; then
         CMD+=("--json-out" "$JSON_OUT")

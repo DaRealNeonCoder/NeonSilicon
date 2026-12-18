@@ -196,13 +196,42 @@ engine abc pdr
     return result or (0 if (run / "work" / "PASS").is_file() else 1)
 
 
+def proof_process_groups(pid):
+    """Collect detached descendant groups that EQY's local job scheduler creates."""
+    groups = {pid}
+    seen = set()
+    pending = [pid]
+    while pending:
+        current = pending.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        try:
+            groups.add(os.getpgid(current))
+        except ProcessLookupError:
+            continue
+        for children in Path(f"/proc/{current}/task").glob("*/children"):
+            try:
+                pending.extend(int(child) for child in children.read_text().split())
+            except ProcessLookupError:
+                continue
+            except FileNotFoundError:
+                continue
+    return groups
+
+
 def run_tool(command, cwd, timeout):
     # EQY can spawn Yosys, SymbiYosys and solvers. Stop the whole job on timeout.
     with subprocess.Popen(command, cwd=cwd, start_new_session=True) as process:
         try:
             return process.wait(timeout=timeout)
         except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
-            os.killpg(process.pid, signal.SIGKILL)
+            groups = proof_process_groups(process.pid)
+            for group in [process.pid, *(groups - {process.pid})]:
+                try:
+                    os.killpg(group, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
             process.wait()
             if isinstance(error, KeyboardInterrupt):
                 raise

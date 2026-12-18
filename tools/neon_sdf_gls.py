@@ -19,6 +19,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -858,7 +859,7 @@ def generate_cocotb_clock_wrapper(
     return wrap_mod, out_path
 
 
-def parse_icarus_timing_log(log_text: str) -> dict[str, Any]:
+def parse_icarus_timing_log(log_text: str, prepared_sdf: Path | None = None) -> dict[str, Any]:
     """Parse Icarus Verilog SDF / timing-violation output from simulation stdout+stderr."""
     timing_lines = re.findall(r"^Timing violation:.*$", log_text, flags=re.MULTILINE)
     by_kind: dict[str, int] = {}
@@ -870,8 +871,21 @@ def parse_icarus_timing_log(log_text: str) -> dict[str, Any]:
     sdf_warnings = re.findall(r"^SDF WARNING:.*$", log_text, flags=re.MULTILINE)
     sdf_errors = re.findall(r"^SDF ERROR:.*$", log_text, flags=re.MULTILINE)
     diode_vpi_errors = re.findall(r"port2\s*=\s*DIODE", log_text)
-    # Count non-diode SDF errors (diode intermodpath errors match 1:1 with port2 = DIODE)
-    non_diode_sdf_errors = max(0, len(sdf_errors) - len(diode_vpi_errors))
+    known_diode_errors = 0
+    if prepared_sdf is not None:
+        sdf_lines = prepared_sdf.read_text(encoding="utf-8").splitlines()
+        error_pattern = re.compile(
+            rf"^SDF ERROR: {re.escape(str(prepared_sdf))}:(\d+): Could not find intermodpath!\s*$"
+        )
+        for error in sdf_errors:
+            match = error_pattern.fullmatch(error)
+            if match:
+                index = int(match.group(1)) - 1
+                if 0 <= index < len(sdf_lines) and re.match(
+                    r"\s*\(INTERCONNECT\s+\S+\s+\S+\.DIODE\s", sdf_lines[index]
+                ):
+                    known_diode_errors += 1
+    non_diode_sdf_errors = len(sdf_errors) - known_diode_errors
 
     return {
         "timing_violations": len(timing_lines),
@@ -916,6 +930,29 @@ def _find_cocotb_python() -> str:
         if chk.returncode == 0:
             return cand
     return sys.executable
+
+
+def run_bounded_simulation(command: list[str], cwd: Path, env: dict[str, str], timeout_s: int) -> subprocess.CompletedProcess:
+    """Kill the entire simulator job on timeout and retain diagnostics."""
+    grouped = os.name == "posix"
+    with subprocess.Popen(
+        command, cwd=cwd, env=env, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, text=True, start_new_session=grouped,
+    ) as process:
+        try:
+            stdout, _ = process.communicate(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            if grouped:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            else:
+                process.kill()
+            stdout, _ = process.communicate()
+            message = f"Simulation timed out after {timeout_s} seconds."
+            return subprocess.CompletedProcess(command, 124, stdout + "\n" + message + "\n")
+    return subprocess.CompletedProcess(command, process.returncode, stdout)
 
 
 def run_sdf_gls(
@@ -1009,20 +1046,12 @@ def run_sdf_gls(
     py_exe = _find_cocotb_python()
     env = os.environ.copy()
     env["PYTHONPATH"] = f"{repo_root.resolve()}:{test_dir}:{work_dir}"
-    proc = subprocess.run(
-        [py_exe, str(runner_script)],
-        cwd=str(repo_root),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        env=env,
-        timeout=timeout_s,
-    )
+    proc = run_bounded_simulation([py_exe, str(runner_script)], repo_root, env, timeout_s)
     log_text = proc.stdout or ""
     log_path.write_text(log_text, encoding="utf-8")
 
     total, passed_n, failed_n = parse_cocotb_results_xml(results_xml)
-    log_info = parse_icarus_timing_log(log_text)
+    log_info = parse_icarus_timing_log(log_text, ic_sdf_path)
     bit_exact = total > 0 and failed_n == 0 and proc.returncode == 0
     timing_clean = log_info["timing_violations"] == 0
     passed = bit_exact and timing_clean and log_info["sdf_non_diode_errors"] == 0
@@ -1266,8 +1295,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--input-delay-ns", type=float, default=None, help="Override wrapper input delay in ns (default: read from SDC)")
     ap.add_argument("--pdk-root", type=Path, default=None, help="Override PDK_ROOT directory")
     ap.add_argument("--build-dir", type=Path, default=DEFAULT_BUILD_ROOT, help="Output/scratch directory (default: build/gls_sdf)")
+    ap.add_argument("--sdf-timeout", type=int, default=600, help="Icarus build and simulation budget per corner in seconds")
     ap.add_argument("--json-out", type=Path, default=None, help="Path to write Gate-10-compatible JSON report")
-    return ap.parse_args(argv)
+    args = ap.parse_args(argv)
+    if args.sdf_timeout <= 0:
+        ap.error("--sdf-timeout must be positive")
+    return args
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1309,6 +1342,7 @@ def main(argv: list[str] | None = None) -> int:
                 clock_period_ns=args.clock_period_ns,
                 input_delay_ns=args.input_delay_ns,
                 sdc_path=sdc_path,
+                timeout_s=args.sdf_timeout,
             )
             corner_results[corner_name] = res
         else:
@@ -1339,6 +1373,7 @@ def main(argv: list[str] | None = None) -> int:
                         clock_period_ns=args.clock_period_ns,
                         input_delay_ns=args.input_delay_ns,
                         sdc_path=sdc_path,
+                        timeout_s=args.sdf_timeout,
                     )
                     res["lib_path"] = gen["lib_path"]
                     res["spef_path"] = gen["spef_path"]

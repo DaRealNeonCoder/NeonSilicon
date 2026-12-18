@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -312,6 +313,16 @@ def test_signoff_rejects_non_diode_annotation_errors() -> None:
     assert report["sdf_non_diode_errors"] == 1
 
 
+def test_simulation_timeout_preserves_diagnostics(tmp_path: Path) -> None:
+    result = neon_sdf_gls.run_bounded_simulation(
+        [sys.executable, "-u", "-c", "import time; print('compile step'); time.sleep(30)"],
+        tmp_path, os.environ.copy(), 1,
+    )
+    assert result.returncode == 124
+    assert "compile step" in result.stdout
+    assert "timed out" in result.stdout
+
+
 def test_xprop_only_uses_parameters_from_routed_run(tmp_path: Path, monkeypatch) -> None:
     (tmp_path / "resolved.json").write_text(json.dumps({"SYNTH_PARAMETERS": ["PIPE_STAGES=2"]}))
     calls = []
@@ -330,20 +341,23 @@ def test_xprop_only_uses_parameters_from_routed_run(tmp_path: Path, monkeypatch)
 
 
 def test_parse_icarus_timing_log_and_results_xml(tmp_path: Path) -> None:
+    sdf = tmp_path / "demo.sdf"
+    sdf.write_text("(INTERCONNECT a antenna.DIODE (0.1))\n(INTERCONNECT a u0.A (0.1))\n")
     log = (
         "VPI error: Could not insert intermodpath!\n"
         "\tport1 = a, port1_has_index = 1, port1_bit_index = 0\n"
         "\tport2 = DIODE, port2_has_index = 0, port2_bit_index = 0\n"
-        "SDF ERROR: demo.sdf:18: Could not find intermodpath!\n"
+        f"SDF ERROR: {sdf}:1: Could not find intermodpath!\n"
+        f"SDF ERROR: {sdf}:2: Could not find intermodpath!\n"
         "Timing violation: $recrem removal at 41.287 (module units), interval=0.499 limit=0.811, scope=dut._1_\n"
         "Timing violation: $setuphold setup at 120.799 (module units), interval=0.01 limit=0.136, scope=dut._2_\n"
     )
-    info = parse_icarus_timing_log(log)
+    info = parse_icarus_timing_log(log, sdf)
     assert info["timing_violations"] == 2
     assert info["timing_violations_by_kind"]["$recrem removal"] == 1
     assert info["timing_violations_by_kind"]["$setuphold setup"] == 1
     assert info["sdf_diode_intermodpath_notices"] == 1
-    assert info["sdf_non_diode_errors"] == 0
+    assert info["sdf_non_diode_errors"] == 1
 
     xml_path = tmp_path / "results.xml"
     xml_path.write_text(
