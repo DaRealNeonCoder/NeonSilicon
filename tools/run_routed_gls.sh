@@ -19,7 +19,8 @@
 #   layer_sequencer, kv_cache_ring
 set -euo pipefail
 
-export PATH="$HOME/tools/mxdot-venv/bin:$HOME/tools/oss-cad-suite/bin:/opt/oss-cad-suite/bin:/opt/oss-cad-suite/py3bin:${PATH:-/usr/local/bin:/usr/bin:/bin}"
+# Preserve a caller's sourced toolchain and its matching VERILATOR_ROOT.
+export PATH="$HOME/tools/mxdot-venv/bin:${PATH:-/usr/local/bin:/usr/bin:/bin}:$HOME/tools/oss-cad-suite/bin:/opt/oss-cad-suite/bin:/opt/oss-cad-suite/py3bin"
 export PDK_ROOT="${PDK_ROOT:-$HOME/tools/pdk}"
 if [ -f /lib/x86_64-linux-gnu/libexpat.so.1 ]; then
     export LD_PRELOAD=/lib/x86_64-linux-gnu/libexpat.so.1

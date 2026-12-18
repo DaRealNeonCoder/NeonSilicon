@@ -1064,6 +1064,7 @@ def run_verilator_xprop(
     seeds: tuple[int, ...] = (1, 2),
     repo_root: Path = REPO_ROOT,
     timeout_s: int = 300,
+    parameters: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Run Verilator X-prop reset verification (``--x-initial unique --x-assign unique``)."""
     t0 = time.monotonic()
@@ -1105,6 +1106,7 @@ def run_verilator_xprop(
             "    from cocotb.runner import get_runner\n"
             "r = get_runner('verilator')\n"
             f"r.build(sources={src_strs!r}, hdl_toplevel={spec.block!r}, "
+            f"parameters={parameters or {}!r}, "
             "build_args=['--x-initial', 'unique', '--x-assign', 'unique', "
             "'--public-flat-rw', '-Wno-fatal', '-Wno-lint', '-Wno-style'], "
             f"build_dir={str(sim_dir)!r}, always={build_always!r}, timescale=('1ns', '1ps'))\n"
@@ -1156,6 +1158,7 @@ def run_verilator_xprop(
         "tests_passed": total_passed,
         "tests_failed": total_failed,
         "x_prop_failures": total_failed,
+        "parameters": parameters or {},
         "passed": all_ok,
         "status": "PASS" if all_ok else "FAIL",
         "wall_s": round(time.monotonic() - t0, 3),
@@ -1345,10 +1348,19 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.xprop or args.xprop_only:
         seeds = tuple(int(s.strip()) for s in args.xprop_seeds.split(",") if s.strip())
+        parameters = {}
+        if run_dir is not None and (run_dir / "resolved.json").is_file():
+            config = json.loads((run_dir / "resolved.json").read_text(encoding="utf-8"))
+            for assignment in config.get("SYNTH_PARAMETERS") or []:
+                name, separator, value = assignment.partition("=")
+                if not separator or not name or not value:
+                    raise ValueError(f"invalid synthesis parameter: {assignment!r}")
+                parameters[name] = value
         xprop_result = run_verilator_xprop(
             block=block,
             build_root=build_root,
             seeds=seeds,
+            parameters=parameters,
         )
 
     wall_s = time.monotonic() - t0

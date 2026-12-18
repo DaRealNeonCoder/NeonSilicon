@@ -34,6 +34,7 @@ from tools.neon_sdf_gls import (
     run_verilator_xprop,
 )
 from tools.neon_signoff import _eval_sdf_gls
+from tools import neon_sdf_gls
 
 
 # ---------------------------------------------------------------------------
@@ -309,6 +310,23 @@ def test_signoff_rejects_non_diode_annotation_errors() -> None:
     assert report["bit_exact"] is True
     assert report["passed"] is False
     assert report["sdf_non_diode_errors"] == 1
+
+
+def test_xprop_only_uses_parameters_from_routed_run(tmp_path: Path, monkeypatch) -> None:
+    (tmp_path / "resolved.json").write_text(json.dumps({"SYNTH_PARAMETERS": ["PIPE_STAGES=2"]}))
+    calls = []
+
+    def fake_xprop(**kwargs):
+        calls.append(kwargs)
+        return {"passed": True, "status": "PASS", "x_prop_failures": 0}
+
+    monkeypatch.setattr(neon_sdf_gls, "run_verilator_xprop", fake_xprop)
+    status = neon_sdf_gls.main([
+        "--block", "vec_add_fp32", "--xprop-only", "--run-dir", str(tmp_path),
+        "--build-dir", str(tmp_path / "build"),
+    ])
+    assert status == 0
+    assert calls[0]["parameters"] == {"PIPE_STAGES": "2"}
 
 
 def test_parse_icarus_timing_log_and_results_xml(tmp_path: Path) -> None:
