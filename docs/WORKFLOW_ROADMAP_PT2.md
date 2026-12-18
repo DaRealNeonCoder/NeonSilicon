@@ -23,6 +23,7 @@
 
 | Item / Track | Owned Files | Agent / Session | Status | Updated (UTC) |
 | --- | --- | --- | --- | --- |
+| A5 RMSNorm early-select and vector ECO routed validation | `build/rms_early_select/`, vector ECO runs, roadmaps | Codex | partial: vector electrical closure demonstrated; physical gates open; RMSNorm rerun in progress | 2026-12-18 03:04 UTC |
 | D1 Commercial-clean DFT & SRAM MBIST | `tools/neon_dft.py`, `model/test_neon_dft.py` | Hermes Phase D (subagent D1) | done — 34 pytest pass; e2m1_mul 334/334 stuck-at (100%) + TDF 128/128, sync_fifo 2 chains + 100%, AutoMBIST ph1-pass/fault-detect/BISR-repair/ph3-pass (Icarus) | 2026-12-16 20:28:00 |
 | D2 Autonomous closed-loop PPA optimizer | `tools/neon_autotune.py`, `tools/neon_study.py`, `tools/neon_overnight.py`, `model/test_neon_autotune.py` | Hermes Phase D (subagent D2) | done — 21 pytest pass + 7 study/overnight compat; real `diagnose` on 4 runs emits knob targets (GRT_ADJUSTMENT, MAX_FANOUT, SYNTH_STRATEGY DELAY 2…) | 2026-12-16 21:17:00 |
 | D3 Real ML PPA surrogates & RTL slack annotation | `tools/neon_predict.py`, `tools/neon_circuit_graph.py`, `model/test_neon_predict.py`, `model/test_neon_circuit_graph.py` | Hermes Phase D (subagent D3 + parent) | done — 23 pytest pass + parent-fixed src parsing (Yosys 0.71 `attributes.src`, `line.col` ranges, techmap.v filtering): real ODB extract post_route_extracted, 5 GBM surrogates (cv_r2 0.72 n=21, honest LOO), 12/12 RTL hotspots on vec_add_fp32.sv | 2026-12-16 21:55:00 |
@@ -289,6 +290,29 @@ Every Part 2 milestone must prove itself by **measurably upgrading our real hard
 ---
 
 ## 9. Commercial-Parity Exit Criteria
+
+Checkout verification in WSL ran `python3 -m pytest -q model/test_neon_*.py` (453 passed, 2 skipped). The 24-pair benchmark manifest verified successfully. The scorecard verifier exited 1 because the generated Markdown differed from a fresh render.
+
+#### Ranked work remaining
+
+1. **A5 SKY130 signoff.** At 50 MHz, the CTS candidate leaves 59 vector-adder slew violations, with zero fanout and capacitance violations. The matched RMSNorm margin candidate leaves 307 setup violations (worst slack -1.75948 ns), 107 slew and 18 capacitance violations. Both runs have zero routed DRC, LVS and antenna errors. Close the electrical gates and repeat block-level verification on the accepted netlists.
+2. **B1 and B2 signoff coverage.** Integrate the B1 branch (`922a382`), which records three routed EQY passes, then extend routed equivalence across the hardened inventory and add the SDF-GLS make entry point. Repeat RMSNorm min/max SDF-GLS and finish the four-design acceptance matrix. The fast-corner run passed both functional cases but logged one non-diode SDF error, and the slow-corner run ended prematurely. Extend vector-driven power, SI, IR and thermal evidence across the signoff set.
+3. **C2 and C3 physical hierarchy.** Route a real 16 to 32 SRAM-macro cluster and verify overflow below 1%, DRC, LVS and antenna. Leaf hardening, two-macro STA and analytical placement results establish earlier milestones.
+4. **B4 and D1 verification and testability.** Demonstrate at least 95% merged line/toggle coverage and over 98% stuck-at coverage across the respective signoff designs, and verify MBIST on every SRAM macro.
+5. **C4 and D2 turnaround.** Measure matched repair and full-PnR wall times for the 10% ECO gate, and demonstrate a bounded real post-route Pareto search within 24 hours.
+6. **C1, B5 and D5 parity evidence.** Wire the standalone real synthesis optimizer into the aggregate flow, which still invokes its surrogate mode. Measure ICG dynamic power on `gpt_oss_top` against the 25% target, add measurements for the uncovered design/PDK pairs, obtain comparable commercial ADP reference data where available, and refresh the stale generated scorecard. The benchmark manifest verifier passes for its 24-pair matrix.
+
+#### A5 routed validation
+
+The nine-driver vector ECO in `build/vec_multi_eco_replay` rerouted with 0 router DRC errors. Extracted OpenRCX/OpenSTA timing across the nine original PVT/RC combinations gave +1.08642 ns worst setup and +0.17113 ns worst hold. Max-RC slow-corner slew violations fell from 59 to 15, with a worst transition of 0.83673 ns against the 0.75000 ns limit. The nominal- and min-RC slow corners each had 6 slew violations. All other corners had zero slew violations, and all nine had zero cap and fanout violations. The starting ODB came from the earlier single-driver ECO, itself based on `vec_a5_cts8d50`. The replay directory contains the ECO Tcl, rerouted netlist, ODB, extraction Tcl, SPEFs and per-corner STA logs.
+
+The next vector ECO (`build/vec_three_driver_eco`) upsized the three drivers of the 15 remaining violators. It rerouted with 0 router DRC errors. Extracted worst setup was +1.11751 ns and worst hold was +0.17271 ns across all nine corners, with zero capacitance and fanout violations. Only six max-RC slow-corner pins still exceeded the slew limit, all on the net driven by `_3184_/Y`. Worst slew was 0.75882 ns.
+
+Upsizing `_3184_` in `build/vec_final_driver_eco` closed all slew, capacitance and fanout violations across nine extracted corners. Its LibreLane post-route checkpoints (`vec_a5_eco_signoff` and `vec_a5_eco_physical`) confirmed +0.99031 ns worst setup and +0.17264 ns worst hold at 50 MHz with 0 setup/hold violations. Functional routed GLS passed 2/2. Router DRC, LVS and XOR were zero, but the external decks reported 228 Magic DRC markers and 52 KLayout metal-3 minimum-area errors, and antenna checking found one net/pin violation. The candidate remains provisional.
+
+The physical routing follow-up (`build/vec_physical_repair`, LibreLane run `vec_a5_eco_route_repair`) used a conservative 0.28 square-micron router-side metal-3 area margin and post-route antenna repair. It restored zero antenna violations, with zero router DRC and LVS errors and 2/2 routed GLS passes. Final extracted timing was +1.08471 ns setup and +0.17469 ns hold, with zero setup, hold, cap and fanout violations. Seven slow-corner slew violations returned on the `input480` net (worst extracted transition 0.75181 ns in the standalone corner replay). The same physical output reported 205 Magic DRC markers, 47 KLayout metal-3 minimum-area errors and 3 GDS XOR differences. Closing the external-deck minimum-area markers and XOR differences, then rechecking the remaining slew net, is the next vector-adder signoff work.
+
+The isolated RMSNorm early-select run used the same resolved 50 MHz settings as `rms_a5_margin03` apart from source and design directory paths. The first attempt ended during post-CTS setup repair, before detailed routing. The run resumed from the preceding STA checkpoint as `rms_early_select_a5_resume`; logs and snapshots are under `build/rms_early_select`.
 
 | Domain | Commercial-Parity Target Gate |
 | --- | --- |
