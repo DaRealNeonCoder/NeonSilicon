@@ -358,6 +358,12 @@ The isolated RMSNorm early-select run used the same resolved 50 MHz settings as 
 - **A5.** A new reroute with 0.48 square-micron router-side metal-3 area margin reached zero router DRC and zero antenna violations. Extracted worst setup and hold are +1.09977 ns and +0.17508 ns. Seven max-RC slow-corner slew violations remain, with worst transition 0.75181 ns. Physical signoff is in `asic/vec_add_fp32/runs/vec_a5_next_signoff`.
 - **C2/C3.** The 16-bank cluster rerouted using a Metal3-only macro power bridge. Power-grid connectivity, router DRC, antenna and GDS XOR checks passed, reducing XOR differences from 416 to zero. Magic DRC and LVS are in `build/c2_sram16/runs/c2_pdn_m3_signoff`. The GF180 KLayout DRC deck remains unavailable.
 
+### Latest physical and optimizer results
+
+- **C2/C3.** The Metal3-only 16-bank GF180 SRAM cluster passed GDS XOR, LVS, router DRC and antenna checks. Worst setup and hold were +50.137 ns and +1.247 ns. Magic DRC reported 38,100 markers, and timing checks reported 517 slew, 40 capacitance and 20 fanout violations. The GF180 KLayout DRC runset was unavailable. A standalone native 64-by-8 SRAM GDS checked with the same Magic technology reported 1,029 errors. The standalone and cluster results require rule-by-rule comparison before attributing all markers. See `build/c2_sram16/standalone_drc2.log` and `build/c2_sram16/runs/c2_pdn_m3_signoff/final/metrics.json`.
+- **A5.** The 0.48-square-micron metal-3 route completed physical checks with seven slew violations, 213 Magic DRC markers, 49 KLayout DRC errors and six XOR differences. LVS and antenna passed. Worst setup and hold were +1.090 ns and +0.175 ns. See `asic/vec_add_fp32/runs/vec_a5_next_signoff/final/metrics.json`.
+- **D2.** Commit `90c5855` includes the live-trial provenance and timeout changes, GHz conversion correction, and hypervolume fix. The focused regression passed 26 tests. The historical trial report retains the prior incorrect GHz field; the measured setup slack is -0.827 ns, giving 0.0924 GHz under the corrected calculation.
+
 ## 10. Curated Open-Source Tools & Verified Research References (Part 2)
 
 - **Native Core Engines (Maximize First):**
