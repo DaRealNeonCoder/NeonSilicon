@@ -11,6 +11,17 @@ formal/online_softmax_sink/
 formal/rope_yarn/
 formal/vec_add_fp32*/
 formal/weight_dma/
+formal/weight_dma_burst*/
+formal/gpt_oss_vec_simd*/
+formal/grid_axi_read*/
+formal/grid_dma_sram*/
+formal/grid_hbm_dma*/
+formal/grid_kv_sram*/
+formal/grid_multicast*/
+formal/layer_sequencer*/
+formal/rmsnorm_scale_pipe*/
+formal/sync_fifo*/
+glm54/formal/*/
 neon_mxdot/formal/mxdot_wide_array/
 video/node_modules/
 video/out/

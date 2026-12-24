@@ -152,8 +152,12 @@ def test_generate_eco_tcl_all_modes(tmp_path: Path, mode: str) -> None:
     assert "NEON_ECO_PHASE_START AFTER" in tcl
     assert "remove_fillers" in tcl
     assert "detailed_placement" in tcl
-    assert "global_route -start_incremental" in tcl
-    assert "global_route -end_incremental" in tcl
+    assert tcl.index("set eco_before(") < tcl.index("detailed_placement")
+    assert tcl.index("detailed_placement") < tcl.index("odb::dbWire_destroy")
+    assert tcl.index("odb::dbWire_destroy") < tcl.index("global_route -congestion_iterations")
+    assert "if {[$net isSpecial]} { continue }" in tcl
+    assert "$eco_before($name) eq [eco_signature $net]" in tcl
+    assert "clearGuides" not in tcl
     assert "detailed_route -output_drc" in tcl
     assert "extract_parasitics -ext_model_file" in tcl
     assert "write_spef" in tcl
@@ -171,6 +175,8 @@ def test_generate_eco_tcl_all_modes(tmp_path: Path, mode: str) -> None:
     if mode in ("local_remap", "all"):
         assert "NEON_LOCAL_REMAP_START" in tcl
         assert "replace_cell" in tcl
+    if mode == "local_remap":
+        assert "repair_timing -setup" not in tcl
 
 
 def test_generate_eco_tcl_skip_detailed_route_and_invalid_mode(tmp_path: Path) -> None:
@@ -234,9 +240,11 @@ def test_run_eco_mocked_openroad_post_route_and_pre_route(tmp_path: Path) -> Non
         "set -euo pipefail\n"
         "tcl=\"$3\"\n"
         "outdir=\"$(dirname \"$tcl\")\"\n"
-        "touch \"$outdir/demo_top.eco.odb\" \"$outdir/demo_top.eco.drc.rpt\"\n"
+        "echo odb > \"$outdir/demo_top.eco.odb\"\n"
+        "touch \"$outdir/demo_top.eco.drc.rpt\"\n"
+        "echo 'NEON_ECO_NETS changed=2 retained=40'\n"
         "if grep -q 'extract_parasitics' \"$tcl\"; then\n"
-        "  touch \"$outdir/demo_top.eco.spef\"\n"
+        "  echo spef > \"$outdir/demo_top.eco.spef\"\n"
         "fi\n"
         f"cat <<'EOF'\n{SAMPLE_OPENROAD_LOG}\nEOF\n",
         encoding="utf-8",
@@ -248,6 +256,8 @@ def test_run_eco_mocked_openroad_post_route_and_pre_route(tmp_path: Path) -> Non
     assert rep.status == "ok"
     assert rep.measurement_kind == "post_route_extracted"
     assert rep.drc_violations == 0
+    assert rep.selected_nets == 2 and rep.retained_nets == 40
+    assert rep.turnaround_fraction == rep.eco_wall_s / rep.full_pnr_wall_s
     assert rep.leakage_swaps_applied == 7
     assert len(rep.local_remap_candidates) == 2
     assert rep.delta.max_slew_violations == -2
@@ -263,3 +273,44 @@ def test_run_eco_mocked_openroad_post_route_and_pre_route(tmp_path: Path) -> Non
     )
     assert rep_grt.status == "ok"
     assert rep_grt.measurement_kind == "pre_route_estimate"
+    assert rep_grt.turnaround_under_10pct is None
+
+    # Same output directory, successful process exit, no newly written database.
+    fake_or.write_text("#!/usr/bin/env bash\necho NEON_ECO_DONE\n")
+    retry = run_eco(assets, tmp_path / "eco_full", openroad_cmd=[str(fake_or)])
+    assert retry.status == "failed"
+    assert retry.output_odb is retry.output_spef is retry.output_drc is None
+    assert retry.speedup_vs_full_pnr is retry.turnaround_under_10pct is None
+    assert "fresh" in retry.error
+
+
+@pytest.mark.parametrize("elapsed,drc,changed,expected", [
+    (9.99, "", 1, True),
+    (10, "", 1, False),
+    (11, "", 1, False),
+    (1, None, 1, None),
+    (1, "unexpected output", 1, None),
+    (1, "violation type: spacing", 1, None),
+    (1, "", 0, None),
+])
+def test_eco_turnaround_evidence(tmp_path, monkeypatch, elapsed, drc, changed, expected):
+    from dataclasses import replace
+    from types import SimpleNamespace
+    from tools import neon_eco
+
+    assets = replace(discover_run_assets(_make_fake_run_dir(tmp_path), corner="ss"),
+                     full_pnr_wall_s=100)
+    out = tmp_path / "audit"
+
+    def simulate(*args, **kwargs):
+        (out / "demo_top.eco.odb").write_bytes(b"odb")
+        (out / "demo_top.eco.spef").write_bytes(b"spef")
+        if drc is not None:
+            (out / "demo_top.eco.drc.rpt").write_text(drc)
+        log = f"NEON_ECO_NETS changed={changed} retained=3\nNEON_ECO_DONE\n"
+        return SimpleNamespace(returncode=0, stdout=log, stderr="")
+
+    monkeypatch.setattr(neon_eco, "subprocess", SimpleNamespace(run=simulate))
+    monkeypatch.setattr(neon_eco, "time", SimpleNamespace(monotonic=iter([0, elapsed]).__next__))
+    report = run_eco(assets, out, openroad_cmd=["fake"])
+    assert report.turnaround_under_10pct is expected

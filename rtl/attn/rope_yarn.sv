@@ -72,7 +72,7 @@ module rope_yarn (
         endcase
     endfunction
 
-    function automatic void align_pair(
+    task automatic align_pair(
         input  logic [39:0] p_a,
         input  logic [7:0]  e_a,
         input  logic        neg_a,
@@ -143,7 +143,7 @@ module rope_yarn (
                 end
             end
         end
-    endfunction
+    endtask
 
     /* verilator lint_off UNUSEDSIGNAL */
     function automatic logic [5:0] msb45(input logic [44:0] v);
@@ -172,7 +172,7 @@ module rope_yarn (
     endfunction
     /* verilator lint_on UNUSEDSIGNAL */
 
-    function automatic void norm_shift45(
+    task automatic norm_shift45(
         input  logic        both_zero,
         input  logic [44:0] sum45,
         output logic        is_zero,
@@ -193,7 +193,7 @@ module rope_yarn (
                 norm45  = sum45 << shl_l;
             end
         end
-    endfunction
+    endtask
 
     function automatic logic [31:0] pack_fp32_rne(
         input logic        spec,

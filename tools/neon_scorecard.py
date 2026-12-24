@@ -443,8 +443,12 @@ def _harvest_met21_run(
     metrics = _load_json(root / rel)
     if not isinstance(metrics, dict):
         return None
-    pdk = _infer_pdk(metrics)
-    design = metrics.get("design__name")
+    # The design's current defaults may differ from the run's actual constraints.
+    config_file = f"asic/{block}/config.json"
+    resolved_file = (Path(rel).parent.parent / "resolved.json").as_posix()
+    resolved = (_load_json(root / resolved_file) or {}) if rel.startswith("asic/") else {}
+    pdk = resolved.get("PDK") or _infer_pdk(metrics)
+    design = metrics.get("design__name") or resolved.get("DESIGN_NAME")
     if not design and (root / "asic" / block / "config.json").is_file():
         design = _design_of(root, block)
     design = str(design or block)
@@ -452,12 +456,16 @@ def _harvest_met21_run(
     if isinstance(period_raw, (int, float)) and not isinstance(period_raw, bool):
         clock_period_ns = float(period_raw)
     if clock_period_ns is None and allow_config_clock:
-        clock_period_ns = _clock_period_of(root, block)
+        if isinstance(resolved.get("CLOCK_PERIOD"), (int, float)):
+            config_file = resolved_file
+            clock_period_ns = float(resolved["CLOCK_PERIOD"])
+        else:
+            clock_period_ns = _clock_period_of(root, block)
     per_src_note = ""
     if clock_period_ns is not None and period_raw is None:
         per_src_note = (
             f" The artefact records no clock__period__ns; CLOCK_PERIOD {clock_period_ns} ns is "
-            f"harvested from the run's own flow configuration asic/{block}/config.json."
+            f"harvested from {config_file}."
         )
     values: dict[str, dict[str, Any]] = {}
     if clock_period_ns:
@@ -473,13 +481,13 @@ def _harvest_met21_run(
             else:
                 values["clock_period_ns"] = _num(clock_period_ns, "ns",
                                                  kind="extract",
-                                                 file=f"asic/{block}/config.json",
+                                                 file=config_file,
                                                  path=["CLOCK_PERIOD"])
             fmax_verify: dict[str, Any] = {"kind": "derived_fmax",
                                            "period_ns": _round_sig(clock_period_ns),
                                            "ws_paths": ws_keys}
             if period_raw is None:
-                fmax_verify["period_file"] = f"asic/{block}/config.json"
+                fmax_verify["period_file"] = config_file
                 fmax_verify["period_path"] = ["CLOCK_PERIOD"]
             values["fmax_mhz"] = _num(fmax, "MHz", **fmax_verify)
             notes = (notes + per_src_note +
@@ -796,6 +804,44 @@ def harvest_asap7_and_doc_locked(root: Path) -> list[dict[str, Any]]:
                             "field clock_power_savings_est_pct is an ANALYTICAL ESTIMATE and is "
                             "deliberately excluded from these values (Rule of Iron)."),
         )
+
+    for design, folder in (("weight_dma", "mem"), ("sdram_ctrl", "mem"), ("rmsnorm_lut", "norm")):
+        rel = f"docs/evidence/c1/{design}.json"
+        data = _load_json(root / rel)
+        if data:
+            rows.append(icg_row(
+                f"flow:c1_icg_{design}", design, data, rel,
+                f"python3 tools/neon_clock_gate.py --top {design} --rtl rtl/{folder}/{design}.sv "
+                f"--liberty $SKY130_TT --output {rel}", with_total=True,
+            ))
+
+    rel = "docs/evidence/c1/gpt_oss_power.json"
+    power = _load_json(root / rel)
+    if power:
+        values = {}
+        for variant in ("baseline", "gated"):
+            values[f"{variant}_dynamic_w"] = _num(
+                power[variant]["dynamic_w"], "W", kind="pair", op="sum",
+                base={"key": [variant, "internal_w"]}, opt={"key": [variant, "switching_w"]},
+            )
+            for key in ("annotated_pins", "unannotated_pins"):
+                values[f"{variant}_{key}"] = _num(power[variant][key], None, kind="extract",
+                                                 path=[variant, key])
+        values["dynamic_delta_pct"] = _num(
+            -power["dynamic_reduction_pct"], "percent", kind="pair", op="pct_change",
+            base={"key": ["baseline", "dynamic_w"]}, opt={"key": ["gated", "dynamic_w"]},
+        )
+        values["lec_status"] = _txt(power["lec_status"], kind="extract", path=["lec_status"])
+        rows.append(make_row(
+            row_id="flow:c1_icg_gpt_oss_power", section="flow_comparison",
+            design="gpt_oss_top", pdk="sky130A", run_tag="two-layer-token-pass",
+            tool="Yosys + OpenSTA read_vcd", flow="c1_icg_power", values=values,
+            measurement_kind="post_synth_extracted", reference_kind="neonsilicon_measured",
+            reference_citation=None, evidence_path=rel,
+            reproduce_command="python3 tools/neon_icg_power.py --liberty $SKY130_TT",
+            baseline_kind="measured_same_artifact",
+            notes="Two-layer RTL trace at 100 MHz. OpenSTA propagates activity on mapped netlists without routed parasitics.",
+        ))
 
     if icg_vec:
         rows.append(icg_row(
@@ -1155,11 +1201,29 @@ def harvest_benchmark_coverage(root: Path) -> list[dict[str, Any]]:
                                "-o docs/benchmark-suite.json"),
             notes=("Strict DESIGN_NAME identity matching: asic/weight_dma (weight_dma) and "
                    "asic/neon_mxdot (tt_um_neon_mxdot) are NOT bucketed to different benchmark "
-                   "designs. The tagged committed baseline runs for the two measured pairs: "
-                   "vec_add_fp32@sky130A -> asic/vec_add_fp32/runs/vec_clean50b2, "
-                   "sdram_ctrl@sky130A -> asic/sdram_ctrl/runs/RUN_2026-12-10_17-07-29."),
+                   "designs. Each measured entry records its run tag and metrics path."),
         ))
-        # per-pair unhardened honesty listing (empty values, status is row metadata)
+        for index, entry in enumerate(suite.get("entries", [])):
+            if entry.get("status") != "measured":
+                continue
+            design, pdk = entry["design"], entry["pdk"]
+            fields = ("fmax_mhz", "setup_ws_ns", "hold_ws_ns", "die_area_um2", "drc_errors",
+                      "lvs_errors", "antenna_violations")
+            rows.append(make_row(
+                row_id=f"bench:measured:{design}:{pdk}", section="benchmark_coverage",
+                design=design, pdk=pdk, run_tag=entry["run_tag"], run_status="measured",
+                tool="OpenROAD" if pdk == "asap7" else "LibreLane / OpenROAD",
+                flow="b5_benchmark_suite",
+                values={key: _num(entry["ppa"][key], kind="extract",
+                                  path=["entries", index, "ppa", key])
+                        for key in fields if entry["ppa"][key] is not None},
+                measurement_kind=entry["measurement_kind"], reference_kind="neonsilicon_measured",
+                reference_citation=None, evidence_path="docs/benchmark-suite.json",
+                reproduce_command="python3 tools/neon_bench_suite.py verify --snapshot "
+                                  "docs/benchmark-suite.json --evidence-root docs/evidence/b5",
+                notes=entry["metrics_path"],
+            ))
+        # Missing pairs carry no PPA values.
         for design in suite.get("designs") or []:
             name = design.get("name")
             for pdk in ("sky130A", "gf180mcuD", "ihp-sg13g2", "asap7"):
@@ -1306,9 +1370,7 @@ def harvest_commercial_reference(root: Path) -> list[dict[str, Any]]:
                       "cut dynamic power 30-50% via ICG, but that figure is an uncited "
                       "workload-dependent estimate, not a published, citeable reference "
                       "grounded in this repo's PDK/design context. Per the Rule of Iron this "
-                      "row is empty (unavailable_no_commercial_license); the >=25% ICG "
-                      "dynamic-power gate will be validated against the repo's OWN "
-                      "VCD-measured power once a gpt_oss_top ICG+VCD run exists."),
+                      "row stays empty (unavailable_no_commercial_license)."),
         },
         {
             "row_id": "ref:commercial_pnr_macro",
@@ -1435,11 +1497,11 @@ def evaluate_gates(rows: list[dict[str, Any]], root: Path) -> list[dict[str, Any
         ("USE_SLANG + multi-recipe Yosys/ABC search + e-graph datapath + ICG data gathered on "
          "real SKY130 runs (flow:c1_*), but the only numerical gate - within 5-10% of "
          "COMMERCIAL reference ADP - has no licensed commercial reference to measure against; "
-         "mechanical pass is impossible here (see ref:commercial_synth_adp). The >=25% "
-         "dynamic-power drop on gpt_oss_top via ICG is NOT yet measured: there is no "
-         "gpt_oss_top ICG run and no VCD power run on it; flow:b3_vcd_power_mxdot covers only "
-         "tt_um_neon_mxdot."),
+         "see ref:commercial_synth_adp. " +
+         ("The GPT-OSS power comparison is a post-synthesis estimate on a two-layer trace."
+          if "flow:c1_icg_gpt_oss_power" in by_id else "GPT-OSS power evidence is missing.")),
         ["flow:c1_icg_vec_add_fp32", "flow:c1_datapath_cs3", "flow:b3_vcd_power_mxdot",
+         *(["flow:c1_icg_gpt_oss_power"] if "flow:c1_icg_gpt_oss_power" in by_id else []),
          "ref:commercial_synth_adp", "ref:commercial_icg_power"],
         "unavailable_no_commercial_license",
     ))
@@ -1807,7 +1869,7 @@ def render_markdown(snapshot: dict[str, Any], max_lines: int = 2000) -> str:
     body = []
     for r in [r for r in rows if r["section"] == "flow_comparison"]:
         key_vals = "; ".join(
-            f"{k}={_fmt_value(c)}" + (f" {c.get('unit')}" if c.get("unit") else "")
+            f"{k}={_fmt_value(c)}"
             for k, c in r["values"].items())
         body.append([
             r["row_id"], r.get("flow") or "", r.get("tool") or "",
@@ -1817,6 +1879,13 @@ def render_markdown(snapshot: dict[str, Any], max_lines: int = 2000) -> str:
         ])
     table(["row_id", "flow", "tool", "baseline_kind", "measured deltas (from artefact)",
            "measurement_kind", "reference_kind", "citation / evidence"], body)
+
+    if any(r["row_id"] == "flow:c1_icg_gpt_oss_power" for r in rows):
+        line("GPT-OSS dynamic power includes internal and switching power. OpenSTA used "
+             "the same two-layer RTL trace at 100 MHz for both mapped netlists. "
+             "Activity outside the annotated pins is estimated. No routed parasitics "
+             "or physical clock tree are included. See [measurement details](evidence/c1/README.md).")
+        line()
 
     # ---- 4: commercial reference registry --------------------------------
     line("## 4. Commercial-reference registry")
@@ -1844,7 +1913,35 @@ def render_markdown(snapshot: dict[str, Any], max_lines: int = 2000) -> str:
              f"**{_fmt_value(v.get('unhardened_pairs', {}))} unhardened** (honest empty "
              "rows, zero PPA fabricated).")
         line()
+    measured = [r for r in bench_rows if r["row_id"].startswith("bench:measured:")]
     unhard = [r for r in bench_rows if r["row_id"].startswith("bench:unhardened:")]
+    if measured:
+        def timing_met(row):
+            slacks = [row["values"].get(key, {}).get("value")
+                      for key in ("setup_ws_ns", "hold_ws_ns")]
+            return all(isinstance(s, (int, float)) and s >= 0 for s in slacks)
+
+        line("The timing column counts extracted runs with nonnegative setup and hold "
+             "slack. Missing slack does not qualify. Physical checks are listed separately.")
+        line()
+        coverage = []
+        for pdk in sorted({r["pdk"] for r in measured + unhard}) + [None]:
+            group = [r for r in measured if pdk is None or r["pdk"] == pdk]
+            missing = sum(pdk is None or r["pdk"] == pdk for r in unhard)
+            extracted = [r for r in group if r["measurement_kind"] == "post_route_extracted"]
+            coverage.append([pdk or "Total", str(len(group) + missing), str(len(group)),
+                             str(len(extracted)), str(sum(map(timing_met, extracted))), str(missing)])
+        table(["PDK", "Pairs", "Measured", "Extracted", "Timing met", "Missing"], coverage)
+        line("ASAP7 Fmax uses the TT timing report. LibreLane Fmax uses the run clock "
+             "period and worst setup slack. Slack includes all reported corners. "
+             "A measured run can fail timing. See [reproduction instructions](evidence/b5/README.md).")
+        line()
+        table(["design", "pdk", "run", "Fmax (MHz)", "setup (ns)", "hold (ns)",
+               "die (µm²)", "DRC", "LVS", "antenna"],
+              [[r["design"], r["pdk"], r["run_tag"]] +
+               [_fmt_value(r["values"].get(k, {})) for k in
+                ("fmax_mhz", "setup_ws_ns", "hold_ws_ns", "die_area_um2",
+                 "drc_errors", "lvs_errors", "antenna_violations")] for r in measured])
     if unhard:
         body = [[r["row_id"], r.get("design") or "", r.get("pdk") or "",
                  r.get("run_status") or "", r["measurement_kind"], r["reference_kind"]]

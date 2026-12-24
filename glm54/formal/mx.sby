@@ -1,0 +1,23 @@
+[tasks]
+mul_prove mul prove
+mul_cover mul cover
+quant_prove quant prove
+quant_cover quant cover
+
+[options]
+prove: mode prove
+cover: mode cover
+depth 1
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal -sv e4m3_mul.sv act_quant_mxfp8.sv mx_check.sv
+mul: prep -top mul_check
+quant: prep -top quant_check
+
+[files]
+../rtl/mx/e4m3_mul.sv
+../rtl/mx/act_quant_mxfp8.sv
+mx_check.sv

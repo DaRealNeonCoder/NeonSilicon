@@ -7,27 +7,33 @@ import sys
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import FallingEdge
+from cocotb.triggers import FallingEdge, RisingEdge
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "model"))
 from router import f32_to_bits, router_top4_ref  # noqa: E402
 
 
+def launch_edge(clk):
+    # The routed wrapper already applies the SDC input delay. Launch on the
+    # reference edge so the delay is relative to that edge, not half a cycle later.
+    return RisingEdge(clk) if os.environ.get("GLS_CLK_PERIOD_NS") else FallingEdge(clk)
+
+
 async def run_one_token(dut, logits_bits: list[int]) -> tuple[list[int], list[int]]:
     dut.clear.value = 1
     dut.in_valid.value = 0
-    await FallingEdge(dut.clk)
+    await launch_edge(dut.clk)
     dut.clear.value = 0
 
     for idx, bits in enumerate(logits_bits):
         dut.in_valid.value = 1
         dut.in_logit.value = bits
         dut.in_id.value = idx
-        await FallingEdge(dut.clk)
+        await launch_edge(dut.clk)
 
     dut.in_valid.value = 0
-    await FallingEdge(dut.clk)
+    await launch_edge(dut.clk)
     assert int(dut.top_valid.value) == 0b1111
     raw_l = int(dut.top_logit_flat.value)
     raw_i = int(dut.top_id_flat.value)
@@ -45,9 +51,9 @@ async def test_router_top4_gptoss_32_experts(dut):
     dut.in_logit.value = 0
     dut.in_id.value = 0
     for _ in range(3):
-        await FallingEdge(dut.clk)
+        await launch_edge(dut.clk)
     dut.rst_n.value = 1
-    await FallingEdge(dut.clk)
+    await launch_edge(dut.clk)
 
     rng = random.Random(2026)
 

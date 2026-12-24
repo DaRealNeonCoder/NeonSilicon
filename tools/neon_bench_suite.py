@@ -347,6 +347,11 @@ def _parse_librelane_entry(
 
     timing = validated["timing"]
     area = validated["area"]
+    # LibreLane also writes final/metrics.json for --to Verilator.Lint.
+    # A resolved clock and a clean lint report alone provide no physical PPA.
+    if not any((_to_float(area.get(k)) or 0) > 0 for k in
+               ("die_area_um2", "core_area_um2", "stdcell_area_um2")):
+        return None
     drv = validated["drv"]
     drc = validated["drc"]
     lvs = validated["lvs"]
@@ -482,15 +487,16 @@ def _parse_asap7_entry(
     hold_ws_ns = _min_metric_ps_to_ns("timing__hold__ws")
     hold_wns_ns = min(0.0, hold_ws_ns) if hold_ws_ns is not None else None
 
-    # Fmax: prefer TT reg-to-reg or OpenROAD fmax metric (Hz -> MHz).
+    # Prefer the TT all-path metric. JSON key order must not let a
+    # register-only frequency override the value used by the scorecard.
     fmax_mhz: float | None = None
     for pref in ("extracted_TT__", *stage_prefixes):
-        for k, v in raw.items():
+        for k in sorted(raw):
             if not k.startswith(pref):
                 continue
             rest = k[len(pref) :]
             if rest.startswith("timing__reg_to_reg__fmax") or rest.startswith("timing__fmax"):
-                fval = _to_float(v)
+                fval = _to_float(raw[k])
                 if fval is not None and fval > 0.0:
                     fmax_mhz = round(fval / 1e6 if fval > 1e5 else fval, 4)
                     break
@@ -552,7 +558,7 @@ def _parse_asap7_entry(
         "power_total_w": _round_opt(power_total, 9),
         "drc_errors": drc_errors,
         "lvs_errors": None,
-        "antenna_violations": None,
+        "antenna_violations": _to_int(raw.get("detailed_route__route__antenna_violation_count")),
         "max_slew_violations": max_slew,
         "max_cap_violations": max_cap,
         "max_fanout_violations": max_fanout,
@@ -701,9 +707,12 @@ def collect_suite(
 
         for pdk in LIBRELANE_PDKS:
             chosen_entry: dict[str, Any] | None = None
-            # Prefer newest completed run (deterministic tie-break on run_tag).
+            # Prefer runs with recorded identity and clock over metrics-only copies.
             for _mtime, _tag, mpath, resolved in sorted(
-                ll_by_pdk[pdk], key=lambda item: (item[0], item[1]), reverse=True
+                ll_by_pdk[pdk], key=lambda item: (
+                    bool(item[3] and item[3].get("DESIGN_NAME") and item[3].get("CLOCK_PERIOD")),
+                    item[0], item[1],
+                ), reverse=True
             ):
                 parsed = _parse_librelane_entry(spec, pdk, mpath, root, resolved)
                 if parsed is not None:
@@ -1163,6 +1172,50 @@ def format_comparison_text(report: dict[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 
 
+def export_evidence(snapshot: dict[str, Any], root: Path, destination: Path) -> None:
+    """Retain the metrics and run constraints without copying layout databases."""
+    for entry in snapshot["entries"]:
+        if entry["status"] != "measured":
+            continue
+        src = root / entry["metrics_path"]
+        if entry["pdk"] == "asap7":
+            target = destination / "route" / entry["design"] / "metrics.json"
+        else:
+            run = destination / entry["design"] / entry["run_tag"]
+            target = run / "final" / "metrics.json"
+            resolved = _load_resolved_json(src)
+            if not resolved or resolved.get("DESIGN_NAME") != entry["top_module"]:
+                raise ValueError(f"Missing run identity for {src}")
+            keys = ("DESIGN_NAME", "PDK", "STD_CELL_LIBRARY", "CLOCK_PERIOD", "SYNTH_PARAMETERS",
+                    "SYNTH_STRATEGY", "USE_SLANG", "FP_CORE_UTIL", "PL_TARGET_DENSITY_PCT",
+                    "MAX_TRANSITION_CONSTRAINT", "RUN_POST_CTS_RESIZER_TIMING",
+                    "RUN_POST_GRT_RESIZER_TIMING", "GRT_RESIZER_SETUP_SLACK_MARGIN")
+            run.mkdir(parents=True, exist_ok=True)
+            (run / "resolved.json").write_text(json.dumps(
+                {k: resolved[k] for k in keys if k in resolved}, indent=2
+            ) + "\n", encoding="utf-8")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        # Native LibreLane files can include Infinity for unused corners.
+        raw = json.loads(src.read_text(encoding="utf-8"), parse_constant=lambda _: None)
+        target.write_text(json.dumps(raw, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+
+def verify_evidence(snapshot: dict[str, Any], directory: Path) -> list[str]:
+    """Reproduce every measured PPA field using only the exported evidence."""
+    actual = collect_suite(directory, run_roots=[directory])
+    errors = []
+    if actual["summary"] != snapshot["summary"]:
+        errors.append("Coverage differs from the archived runs")
+    by_pair = {(e["design"], e["pdk"]): e for e in actual["entries"]}
+    for expected in snapshot["entries"]:
+        pair = (expected["design"], expected["pdk"])
+        observed = by_pair[pair]
+        for key in ("status", "measurement_kind", "run_tag", "clock_period_ns", "std_cell_library", "ppa"):
+            if expected[key] != observed[key]:
+                errors.append(f"{pair}: {key} differs from archived evidence")
+    return errors
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="neon_bench_suite.py",
@@ -1174,6 +1227,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_collect.add_argument("--repo-root", type=Path, default=None, help="Repository root (default: auto-detect).")
     p_collect.add_argument("--run-root", type=Path, action="append", default=[], help="Extra run root to scan (repeatable).")
     p_collect.add_argument("--output", "-o", type=Path, default=None, help="Write JSON snapshot to path.")
+    p_collect.add_argument("--evidence-root", type=Path, help="Export metrics and run constraints here.")
     p_collect.add_argument("--summary", action="store_true", help="Print Markdown summary table to stdout.")
 
     p_cmp = sub.add_parser("compare", help="Compare current snapshot against a baseline snapshot.")
@@ -1192,6 +1246,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_ver = sub.add_parser("verify", help="Validate locked 6x4 manifest, RTL existence, and optional snapshot.")
     p_ver.add_argument("--repo-root", type=Path, default=None, help="Repository root (default: auto-detect).")
+    p_ver.add_argument("--evidence-root", type=Path, help="Re-extract the snapshot from archived metrics.")
     p_ver.add_argument("--snapshot", type=Path, default=None, help="Optional snapshot JSON to validate.")
     p_ver.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON output.")
 
@@ -1204,6 +1259,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "collect":
         snapshot = collect_suite(repo_root=args.repo_root, run_roots=args.run_root)
+        if args.evidence_root:
+            export_evidence(snapshot, args.repo_root or _default_repo_root(), args.evidence_root)
         payload = json.dumps(snapshot, indent=2, allow_nan=False) + "\n"
         if args.output is not None:
             args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -1263,12 +1320,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if report["passed"] else 1
 
     if args.command == "verify":
+        if args.evidence_root and not args.snapshot:
+            parser.error("--evidence-root requires --snapshot")
         result = verify_manifest(repo_root=args.repo_root)
         snap_errors: list[str] = []
         if args.snapshot is not None:
             try:
                 snap_data = json.loads(args.snapshot.read_text(encoding="utf-8"))
                 snap_errors = validate_snapshot(snap_data)
+                if args.evidence_root and not snap_errors:
+                    snap_errors.extend(verify_evidence(snap_data, args.evidence_root))
             except (OSError, json.JSONDecodeError) as exc:
                 snap_errors = [f"failed to read snapshot {args.snapshot}: {exc}"]
             result["snapshot"] = str(args.snapshot)

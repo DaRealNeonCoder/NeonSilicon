@@ -1,0 +1,21 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 3
+cover: mode cover
+cover: depth 57
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal -sv glm54_vec_queue.sv
+prep -top glm54_vec_queue
+async2sync
+dffunmap
+
+[files]
+../rtl/vec/glm54_vec_queue.sv

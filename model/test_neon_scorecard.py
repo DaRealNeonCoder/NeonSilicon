@@ -81,19 +81,22 @@ def test_harvest_finds_real_physical_runs(rows_by_id):
 
 
 def test_benchmark_fmax_matches_tagged_suite_values(rows_by_id):
-    """The scorecard Fmax must equal docs/benchmark-suite.json for the two
-    measured pairs (both derive from the same run artefacts)."""
-    if "run:vec_add_fp32:vec_clean50b2" not in rows_by_id:
+    """Cross-check the exact selected run, including per-run clock overrides."""
+    if not any(k.startswith("run:") for k in rows_by_id):
         pytest.skip("local gitignored asic/*/runs artifacts not present")
-    suite = json.loads((REPO_ROOT / "docs" / "benchmark-suite.json").read_text(encoding="utf-8"))
-    tagged = {
-        (e["design"], e["pdk"]): e["ppa"]["fmax_mhz"]
-        for e in suite["entries"] if e.get("status") == "measured"
-    }
-    vec = rows_by_id["run:vec_add_fp32:vec_clean50b2"]["values"]["fmax_mhz"]["value"]
-    sdram = rows_by_id["run:sdram_ctrl:RUN_2026-12-10_17-07-29"]["values"]["fmax_mhz"]["value"]
-    assert vec == pytest.approx(tagged[("vec_add_fp32", "sky130A")], rel=1e-3)
-    assert sdram == pytest.approx(tagged[("sdram_ctrl", "sky130A")], rel=1e-3)
+    suite = json.loads((REPO_ROOT / "docs/benchmark-suite.json").read_text(encoding="utf-8"))
+    checked = set()
+    for entry in suite["entries"]:
+        if entry["status"] != "measured" or entry["pdk"] == "asap7":
+            continue
+        row = rows_by_id[f"run:{entry['design']}:{entry['run_tag']}"]
+        assert row["evidence_path"] == entry["metrics_path"]
+        assert row["pdk"] == entry["pdk"]
+        assert row["values"]["fmax_mhz"]["value"] == pytest.approx(
+            entry["ppa"]["fmax_mhz"], abs=0.0001
+        )
+        checked.add((entry["design"], entry["pdk"]))
+    assert {("vec_add_fp32", "sky130A"), ("sdram_ctrl", "sky130A")} <= checked
 
 
 def test_harvest_covers_pdk_span(rows_by_id):
@@ -113,12 +116,23 @@ def test_hierarchy_campaign_harvested(rows_by_id):
 
 
 def test_flow_rows_harvest_c1_c4_artifacts(rows_by_id):
-    if not (REPO_ROOT / "build").is_dir():
+    expected = {
+        "flow:c1_icg_vec_add_fp32": REPO_ROOT / "build/c1/icg_vec_add_fp32.json",
+        "flow:c1_datapath_cs3": REPO_ROOT / "build/c1/dp_mx_dot_mac.json",
+        "flow:c4_eco_e2m1_mul_asic": (
+            REPO_ROOT / "build/roadmap_part2_c4/eco/e2m1_mul_asic.eco.json"
+            if (REPO_ROOT / "build/roadmap_part2_c4/eco/e2m1_mul_asic.eco.json").is_file()
+            else REPO_ROOT / "build/eco/e2m1_mul_all/e2m1_mul_asic.eco.json"
+        ),
+        "flow:c3_wiremask_16m": REPO_ROOT / "build/floorplan/benchmark_report.json",
+        "flow:b3_vcd_power_mxdot": REPO_ROOT / "build/power_signoff/mxdot_opensta_vcd_power.json",
+        "flow:b4_coverage_verilator": REPO_ROOT / "build/coverage/coverage_summary.json",
+    }
+    if not any(p.is_file() for p in expected.values()):
         pytest.skip("local gitignored build/ flow artifacts not present")
-    for rid in ("flow:c1_icg_vec_add_fp32", "flow:c1_datapath_cs3",
-                "flow:c4_eco_e2m1_mul_asic", "flow:c3_wiremask_16m",
-                "flow:b3_vcd_power_mxdot", "flow:b4_coverage_verilator"):
-        assert rid in rows_by_id, rid
+    for rid, path in expected.items():
+        if path.is_file():
+            assert rid in rows_by_id, rid
 
 
 # ---------------------------------------------------------------------------
@@ -337,8 +351,26 @@ def test_markdown_no_volatile_timestamp_in_body(snapshot):
     assert snapshot["generated_utc"] not in md
 
 
+def test_coverage_separates_negative_missing_and_estimated_slack(rows_by_id):
+    template = next(row for key, row in rows_by_id.items() if key.startswith("bench:measured:"))
+    rows = []
+    for i, hold in enumerate([0, -0.00001, None, 1.0]):
+        row = copy.deepcopy(template)
+        row["row_id"] = f"bench:measured:block{i}:demo"
+        row["pdk"] = "demo"
+        row["measurement_kind"] = "pre_route_estimate" if i == 3 else "post_route_extracted"
+        row["values"]["setup_ws_ns"] = {"value": 0.0}
+        row["values"]["hold_ws_ns"] = {"value": hold}
+        rows.append(row)
+    md = ns.render_markdown({"rows": rows, "summary": ns._summarize(rows)})
+    assert "| demo | 4 | 4 | 3 | 1 | 0 |" in md
+
+
 def test_markdown_renders_unhardened_rows_as_empty(rows_by_id):
-    md = ns.render_markdown({"rows": [rows_by_id["bench:unhardened:gpt_oss_top:sky130A"]],
-                             "summary": ns._summarize([rows_by_id["bench:unhardened:gpt_oss_top:sky130A"]])})
-    assert "bench:unhardened:gpt_oss_top:sky130A" in md
+    key = next((k for k in rows_by_id if k.startswith("bench:unhardened:")), None)
+    if key is None:
+        pytest.skip("All pairs have measurements")
+    rows = [rows_by_id[key]]
+    md = ns.render_markdown({"rows": rows, "summary": ns._summarize(rows)})
+    assert key in md
     assert "unhardened" in md

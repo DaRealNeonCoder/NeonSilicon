@@ -121,3 +121,29 @@ Reproduce:
 bash asic/librelane.sh librelane -p sky130A -j 1 -c DRT_THREADS=2 \
     --run-tag vec_clean50 asic/vec_add_fp32/config.json
 ```
+
+### Post-global-route repair follow-up (2026-12-17)
+
+The `vec_codex_grt25` run enabled post-global-route design repair and raised
+its slew margin to 25%. It completed after resuming detailed routing when
+WSL memory became available. Nine-corner extracted setup and hold were clean
+(worst +0.822634 ns and +0.175382 ns), as were route DRC, Magic/KLayout DRC,
+LVS, XOR and antenna checks. Electrical signoff remained open: 60 max-slew
+violations, one max-fanout violation, and zero max-cap violations. Compared
+with `vec_clean50`, the slew count improved by one but worst setup margin fell
+from +1.046 ns. The experiment was not adopted.
+
+The fanout violation is the CTS root `clkbuf_0_clk/X` (16 loads versus the
+10-load constraint). The worst reported slew is `_2424_/Y`, 1.385 ns versus
+the 0.75 ns limit. These observations motivate targeted repair rather than a
+global increase to the early design-repair margin.
+
+A separate slow-corner `neon_eco.py --mode drv --slew-margin 15` experiment
+timed out after 300 seconds without producing a repaired ODB or post-ECO
+metrics. It therefore provides no evidence of closure.
+
+```bash
+bash asic/librelane.sh librelane -p sky130A -j 1 -c DRT_THREADS=2 \
+    -c RUN_POST_GRT_DESIGN_REPAIR=true -c GRT_DESIGN_REPAIR_MAX_SLEW_PCT=25 \
+    --run-tag vec_codex_grt25 asic/vec_add_fp32/config.json
+```

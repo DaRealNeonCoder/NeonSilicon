@@ -6,7 +6,7 @@ import sys
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import FallingEdge
+from cocotb.triggers import FallingEdge, RisingEdge, Timer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -39,48 +39,82 @@ async def _reset(dut):
     await FallingEdge(dut.clk)
 
 
-async def _append(dut, mdl: KVCacheRingModel, layer_id: int, sliding_en: bool):
-    dut.append_valid.value = 1
-    dut.append_layer.value = layer_id
-    dut.append_sliding_en.value = 1 if sliding_en else 0
-    await FallingEdge(dut.clk)
-    dut.append_valid.value = 0
+async def _append_many(dut, mdl: KVCacheRingModel, operations):
+    """Drive a stream just after rising edges so SDF input delay matches SDC."""
+    operations = iter(operations)
+    current = next(operations, None)
+    if current is None:
+        return
 
-    want = mdl.append(layer_id, sliding_en)
-    assert int(dut.wr_valid.value) == 1
-    assert int(dut.wr_layer.value) == want.layer_id
-    assert int(dut.wr_slot_idx.value) == want.slot_idx
-    assert int(dut.wr_token_pos.value) == want.token_pos
-    assert int(dut.wr_evicted.value) == (1 if want.evicted else 0)
+    await RisingEdge(dut.clk)
+    await Timer(1, unit="ps")
+    dut.append_valid.value = 1
+    dut.append_layer.value = current[0]
+    dut.append_sliding_en.value = 1 if current[1] else 0
+
+    while current is not None:
+        await RisingEdge(dut.clk)
+        await Timer(1, unit="ps")
+
+        following = next(operations, None)
+        if following is None:
+            dut.append_valid.value = 0
+        else:
+            dut.append_valid.value = 1
+            dut.append_layer.value = following[0]
+            dut.append_sliding_en.value = 1 if following[1] else 0
+
+        await FallingEdge(dut.clk)
+        want = mdl.append(current[0], current[1])
+        assert int(dut.wr_valid.value) == 1
+        assert int(dut.wr_layer.value) == want.layer_id
+        assert int(dut.wr_slot_idx.value) == want.slot_idx
+        assert int(dut.wr_token_pos.value) == want.token_pos
+        assert int(dut.wr_evicted.value) == (1 if want.evicted else 0)
+        current = following
 
 
 async def _clear_layer(dut, mdl: KVCacheRingModel, layer_id: int):
+    await RisingEdge(dut.clk)
+    await Timer(1, unit="ps")
     dut.layer_clear_valid.value = 1
     dut.layer_clear_id.value = layer_id
-    await FallingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+    await Timer(1, unit="ps")
     dut.layer_clear_valid.value = 0
+    await FallingEdge(dut.clk)
     mdl.clear_layer(layer_id)
 
 
 async def _clear_all(dut, mdl: KVCacheRingModel):
+    await RisingEdge(dut.clk)
+    await Timer(1, unit="ps")
     dut.clear_all.value = 1
-    await FallingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+    await Timer(1, unit="ps")
     dut.clear_all.value = 0
+    await FallingEdge(dut.clk)
     mdl.clear_all()
 
 
 async def _iter_read_and_check(dut, mdl: KVCacheRingModel, layer_id: int, sliding_en: bool):
     want = mdl.iter_read(layer_id, sliding_en)
 
+    await RisingEdge(dut.clk)
+    await Timer(1, unit="ps")
     dut.iter_start.value = 1
     dut.iter_layer.value = layer_id
     dut.iter_sliding_en.value = 1 if sliding_en else 0
-    await FallingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+    await Timer(1, unit="ps")
     dut.iter_start.value = 0
+    dut.iter_next.value = 1
+    await FallingEdge(dut.clk)
 
     if not want:
         assert int(dut.iter_busy.value) == 0
         assert int(dut.rd_valid.value) == 0
+        dut.iter_next.value = 0
         return
 
     got = []
@@ -95,10 +129,12 @@ async def _iter_read_and_check(dut, mdl: KVCacheRingModel, layer_id: int, slidin
                 int(dut.rd_is_last.value) == 1,
             )
         )
+        await RisingEdge(dut.clk)
+        await Timer(1, unit="ps")
         dut.iter_next.value = 1
         await FallingEdge(dut.clk)
-        dut.iter_next.value = 0
 
+    dut.iter_next.value = 0
     assert int(dut.rd_valid.value) == 0
     want_tuples = [
         (e.layer_id, e.slot_idx, e.token_pos, e.is_first, e.is_last) for e in want
@@ -116,13 +152,11 @@ async def test_kv_cache_ring_directed(dut):
     await _iter_read_and_check(dut, mdl, 1, False)
 
     # 2. Sliding-window fill & wrap-around eviction (128 + 45 = 173 tokens)
-    for _ in range(WINDOW_SIZE + 45):
-        await _append(dut, mdl, 0, True)
+    await _append_many(dut, mdl, [(0, True)] * (WINDOW_SIZE + 45))
     await _iter_read_and_check(dut, mdl, 0, True)
 
     # 3. Full-attention beyond sliding window (300 tokens)
-    for _ in range(300):
-        await _append(dut, mdl, 1, False)
+    await _append_many(dut, mdl, [(1, False)] * 300)
     await _iter_read_and_check(dut, mdl, 1, False)
 
     # 4. Single-layer clear leaves other layers intact
@@ -142,9 +176,11 @@ async def test_kv_cache_ring_24_layer_trace(dut):
 
     # 300-token decode across all 24 alternating layers
     for t in range(300):
-        for layer in range(NUM_LAYERS):
-            sliding = gpt_oss_20b_layer_is_sliding(layer)
-            await _append(dut, mdl, layer, sliding)
+        ops = [
+            (layer, gpt_oss_20b_layer_is_sliding(layer))
+            for layer in range(NUM_LAYERS)
+        ]
+        await _append_many(dut, mdl, ops)
         # Spot-check read iterator mid-stream across wrap boundary
         if t in (0, 127, 128, 200):
             await _iter_read_and_check(dut, mdl, 0, True)

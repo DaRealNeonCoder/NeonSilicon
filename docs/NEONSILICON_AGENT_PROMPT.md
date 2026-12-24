@@ -10,29 +10,33 @@
 
 ## Mission
 
-We are designing, verifying, and hardening a **from-scratch SystemVerilog hardware accelerator** for the `gpt-oss` architecture (MXFP4 mixture-of-experts transformer) inside **NeonSilicon** — using **$0 free and open-source tools only**, checked **bit-for-bit** against independent golden models, and taken all the way from RTL to formal proofs, FPGA timing, and SKY130 ASIC GDS signoff.
+We are designing, verifying, and hardening a **from-scratch SystemVerilog hardware accelerator** for the `gpt-oss` architecture (MXFP4 mixture-of-experts transformer — **NeonBolt** and **NeonGrid**) inside **NeonSilicon**, while building **$0 open-source equivalents of commercial AI-ASIC EDA tools** (Synopsys, Cadence, Siemens EDA, Ansys, foundry SRAM compilers) to accelerate architecture exploration, physical PnR, power/thermal modeling, and verification.
 
-**Source of truth for roadmap and status:** [docs/plan.md](plan.md) and [README.md](../README.md).
+**Sources of truth:**
+- **Tooling & EDA TODO / Roadmap:** [docs/WORKFLOW_ROADMAP.md](WORKFLOW_ROADMAP.md) (ranked investments, active claims, open-source EDA repos & papers)
+- **Hardware phases & block status:** [docs/plan.md](plan.md) and [README.md](../README.md)
 
 ---
 
 ## Non-Negotiable Rules
 
-1. **$0 / Open-Source Only:** Free and open-source tools only (OSS CAD Suite: Verilator, Icarus, Yosys, nextpnr, SymbiYosys; LibreLane 3.0.17: OpenROAD, OpenSTA, Magic, KLayout, Netgen). No paid licenses, vendor IP, or shuttle fees.
-2. **From Scratch:** No HLS, no vendor IP, no SoC generators. Every RTL block is written here in synthesizable SystemVerilog.
-3. **Bit-Exact:** Every block has an independent golden model (`model/` or `<block>/model/`) written from the spec, and cocotb/pytest testbenches (`tb/`) compare RTL and routed gate-level netlists bit-for-bit against the golden model.
+1. **$0 / Open-Source Only:** Free and open-source tools only (OSS CAD Suite: Verilator, Icarus, Yosys, nextpnr, SymbiYosys; LibreLane 3.0.17 / OpenROAD: OpenSTA, Magic, KLayout, Netgen; plus open-source ML/EDA repos in [WORKFLOW_ROADMAP.md](WORKFLOW_ROADMAP.md)). No paid licenses, vendor IP, or shuttle fees.
+2. **From Scratch RTL, Reuse Proven EDA Tools:** Write all accelerator RTL in synthesizable SystemVerilog (no HLS or vendor IP), **but do NOT reinvent EDA tooling from scratch.** Before building any EDA/modeling/optimization tool, search online, read the referenced papers, and wrap or extend battle-tested open-source repos (`OpenROAD`, `AutoDMP`, `DREAMPlace`, `bsg_fakeram`, `OpenRAM`, `Timeloop`/`Accelergy`, `SCALE-Sim`, `HotSpot`, `BOiLS`, `Optuna`, etc.).
+3. **Bit-Exact:** Every RTL block has an independent golden model (`model/` or `<block>/model/`) written from the spec, and cocotb/pytest testbenches (`tb/`) compare RTL and routed gate-level netlists bit-for-bit against the golden model.
+4. **Spawn & Orchestrate Subagents:** Decompose independent work and **spawn/orchestrate parallel subagents** to cut wall-clock development time and reduce context/token costs. Assign each subagent **strictly disjoint file ownership** (or isolated `git worktree` checkouts) and use lighter/faster models for routine research, test runs, or boilerplate.
 
 ---
 
 ## Step-by-Step Operating Protocol (Follow in Order)
 
-### 1. Orient & Check for Active Work (Do Not Collide)
-1. Read [docs/plan.md](plan.md) and the **Status** table in [README.md](../README.md).
-2. Run `git status --short` and check recent commits (`git log -n 5 --oneline`).
-3. **Collision rule:**
-   - Do not modify files touched in the last `15 minutes` by another active session.
-   - Never start a duplicate/parallel implementation of an already-started block — always extend the existing `rtl/`, `model/`, `tb/`, `formal/`, `synth/`, and `asic/` structure.
-   - For heavy parallel work across independent blocks, prefer separate `git worktree` checkouts (or isolated workspaces) so `build/`, `asic/`, and WSL LibreLane runs do not collide.
+### 1. Orient & Claim Work (Do Not Collide)
+1. Read [docs/WORKFLOW_ROADMAP.md](WORKFLOW_ROADMAP.md) (for tooling/EDA TODOs and active claims), [docs/plan.md](plan.md), and the **Status** table in [README.md](../README.md).
+2. Run `git status --short` and `git log -n 5 --oneline`.
+3. **Claim & collision rules:**
+   - Multiple agents may work on this repository simultaneously. Never overwrite or revert another agent's uncommitted work, and do not modify files touched in the last `15 minutes` by another active session.
+   - **Claim your task** in the **Active Claims** table in [docs/WORKFLOW_ROADMAP.md](WORKFLOW_ROADMAP.md) (item, owned files, status, UTC timestamp) before editing, and mark it `done` (with commit hash) when finished.
+   - Never start a duplicate/parallel implementation of an already-started block or tool — always extend the existing `rtl/`, `model/`, `tb/`, `formal/`, `synth/`, `asic/`, and `tools/` structure.
+   - For heavy parallel work across independent blocks/tools, use separate `git worktree` checkouts or strictly disjoint file sets so `build/`, `asic/`, and WSL runs do not collide.
 
 ### 2. Scope One Vertical Milestone
 Unless the user named a specific block or phase, choose work in this priority order:
@@ -70,9 +74,9 @@ A milestone is **not complete** until you run and pass all applicable checks aft
 ### 5. Mandatory Documentation & Clean Handoff
 Before ending your session:
 1. Update the **Status** table in [README.md](../README.md) with measured simulation, formal, area/cell count, and 9-corner timing/signoff numbers.
-2. Update [docs/plan.md](plan.md) if a phase or milestone was completed.
+2. Update [docs/WORKFLOW_ROADMAP.md](WORKFLOW_ROADMAP.md) (mark your claim `done` in **Active Claims**, record new commands/benchmarks) and [docs/plan.md](plan.md) if a phase or milestone was completed.
 3. For major designs/reports, update the block's design report (e.g., `neon_mxdot/docs/DESIGN_REPORT.md`).
-4. Report exact commands run, exact pass counts, and any remaining gaps or next steps.
+4. **Be explicit about limitations & future improvements:** Report exact commands run, exact pass/benchmark numbers, **honest limitations** (e.g., proxy PDKs, unrouted vs. post-route timing, unmodeled stalls, memory ceilings), and **concrete next improvements** for future agents.
 5. **Commit your work:** Stage and commit all modified/created files with a clear, descriptive commit message summarizing what was implemented and verified (e.g., `git commit -m "rtl(attn): add formal proof and routed GLS for rope_yarn"`).
 
 ---

@@ -464,7 +464,7 @@ def summarize_run(run: dict) -> dict:
     setup_wns = _mget(m, "timing__setup__wns", 0.0)
     hold_wns = _mget(m, "timing__hold__wns", 0.0)
     total_drc = 0
-    for k in ("route__drc_errors", "magic__drc_error__count"):
+    for k in VIOLATION_KEYS["drc"]:
         total_drc += int(_mget(m, k, 0) or 0)
     return {
         "measurement_kind": POST_ROUTE,
@@ -674,7 +674,8 @@ def diagnose(run: dict, target_period: float | None = None) -> dict:
 
 
 def holds_clean(summary: dict) -> bool:
-    return summary["hold_vio_count"] == 0 and summary["hold_tns_ns"] <= 0
+    return (summary["hold_vio_count"] == 0 and summary["hold_tns_ns"] == 0
+            and summary.get("hold_wns_ns", 0) >= 0)
 
 
 def _strategy_rank(strategy: str) -> int:

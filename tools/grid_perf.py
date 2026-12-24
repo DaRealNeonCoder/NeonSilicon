@@ -130,8 +130,8 @@ def schedule(batch: int, context: int, grid: Grid, seed: int = 87) -> Timing:
     return times
 
 
-def rate(batch: int, context: int, grid: Grid):
-    result = schedule(batch, context, grid)
+def rate(batch: int, context: int, grid: Grid, seed: int = 87):
+    result = schedule(batch, context, grid, seed)
     return batch * grid.ghz * 1e9 / result.cycles, result
 
 

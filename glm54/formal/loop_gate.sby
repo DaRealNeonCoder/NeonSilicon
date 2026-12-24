@@ -1,0 +1,23 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+cover: mode cover
+depth 26
+
+[engines]
+prove: abc pdr
+cover: smtbmc bitwuzla
+
+[script]
+read -formal -sv loop_add_pipe.sv loop_gate_unit.sv loop_gate_check.sv
+prep -flatten -top loop_gate_check
+async2sync
+dffunmap
+
+[files]
+../rtl/vec/loop_add_pipe.sv
+../rtl/vec/loop_gate_unit.sv
+loop_gate_check.sv

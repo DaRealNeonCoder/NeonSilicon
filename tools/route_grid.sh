@@ -15,6 +15,12 @@ fi
 [[ -x $road ]] || { echo "Set OPENROAD to an OpenROAD executable" >&2; exit 1; }
 road=$(realpath "$road")
 export THREADS=${THREADS:-4}
+export ASAP7_TIMING_ECO=${ASAP7_TIMING_ECO:-1}
+export ASAP7_ROUTE_TT_ONLY=${ASAP7_ROUTE_TT_ONLY:-0}
+export ASAP7_REPAIR_DESIGN=${ASAP7_REPAIR_DESIGN:-1}
+[[ $ASAP7_REPAIR_DESIGN =~ ^[01]$ ]] || { echo 'ASAP7_REPAIR_DESIGN must be 0 or 1' >&2; exit 1; }
+[[ $ASAP7_ROUTE_TT_ONLY =~ ^[01]$ ]] || { echo 'ASAP7_ROUTE_TT_ONLY must be 0 or 1' >&2; exit 1; }
+[[ $ASAP7_TIMING_ECO =~ ^[01]$ ]] || { echo "ASAP7_TIMING_ECO must be 0 or 1" >&2; exit 1; }
 
 if [[ ${GLOBAL_ONLY:-0} == 1 && ${STA_ONLY:-0} == 1 ]]; then
     echo 'STA_ONLY=1 requires detailed-route artifacts' >&2
@@ -27,7 +33,7 @@ flock -n 9 || { echo 'An ASAP7 route or extracted STA run is already active in t
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 cp tools/grid_{route,detailed_route,sta,constraints}.tcl tools/asap7_openroad.tcl "$work/"
-if [[ ${STA_ONLY:-0} != 1 ]]; then bash tools/bench_grid.sh; fi
+if [[ ${STA_ONLY:-0} != 1 ]]; then bash tools/bench_grid.sh "$@"; fi
 
 run_phase() {
     local out=$1 key=$2 script=$3; shift 3
@@ -87,7 +93,9 @@ timing() {
     cp "$out/sta_TT.log" "$out/sta.log"
 }
 
-for TOP in grid_acc mxdot_fma; do
+if (( $# == 0 )); then set -- grid_acc mxdot_fma; fi
+for TOP in "$@"; do
+    [[ $TOP =~ ^[a-zA-Z0-9_]+$ ]] || exit 1
     export TOP NETLIST="$root/build/grid/$TOP.v"
     out="$root/build/route/$TOP"
     if [[ ${STA_ONLY:-0} == 1 ]]; then timing; continue; fi
@@ -97,8 +105,10 @@ for TOP in grid_acc mxdot_fma; do
         sha256sum "$NETLIST" "$root/tools/asap7_assets.sha256"
         (cd "$work" && sha256sum grid_route.tcl grid_constraints.tcl asap7_openroad.tcl)
         "$road" -version
-        printf '%s\n' "$THREADS" "${ASAP7_SETUP_MARGIN_PS-default}"
+        printf '%s\n' "$THREADS" "${ASAP7_SETUP_MARGIN_PS-default}" "$ASAP7_TIMING_ECO"
+        printf '%s\n' "$ASAP7_ROUTE_TT_ONLY" "$ASAP7_REPAIR_DESIGN"
     } | sha256sum | cut -d' ' -f1)
+    export NEON_PLACEMENT_DB="$global/placed-$global_key.odb"
     run_phase "$global" "$global_key" grid_route.tcl global.odb route.guide
     python3 tools/asap7_metrics.py "$global/metrics.json" "$global/route_metrics.json"
     if [[ ${GLOBAL_ONLY:-0} == 1 ]]; then continue; fi

@@ -71,12 +71,74 @@ def parameter_options(parameters):
     return " ".join(options)
 
 
+def run_equiv(run, top, gold, gate, timeout, executable):
+    """Prove matched bits with Yosys SAT. Leave every unresolved cell open."""
+    commands = []
+    for name, frontend in (("gold", gold), ("gate", gate)):
+        commands.extend([frontend, "opt_clean -purge", f"rename {top} {name}", f"write_json {name}.json",
+                         f"design -stash {name}"])
+    commands.extend(["design -copy-from gold gold", "design -copy-from gate gate",
+                     "equiv_make gold gate equiv", "hierarchy -top equiv",
+                     "check -assert", "opt_merge", "opt_clean -purge", "equiv_simple -short -undef",
+                     "write_json checked.json", "equiv_status -assert"])
+    (run / "compare.ys").write_text("\n".join(commands) + "\n", encoding="utf-8")
+    status = run_tool([executable, "-q", "-l", "compare.log", "-s", "compare.ys"], run, timeout)
+
+    def module(name, key):
+        return json.loads((run / f"{name}.json").read_text())["modules"][key]
+
+    try:
+        gold_ports = module("gold", "gold")["ports"]
+    except (OSError, KeyError, ValueError):
+        return status or 1
+    try:
+        gate_ports = module("gate", "gate")["ports"]
+        checked = module("checked", "equiv")
+    except (OSError, KeyError, ValueError):
+        status = status or 1
+        gate_ports = {}
+        checked = {"ports": {}, "cells": {}}
+    report = output_coverage(gold_ports, gate_ports, checked, status)
+    (run / "coverage.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(f"Output bits: {report['total']}, unresolved: {report['unknown']}")
+    return status or int(not report["passed"])
+
+
+def output_coverage(gold, gate, checked, status):
+    def shape(ports):
+        return {name: (p["direction"], len(p["bits"]), p.get("offset", 0), p.get("upto", 0))
+                for name, p in ports.items()}
+
+    matched = shape(gold) == shape(gate) == shape(checked["ports"])
+    proven = set()
+    for cell in checked["cells"].values():
+        if cell["type"] == "$equiv":
+            pins = cell["connections"]
+            if pins["A"] == pins["B"] and not set(pins["A"]) & {"x", "z"}:
+                proven.update(pins["Y"])
+    bits = {}
+    for name, port in gold.items():
+        if port["direction"] == "input":
+            continue
+        for i, bit in enumerate(port["bits"]):
+            offset = len(port["bits"]) - i - 1 if port.get("upto") else i
+            label = f"{name}[{port.get('offset', 0) + offset}]"
+            ok = False
+            if matched and not status and port["direction"] == "output":
+                wire = checked["ports"][name]["bits"][i]
+                ok = wire in proven or (bit in ("0", "1") and gate[name]["bits"][i] == bit)
+            bits[label] = "proven" if ok else "unknown"
+    unknown = list(bits.values()).count("unknown")
+    return dict(total=len(bits), unknown=unknown, ports_match=matched, bits=bits,
+                passed=bool(bits) and not unknown and not status and matched)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--top")
     parser.add_argument("--run-dir", type=Path, help="LibreLane run containing resolved.json and final/nl")
     parser.add_argument("--synthesized", action="store_true", help="prove the synthesis output of --run-dir")
-    parser.add_argument("--engine", choices=("eqy", "dsec", "kepler"), default="eqy")
+    parser.add_argument("--engine", choices=("eqy", "dsec", "kepler", "equiv"), default="eqy")
     parser.add_argument("--kepler-python", type=Path, help="Python with the kepler-formal wheel installed")
     parser.add_argument("--scan-disabled", action="store_true", help="tie the gate-side scan_en input low")
     parser.add_argument("--param", action="append", default=[], metavar="NAME=VALUE")
@@ -85,9 +147,17 @@ def main():
     parser.add_argument("--netlist", type=Path)
     parser.add_argument("--liberty", type=Path, action="append")
     parser.add_argument("--output-dir", type=Path, default=Path("build/lec"))
-    parser.add_argument("--whole-design", action="store_true", help="merge partitions for changed internal encodings")
+    grouping = parser.add_mutually_exclusive_group()
+    grouping.add_argument("--whole-design", action="store_true", help="merge partitions for changed internal encodings")
+    grouping.add_argument("--splitnets", action="store_true", help="split EQY buses including ports before matching")
+    parser.add_argument("--jobs", type=int, default=1, help="parallel EQY proof workers")
+    parser.add_argument("--vec-pipe2", action="store_true", help="prove vec_add_fp32 handshake feedback together")
     args = parser.parse_args()
-    executables = {"eqy": "eqy", "dsec": "yosys-abc", "kepler": "kepler-formal"}
+    if args.jobs < 1 or (args.engine != "eqy" and (args.jobs != 1 or args.splitnets)):
+        parser.error("--jobs must be positive and --jobs/--splitnets require EQY")
+    if args.whole_design and args.engine == "equiv":
+        parser.error("--whole-design is unavailable for per-bit equiv")
+    executables = {"eqy": "eqy", "dsec": "yosys-abc", "kepler": "kepler-formal", "equiv": "yosys"}
     executable = shutil.which(executables[args.engine])
     if args.engine == "kepler" and args.kepler_python:
         executable = str(args.kepler_python.absolute())
@@ -121,6 +191,11 @@ def main():
 
     physical_types = " ".join(f"t:sky130_fd_sc_hd__{cell}_*" for cell in PHYSICAL_CELLS)
     partition = f"[partition {top}]\nname whole *\n" if args.whole_design else ""
+    if args.vec_pipe2:
+        if top != "vec_add_fp32" or args.engine != "eqy":
+            parser.error("--vec-pipe2 requires EQY and vec_add_fp32")
+        # Keep feedback across ready and valid within one induction problem.
+        partition += f"[partition {top}]\nname handshake g_pipe2.mid_valid\nname handshake in_ready\nname handshake out_valid\n"
     gold = f"""{liberty}
 read_verilog -sv {options} {rtl}
 delete {physical_types}
@@ -149,7 +224,8 @@ opt_clean
 check -assert
 """
     sat = "" if args.whole_design else "[strategy sat]\nuse sat\ndepth 5\n"
-    script = f"""[gold]
+    header = "[options]\nsplitnets on\n" if args.splitnets else ""
+    script = f"""{header}[gold]
 {gold}
 [gate]
 {gate}
@@ -176,6 +252,8 @@ engine abc pdr
             stream.write(f"{digest}  {path}\n")
 
     print(f"Formal proof artifacts: {run}", flush=True)
+    if args.engine == "equiv":
+        return run_equiv(run, top, gold + prep, gate + prep, args.timeout, executable)
     if args.engine == "dsec":
         from neon_lec_dsec import run_dsec
 
@@ -191,7 +269,7 @@ engine abc pdr
                 return result
         return run_kepler(executable, top, run / "gold.v", run / "gate.v", run, args.timeout, python_api=bool(args.kepler_python))
 
-    command = [executable, "-d", str(run / "work"), str(config)]
+    command = [executable, "-j", str(args.jobs), "-d", str(run / "work"), str(config)]
     result = run_tool(command, None, args.timeout)
     return result or (0 if (run / "work" / "PASS").is_file() else 1)
 

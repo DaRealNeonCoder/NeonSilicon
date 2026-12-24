@@ -296,6 +296,36 @@ def test_icarus_omits_only_zero_delay_private_tie_alias_arcs(tmp_path: Path) -> 
     assert sdf.read_text() == "".join(lines[1:])
 
 
+def test_icarus_omits_only_tiny_private_output_buffer_alias_arcs(tmp_path: Path) -> None:
+    netlist = tmp_path / "dut.nl.v"
+    netlist.write_text(
+        "module dut(l_out);\n"
+        "output [20:18] l_out;\n"
+        "wire net3218;\n"
+        "wire net3219;\n"
+        "wire net3220;\n"
+        "sky130_fd_sc_hd__clkdlybuf4s25_1 output3218 (.A(a), .X(net3218));\n"
+        "sky130_fd_sc_hd__clkdlybuf4s25_1 output3219 (.A(b), .X(net3219));\n"
+        "sky130_fd_sc_hd__clkdlybuf4s25_1 output3220 (.A(c), .X(net3220));\n"
+        "assign l_out[18] = net3218;\n"
+        "assign l_out[19] = net3219;\n"
+        "assign l_out[20] = net3220;\n"
+        "endmodule\n"
+    )
+    sdf = tmp_path / "prepared.sdf"
+    lines = (
+        "(INTERCONNECT output3218.X l_out[18] (0.001:0.001:0.001) (0.000:0.000:0.000))\n",
+        "(INTERCONNECT output3219.X l_out[19] (0.000:0.000:0.000) (0.000:0.000:0.000))\n",
+        "(INTERCONNECT output3220.X l_out[20] (0.002:0.002:0.002) (0.002:0.002:0.002))\n",
+    )
+    sdf.write_text("".join(lines))
+    assert omit_icarus_static_alias_arcs(sdf, netlist, parse_netlist_ports(netlist, "dut")) == [
+        "output3218.X -> l_out[18]",
+        "output3219.X -> l_out[19]",
+    ]
+    assert sdf.read_text() == lines[2]
+
+
 def test_signoff_rejects_non_diode_annotation_errors() -> None:
     report = build_signoff_report(
         "dut",
@@ -311,6 +341,67 @@ def test_signoff_rejects_non_diode_annotation_errors() -> None:
     assert report["bit_exact"] is True
     assert report["passed"] is False
     assert report["sdf_non_diode_errors"] == 1
+
+
+def test_router_sign_fanout_preserves_delays(tmp_path: Path) -> None:
+    src, wrap, sdf = [tmp_path / name for name in ("src.v", "wrap.v", "sim.sdf")]
+    src.write_text("module router_top4 (in_logit); input [31:0] in_logit;\n"
+                   "buf1 fanout7 (.A(in_logit[31])); buf1 fanout9 (.A(in_logit[31])); endmodule")
+    wrap.write_text("router_top4 u_dut (.in_logit(_sdf_d_in_logit));")
+    original = ("(INTERCONNECT in_logit[31] fanout7.A (0.216) (0.131))\n"
+                "(INTERCONNECT in_logit[31] fanout9.A (0.212) (0.127))\n"
+                "(INTERCONNECT in_logit[31] ANTENNA_a.DIODE (0.215) (0.130))")
+    sdf.write_text(original)
+    copy, sinks = neon_sdf_gls.split_router_sign_fanout(src, wrap, sdf)
+    assert sinks == ["fanout7", "fanout9"]
+    restored = sdf.read_text()
+    for sink in sinks:
+        pin = "_sdf_sign_" + sink
+        assert f".{pin}(_sdf_d_in_logit[31])" in wrap.read_text()
+        assert f"{sink} (.A({pin}))" in copy.read_text()
+        assert f"{pin} {sink}.A" in restored
+        restored = restored.replace(pin, "in_logit[31]")
+    assert restored == original
+    assert "_sdf_sign_" not in src.read_text()
+
+
+def test_swiglu_input_fanout_keeps_buses_distinct(tmp_path: Path) -> None:
+    src, wrap, sdf = [tmp_path / name for name in ("src.v", "wrap.v", "sim.sdf")]
+    src.write_text("module swiglu_pwl64 (gate, up); input [31:0] gate, up;\n"
+                   "buf1 fanout7 (.A(gate[24])); buf1 fanout9 (.A(up[27])); endmodule")
+    wrap.write_text("swiglu_pwl64 u_dut (.gate(_sdf_d_gate), .up(up));")
+    sdf.write_text("(INTERCONNECT gate[24] fanout7.A (0.216) (0.131))\n"
+                   "(INTERCONNECT up[27] fanout9.A (0.212) (0.127))")
+    copy, sinks = neon_sdf_gls.split_router_sign_fanout(src, wrap, sdf, "swiglu_pwl64")
+    assert sinks == ["fanout7", "fanout9"]
+    assert "._sdf_sign_fanout7(_sdf_d_gate[24])" in wrap.read_text()
+    assert "._sdf_sign_fanout9(up[27])" in wrap.read_text()
+    assert "fanout9 (.A(_sdf_sign_fanout9))" in copy.read_text()
+    assert "_sdf_sign_fanout7 fanout7.A (0.216) (0.131)" in sdf.read_text()
+
+
+def test_only_collapse_dedicated_layer_output(tmp_path: Path) -> None:
+    src = tmp_path / "input.v"
+    src.write_text("wire net115; buf1 a (.X(net115));\n assign state_out[1] = net115;\n"
+                   "wire net116; buf1 b (.X(net116));\n assign state_out[2] = net116;\n"
+                   "buf1 c (.A(net116));\n")
+    result = neon_sdf_gls.direct_state_outputs(src, tmp_path / "copy.v").read_text()
+    assert ".X(state_out[1])" in result and "net115" not in result
+    assert "assign state_out[2] = net116;" in result
+    assert "net115" in src.read_text()
+
+
+def test_interleaved_diode_stderr(tmp_path: Path) -> None:
+    sdf = tmp_path / "arc.sdf"
+    sdf.write_text("(INTERCONNECT x antenna.DIODE (0.01))\n(INTERCONNECT y buf.A (0.03))\n")
+    notice = ("VPI error: Could not insert intermodpath!\n"
+              "\tport1 = x, port1_has_index = 0, port1_bit_index = 0\n"
+              "\tport2 = DIODE, port2_has_index = 0, port2_bit_index = 0\n")
+    for line in (1, 2):
+        log = f"SDF ERROR: {tmp_path}{notice}/arc.sdf:{line}: Could not find intermodpath!\n"
+        info = parse_icarus_timing_log(log, sdf)
+        assert info["sdf_non_diode_errors"] == line - 1
+        assert info["sdf_diode_intermodpath_notices"] == 1
 
 
 def test_simulation_timeout_preserves_diagnostics(tmp_path: Path) -> None:

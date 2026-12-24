@@ -1,0 +1,22 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+cover: mode cover
+depth 21
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal -sv e2m1_mul.sv e4m3_mul.sv act_quant_mxfp8_pipe.sv mxdot_dual_row.sv pipes_check.sv
+prep -flatten -top pipes_check
+
+[files]
+../../rtl/mx/e2m1_mul.sv
+../rtl/mx/e4m3_mul.sv
+../rtl/mx/act_quant_mxfp8_pipe.sv
+../rtl/mx/mxdot_dual_row.sv
+pipes_check.sv

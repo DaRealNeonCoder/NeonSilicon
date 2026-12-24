@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import random
 import re
@@ -54,6 +55,7 @@ from neon_abo import (  # noqa: E402
     NSGA2Searcher,
     diagnose,
     hypervolume_indicator,
+    holds_clean,
     load_run,
     load_state,
     merge_proposals,
@@ -300,10 +302,41 @@ def objectives_from_pred(pred: dict) -> list[float]:
 def constraints_hold(summary: dict) -> bool:
     return (
         summary["drc_errors"] == 0
-        and summary["hold_tns_ns"] <= 0
-        and summary["hold_vio_count"] == 0
+        and holds_clean(summary)
         and summary["max_slew_violation_count"] == 0
     )
+
+
+def evidence_issues(metrics, config, driver_exit):
+    """Check unrounded live evidence before ranking a LibreLane trial."""
+    issues = []
+    if type(driver_exit) is not int or driver_exit != 0:
+        issues.append("driver_exit")
+    required = {"route__drc_errors", "magic__drc_error__count",
+                "design__max_slew_violation__count", "timing__hold_vio__count",
+                "timing__hold__tns", "timing__hold__wns"}
+    if config.get("RUN_KLAYOUT_DRC") is not False:
+        required.add("klayout__drc_error__count")
+    zero = required | {"klayout__drc_error__count", "timing__hold_r2r_vio__count"}
+    def numeric(value):
+        return type(value) in (float, int) and math.isfinite(value)
+
+    for key in sorted(required - metrics.keys()):
+        issues.append("missing " + key)
+    for key, value in metrics.items():
+        base = key.split("__corner:", 1)[0]
+        if base in zero and (not numeric(value) or value != 0):
+            issues.append(key)
+        if base == "timing__hold__ws" and (not numeric(value) or value < 0):
+            issues.append(key)
+    for key in ("design__die__area", "power__total"):
+        if not numeric(metrics.get(key)) or metrics[key] <= 0:
+            issues.append(key)
+    if not numeric(metrics.get("timing__setup__wns")):
+        issues.append("timing__setup__wns")
+    if not numeric(config.get("CLOCK_PERIOD")) or config["CLOCK_PERIOD"] <= 0:
+        issues.append("CLOCK_PERIOD")
+    return issues
 
 
 # --------------------------------------------------------------------------
@@ -466,12 +499,17 @@ def _evaluate_live_run(driver: str, knob_cfg: dict, trial_dir: Path, timeout_s: 
     metrics_path = trial_dir / "final" / "metrics.json"
     if not metrics_path.exists():
         return None
-    run = load_run(trial_dir)
-    if run is None:
+    try:
+        run = load_run(trial_dir)
+        if not run or not isinstance(run["metrics"], dict):
+            return None
+        issues = evidence_issues(run["metrics"], run["config"], proc.returncode)
+        summary = summarize_run(run)
+        json.dumps(summary, allow_nan=False)
+    except (OSError, ValueError, TypeError, OverflowError, AttributeError):
         return None
-    summary = summarize_run(run)
-    summary["drc_errors"] += int(run["metrics"].get("klayout__drc_error__count", 0) or 0)
     return {
+        "evidence_issues": issues,
         "run_dir": str(trial_dir),
         "summary": summary,
         "measurement_kind": POST_ROUTE,
@@ -560,6 +598,7 @@ def run_optimize(
         cfg = decode_knob_config(x_vec, names, seed_run["config"])
         pred = lookahead(cfg)
         measured_summary = None
+        issues = []
         trial_status = "estimated"
         trial_kind = measurement_label(mode)
         if yosys_overlay is not None:
@@ -577,11 +616,14 @@ def run_optimize(
             live = _evaluate_live_run(driver, cfg, trial_dir, budget.remaining_seconds())
             if live is not None:
                 measured_summary = live["summary"]
+                issues = list(live.get("evidence_issues", []))
+                if live["driver_exit"] != 0 and "driver_exit" not in issues:
+                    issues.append("driver_exit")
                 pred = _real_summary_to_pred(measured_summary)
                 pred["yosys_overlay"] = live.get("overlay")
                 pred["live_run"] = live["run_dir"]
                 pred["driver_exit"] = live["driver_exit"]
-                trial_status = "measured"
+                trial_status = "measured" if live["driver_exit"] == 0 else "driver_failed"
             else:
                 trial_kind = "missing"
                 trial_status = "missing_post_route_metrics"
@@ -593,8 +635,9 @@ def run_optimize(
             "config": cfg,
             "prediction": pred,
             "knobs_changed": knobs_changed,
+            "evidence_issues": issues,
             "feasible_constraints": (
-                measured_summary is not None and constraints_hold(measured_summary)
+                measured_summary is not None and not issues and constraints_hold(measured_summary)
                 if mode == "librelane" else constraints_hold(seed_summary)
             ),
             "measurement_kind": trial_kind,
@@ -691,9 +734,74 @@ def run_optimize(
 # CLI
 # --------------------------------------------------------------------------
 
+def audit_studies(studies: Sequence[Path]) -> dict:
+    """Rebuild measured fronts from trial files without mutating prior studies."""
+    records = []
+    groups = {}
+    for study in studies:
+        state = study / "autotune-state.jsonl"
+        trials = [json.loads(line) for line in state.read_text(encoding="utf-8").splitlines()
+                  if line.strip()]
+        ids = [t["trial_id"] for t in trials]
+        if any(type(i) is not int or i < 1 for i in ids) or len(ids) != len(set(ids)):
+            raise ValueError(f"{study}: ambiguous trial identifiers")
+        for trial in trials:
+            number = trial["trial_id"]
+            directory = study / "trials" / f"trial_{number:03d}"
+            cfg = trial["config"]
+            pred = trial.get("prediction", {})
+            issues = []
+            row = dict(study=str(study), trial_id=number, issues=issues, pareto=False,
+                       original_status=trial.get("status"), eligible=False)
+            records.append(row)
+            if trial.get("status") != "measured" or trial.get("measurement_kind") != POST_ROUTE:
+                issues.append("not a measured post-route trial")
+            if trial.get("prune"):
+                issues.append("pruned")
+            try:
+                metrics = json.loads((directory / "final/metrics.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                issues.append("missing or invalid metrics")
+                continue
+            if not isinstance(metrics, dict):
+                issues.append("invalid metrics object")
+                continue
+            issues.extend(evidence_issues(metrics, cfg, pred.get("driver_exit")))
+            identity = ("DESIGN_NAME", "PDK", "STD_CELL_LIBRARY", "CLOCK_PERIOD")
+            if any(not isinstance(cfg.get(k), str) or not cfg[k] for k in identity[:-1]):
+                issues.append("incomplete design identity")
+            if issues:
+                continue
+            key = tuple(cfg[k] for k in identity)
+            try:
+                summary = summarize_run(dict(config=cfg, metrics=metrics))
+                measured = _real_summary_to_pred(summary)
+                objective = objectives_from_pred(measured)
+            except (TypeError, ValueError, OverflowError):
+                issues.append("invalid summary")
+                continue
+            if any(pred.get(k) != measured[k] for k in ("fmax_ghz", "die_area_um2", "power_mw")):
+                issues.append("recorded objectives disagree with metrics")
+                continue
+            row.update(eligible=True, objectives=objective)
+            # Separate studies may use different RTL, activity factors or constraints.
+            groups.setdefault((str(study), *key), []).append(row)
+    fronts = []
+    for (study, design, pdk, library, clock), group in groups.items():
+        front = pareto_front([r["objectives"] for r in group])
+        for i in front:
+            group[i]["pareto"] = True
+        fronts.append(dict(study=study, design=design, pdk=pdk, library=library,
+                           clock_ns=clock, trial_ids=[group[i]["trial_id"] for i in front]))
+    return dict(trials=records, fronts=fronts, objectives=["GHz", "-area_um2", "-power_mW"])
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
+    audit = sub.add_parser("audit", help="recheck saved live trials against final metrics")
+    audit.add_argument("studies", type=Path, nargs="+")
+    audit.add_argument("--output", type=Path)
 
     d = sub.add_parser("diagnose", help="real-telemetry diagnosis over METRICS2.1 runs")
     d.add_argument("run_dirs", nargs="+", type=Path)
@@ -717,6 +825,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     r.add_argument("--output", type=Path, default=None)
 
     args = parser.parse_args(argv)
+    if args.command == "audit":
+        try:
+            out = audit_studies(args.studies)
+            text = json.dumps(out, indent=2, allow_nan=False)
+            if args.output:
+                with args.output.open("x", encoding="utf-8") as stream:
+                    stream.write(text + "\n")
+            print(text)
+            return 0 if out["fronts"] else 1
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            parser.error(str(error))
     if args.command == "diagnose":
         out = analyze_runs(args.run_dirs, target_period=args.target_period)
         text = json.dumps(out, indent=2, allow_nan=False)

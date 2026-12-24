@@ -1,0 +1,92 @@
+name: "GLM-5.4 Work Package (WP)"
+description: "Claim, track, or propose a NeonLoop-54 hardware/verification/model work package."
+title: "[GLM-5.4][WP-X.Y] <Short Module or Deliverable Name>"
+labels: ["glm54", "work-package"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template to track or claim a Work Package from `glm54/docs/PLAN.md`.
+        Comment `/claim WP-X.Y` once opened so contributors avoid duplicate work.
+
+  - type: input
+    id: wp_id
+    attributes:
+      label: Work Package ID
+      description: Matching ID from glm54/docs/PLAN.md (e.g., WP-1.1, WP-3.3, WP-6.2).
+      placeholder: "WP-1.1"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: workstream
+    attributes:
+      label: Workstream
+      options:
+        - "W0: Spec Lock, Roofline Sim & GPU Emu"
+        - "W1: Dual-Mode MXFP4+MXFP8 2D Compute Engine"
+        - "W2: Loop Sequencer & 64L Streaming Vector SIMD"
+        - "W3: MLA + DSA Lightning Indexer & 1M Hybrid KV"
+        - "W4: Top-8 of 256 MoE Router & Union Scheduler"
+        - "W5: Deterministic 400 MB On-Die SRAM Hierarchy"
+        - "W6: 4-Port 2D-Torus D2D, Collectives & Stage-38 Sampler"
+        - "W7: Die Top, Multi-Tile Pod Co-Sim & Tier-2 Hardening"
+        - "W8: Multi-Chip EDA & Community Toolstack"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Target Gate Tier
+      options:
+        - "Tier 1 (RTL + Golden Model + Verilator/Icarus Cocotb + SymbiYosys Formal + ASAP7 Fmax)"
+        - "Tier 2 (ASAP7 Routed >= 1.5 GHz STA + SKY130 DRC/LVS/Antenna/GLS GDS)"
+        - "Software / Model / Emulator (Python + Pytest)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Difficulty Track
+      options:
+        - "Good First Issue"
+        - "Intermediate"
+        - "Advanced"
+        - "Physical / PnR"
+    validations:
+      required: true
+
+  - type: textarea
+    id: files
+    attributes:
+      label: Isolated Files Owned
+      description: List the exact file paths owned by this WP to prevent merge conflicts.
+      placeholder: |
+        - glm54/rtl/mx/e4m3_mul.sv
+        - glm54/model/e4m3_mul.py
+        - glm54/tb/test_e4m3_mul.py
+        - glm54/formal/e4m3_mul.sby
+    validations:
+      required: true
+
+  - type: textarea
+    id: spec_refs
+    attributes:
+      label: Spec & Interface Contract References
+      description: Reference exact structs/enums in glm54/docs/spec.json and any reused NeonSilicon blocks.
+      placeholder: "Uses `glm54_pkg::mxfp8_block_t`; evolves `rtl/mx/e2m1_mul.sv`."
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: dod
+    attributes:
+      label: Definition of Done Checklist
+      options:
+        - label: "Lint clean (`verilator --lint-only -Wall`, `slang`, `tools/neon_lint_cdc.py`)"
+        - label: "Independent Python golden model bit-exact in Verilator and Icarus cocotb (incl. backpressure & corner cases)"
+        - label: "SymbiYosys formal proof passes (safety invariants + reachable covers)"
+        - label: "ASAP7 synthesis/STA report recorded (`Fmax` vs 1.5 GHz target & area)"
+        - label: "`python3 tools/glm54_specgen.py --check` passes with zero drift"

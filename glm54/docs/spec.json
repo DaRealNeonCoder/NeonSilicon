@@ -1,0 +1,315 @@
+{
+  "spec_version": "1.0.0",
+  "project": "NeonLoop-54",
+  "target_model": "zai-org/GLM-5.4",
+  "architecture": "GlmLoopForConditionalGeneration (Loop-MoE-MLA-DSA)",
+  "model": {
+    "hidden_size": 6144,
+    "vocab_size": 154880,
+    "num_hidden_layers": 78,
+    "loop_prelude_layers": 26,
+    "loop_layers": 28,
+    "loop_cycles": 2,
+    "loop_coda_layers": 24,
+    "effective_layers": 106,
+    "first_k_dense_replace": 3,
+    "intermediate_size": 12288,
+    "moe_intermediate_size": 2048,
+    "n_routed_experts": 256,
+    "num_experts_per_tok": 8,
+    "n_shared_experts": 1,
+    "num_attention_heads": 64,
+    "q_lora_rank": 2048,
+    "kv_lora_rank": 512,
+    "qk_nope_head_dim": 192,
+    "qk_rope_head_dim": 64,
+    "v_head_dim": 256,
+    "index_n_heads": 32,
+    "index_head_dim": 128,
+    "index_topk": 2048,
+    "loop_swa_window": 128,
+    "max_context_len": 1048576,
+    "mtp_layers": 1,
+    "routed_scaling_factor_x10": 25
+  },
+  "mini_model": {
+    "hidden_size": 192,
+    "vocab_size": 1024,
+    "num_hidden_layers": 6,
+    "loop_prelude_layers": 2,
+    "loop_layers": 2,
+    "loop_cycles": 2,
+    "loop_coda_layers": 2,
+    "effective_layers": 8,
+    "first_k_dense_replace": 1,
+    "intermediate_size": 384,
+    "moe_intermediate_size": 128,
+    "n_routed_experts": 16,
+    "num_experts_per_tok": 2,
+    "n_shared_experts": 1,
+    "num_attention_heads": 8,
+    "q_lora_rank": 64,
+    "kv_lora_rank": 32,
+    "qk_nope_head_dim": 16,
+    "qk_rope_head_dim": 16,
+    "v_head_dim": 32,
+    "index_n_heads": 4,
+    "index_head_dim": 32,
+    "index_topk": 16,
+    "loop_swa_window": 4,
+    "max_context_len": 256,
+    "pp_stages": 3,
+    "tp_dies": 4,
+    "torus_x": 2,
+    "torus_y": 2
+  },
+  "pod": {
+    "pp_stages": 39,
+    "tp_dies": 32,
+    "total_dies": 1248,
+    "layers_per_stage": 2,
+    "prelude_stages": 13,
+    "loop_stages": 14,
+    "coda_stages": 12,
+    "loop_entry_stage": 13,
+    "loop_exit_stage": 26,
+    "sampler_stage": 38,
+    "torus_x": 8,
+    "torus_y": 4,
+    "d2d_ports_per_die": 4,
+    "mtp_max_tokens": 4,
+    "tiles_per_die": 64,
+    "tile_rows": 16,
+    "vec_simd_lanes": 64,
+    "sram_total_mb_per_die": 400,
+    "sram_weight_mb_per_die": 338,
+    "sram_kv_mb_per_die": 48,
+    "sram_act_mb_per_die": 14,
+    "sram_banks_per_die": 512,
+    "sram_bank_width_bits": 512,
+    "local_kv_slots_per_die": 32768,
+    "local_swa_slots_per_die": 4,
+    "target_clock_mhz": 1500
+  },
+  "numeric": {
+    "mx_block_size": 32,
+    "mxfp4_elem_bits": 4,
+    "mxfp4_block_bytes": 17,
+    "mxfp8_elem_bits": 8,
+    "mxfp8_block_bytes": 33,
+    "scale_e8m0_bits": 8,
+    "scale_nan_code": 255,
+    "mla_kv_elems_per_tok": 576,
+    "dsa_kidx_elems_per_tok": 128,
+    "fp32_bits": 32,
+    "bf16_bits": 16
+  },
+  "enums": [
+    {
+      "name": "mx_mode_e",
+      "width": 1,
+      "description": "Compute precision mode for Dual-Mode MXFP4/MXFP8 2D tiles.",
+      "values": [
+        {"name": "MX_MODE_FP4", "value": 0, "desc": "MXFP4 E2M1 + UE8M0 (2x weight bandwidth, default for MoE experts)"},
+        {"name": "MX_MODE_FP8", "value": 1, "desc": "MXFP8 E4M3 + UE8M0 (1x weight bandwidth, Attention/Dense/Router/MTP or full-FP8 CSR mode)"}
+      ]
+    },
+    {
+      "name": "layer_phase_e",
+      "width": 3,
+      "description": "Execution phase within GLM-5.4's 106-effective-layer Loop Transformer.",
+      "values": [
+        {"name": "PHASE_PRELUDE", "value": 0, "desc": "Prelude layers 0..25 (Stages 0..12)"},
+        {"name": "PHASE_LOOP_PASS1", "value": 1, "desc": "Looped core layers 26..53 Pass 1 (Stages 13..26; populates Pass-1 DSA Index Cache)"},
+        {"name": "PHASE_LOOP_PASS2", "value": 2, "desc": "Looped core layers 26..53 Pass 2 (Stages 13..26; replays Pass-1 DSA indices + 128-tok SWA)"},
+        {"name": "PHASE_CODA", "value": 3, "desc": "Coda layers 54..77 (Stages 27..38)"},
+        {"name": "PHASE_MTP_DRAFT", "value": 4, "desc": "Local Stage-38 Layer-78 MTP drafting (3x tight loop)"}
+      ]
+    },
+    {
+      "name": "stage_role_e",
+      "width": 3,
+      "description": "Static pipeline stage role configured via CSR_STAGE_ROLE on each identical die.",
+      "values": [
+        {"name": "ROLE_PRELUDE_DENSE", "value": 0, "desc": "Stages 0..1 containing dense FFN layers 0..2"},
+        {"name": "ROLE_PRELUDE_MOE", "value": 1, "desc": "Stages 2..12 containing prelude MoE layers"},
+        {"name": "ROLE_LOOP_ENTRY", "value": 2, "desc": "Stage 13: buffers entry residual x_0 and accepts Stage-26 Pass-1 loopback"},
+        {"name": "ROLE_LOOP_MID", "value": 3, "desc": "Stages 14..25: interior looped MoE core stages"},
+        {"name": "ROLE_LOOP_EXIT", "value": 4, "desc": "Stage 26: routes Pass 1 back to Stage 13 and Pass 2 forward to Stage 27"},
+        {"name": "ROLE_CODA_MOE", "value": 5, "desc": "Stages 27..37: coda MoE layers"},
+        {"name": "ROLE_CODA_SAMPLER", "value": 6, "desc": "Stage 38: coda + LM Head + Layer-78 MTP + autonomous Hardware Sampler"}
+      ]
+    },
+    {
+      "name": "d2d_port_e",
+      "width": 3,
+      "description": "Cardinal + local router ports on the 8x4 planar 2D-Torus wafer-tile.",
+      "values": [
+        {"name": "PORT_NORTH", "value": 0, "desc": "Cardinal North D2D link (y - 1 mod 4)"},
+        {"name": "PORT_SOUTH", "value": 1, "desc": "Cardinal South D2D link (y + 1 mod 4)"},
+        {"name": "PORT_EAST", "value": 2, "desc": "Cardinal East D2D link (x + 1 mod 8)"},
+        {"name": "PORT_WEST", "value": 3, "desc": "Cardinal West D2D link (x - 1 mod 8)"},
+        {"name": "PORT_LOCAL", "value": 4, "desc": "Local die injection/ejection port"}
+      ]
+    },
+    {
+      "name": "d2d_vc_e",
+      "width": 2,
+      "description": "Virtual channels on short-reach D2D flit links.",
+      "values": [
+        {"name": "VC_ALLREDUCE", "value": 0, "desc": "Pipelined TP=32 FP32 All-Reduce traffic"},
+        {"name": "VC_DSA_TOPK_LSE", "value": 1, "desc": "SP=32 Global Top-2048 threshold merge & FlashDecoding LSE merge"},
+        {"name": "VC_CTRL_ROLLBACK", "value": 2, "desc": "MTP commit/rollback broadcasts and sync barriers"},
+        {"name": "VC_DATELINE_ESC", "value": 3, "desc": "Deadlock-freedom escape virtual channel across torus wraparound links"}
+      ]
+    },
+    {
+      "name": "coll_op_e",
+      "width": 2,
+      "description": "Hardware collective operation tag carried in D2D flit headers.",
+      "values": [
+        {"name": "COLL_ALLREDUCE_SUM", "value": 0, "desc": "Deterministic fixed-order FP32 vector sum across TP=32"},
+        {"name": "COLL_SOFTMAX_LSE", "value": 1, "desc": "FlashDecoding split-KV online softmax log-sum-exp merge"},
+        {"name": "COLL_DSA_TOPK", "value": 2, "desc": "Distributed Global Top-2048 threshold/histogram selection"},
+        {"name": "COLL_BARRIER", "value": 3, "desc": "Stage-wide synchronization barrier"}
+      ]
+    },
+    {
+      "name": "intertile_pkt_e",
+      "width": 2,
+      "description": "Packet classes carried across inter-stage optical/copper links.",
+      "values": [
+        {"name": "PKT_ACT_FORWARD", "value": 0, "desc": "Forward T=1..4 hidden activation shard from Stage k to Stage k+1"},
+        {"name": "PKT_LOOP_RETURN", "value": 1, "desc": "Pass-1 exit activation loopback from Stage 26 to Stage 13"},
+        {"name": "PKT_MTP_RETURN", "value": 2, "desc": "Autonomous Stage-38 -> Stage-0 return carrying T=1..4 token IDs"},
+        {"name": "PKT_ROLLBACK_BCAST", "value": 3, "desc": "MTP accept/rollback commit broadcast updating KV/SWA tails across stages"}
+      ]
+    }
+  ],
+  "structs": [
+    {
+      "name": "mxfp4_block_t",
+      "expected_width": 136,
+      "description": "OCP MXFP4 32-element weight block (136 bits = 17 bytes).",
+      "fields": [
+        {"name": "scale_e8m0", "width": 8, "desc": "Shared UE8M0 power-of-two exponent (0xFF = NaN)"},
+        {"name": "elems", "width": 128, "desc": "32 packed 4-bit E2M1 weights (element 0 in bits [3:0])"}
+      ]
+    },
+    {
+      "name": "mxfp8_block_t",
+      "expected_width": 264,
+      "description": "OCP MXFP8 32-element weight/activation block (264 bits = 33 bytes).",
+      "fields": [
+        {"name": "scale_e8m0", "width": 8, "desc": "Shared UE8M0 power-of-two exponent (0xFF = NaN)"},
+        {"name": "elems", "width": 256, "desc": "32 packed 8-bit E4M3 values (element 0 in bits [7:0])"}
+      ]
+    },
+    {
+      "name": "d2d_flit_hdr_t",
+      "expected_width": 32,
+      "description": "32-bit header for planar 8x4 2D-Torus short-reach D2D flits.",
+      "fields": [
+        {"name": "vc", "width": 2, "desc": "Virtual channel (d2d_vc_e)"},
+        {"name": "coll_op", "width": 2, "desc": "Collective operation tag (coll_op_e)"},
+        {"name": "dst_x", "width": 3, "desc": "Destination X coordinate (0..7)"},
+        {"name": "dst_y", "width": 2, "desc": "Destination Y coordinate (0..3)"},
+        {"name": "src_x", "width": 3, "desc": "Source X coordinate (0..7)"},
+        {"name": "src_y", "width": 2, "desc": "Source Y coordinate (0..3)"},
+        {"name": "dateline", "width": 1, "desc": "1 after crossing torus wraparound dateline (deadlock freedom)"},
+        {"name": "is_head", "width": 1, "desc": "Head flit marker"},
+        {"name": "is_tail", "width": 1, "desc": "Tail flit marker"},
+        {"name": "token_mask", "width": 4, "desc": "Active MTP token lanes (bit i = lane i)"},
+        {"name": "seq_tag", "width": 10, "desc": "In-flight collective/tile sequence identifier (0..1023)"},
+        {"name": "rsvd", "width": 1, "desc": "Reserved (must be 0)"}
+      ]
+    },
+    {
+      "name": "d2d_flit_t",
+      "expected_width": 304,
+      "description": "304-bit D2D wire flit (32-bit packed header + 256-bit payload + 16-bit CRC-16-CCITT).",
+      "fields": [
+        {"name": "hdr", "width": 32, "desc": "Packed d2d_flit_hdr_t"},
+        {"name": "payload", "width": 256, "desc": "8x FP32 elements, 16x BF16 elements, or 8x dsa_index_entry_t"},
+        {"name": "crc16", "width": 16, "desc": "CRC-16-CCITT over {hdr, payload}"}
+      ]
+    },
+    {
+      "name": "intertile_pkt_hdr_t",
+      "expected_width": 64,
+      "description": "64-bit header for 32-lane parallel inter-stage optical/copper links.",
+      "fields": [
+        {"name": "pkt_type", "width": 2, "desc": "Packet class (intertile_pkt_e)"},
+        {"name": "src_stage", "width": 6, "desc": "Source pipeline stage ID (0..38)"},
+        {"name": "dst_stage", "width": 6, "desc": "Destination pipeline stage ID (0..38)"},
+        {"name": "layer_phase", "width": 3, "desc": "Active GLM-5.4 loop phase (layer_phase_e)"},
+        {"name": "die_id", "width": 5, "desc": "Parallel die lane index within stage (0..31)"},
+        {"name": "mtp_count", "width": 3, "desc": "Active tokens in bundle (1..4)"},
+        {"name": "token_pos", "width": 20, "desc": "Base global token position (0..1,048,575)"},
+        {"name": "payload_beats", "width": 10, "desc": "Number of 256-bit payload beats following header"},
+        {"name": "flags", "width": 9, "desc": "bit0=force_mxfp8, bit1=local_top64_mode, bit2=rollback_valid, bits8:3=rsvd"}
+      ]
+    },
+    {
+      "name": "moe_route_entry_t",
+      "expected_width": 40,
+      "description": "40-bit deduplicated expert dispatch descriptor emitted by moe_union_sched.",
+      "fields": [
+        {"name": "expert_id", "width": 8, "desc": "Routed expert ID (0..255); ignored when is_shared=1"},
+        {"name": "is_shared", "width": 1, "desc": "1 = GLM-5.4 shared expert, 0 = routed expert"},
+        {"name": "token_mask", "width": 4, "desc": "Bitmask of MTP lanes (0..3) routed to this expert"},
+        {"name": "weight_bf16", "width": 16, "desc": "Primary lane normalized sigmoid affinity * 2.5 (BF16)"},
+        {"name": "weight_slot", "width": 6, "desc": "Index into 4x8 per-lane router weight table"},
+        {"name": "last_expert", "width": 1, "desc": "1 on final unique expert in layer union schedule"},
+        {"name": "rsvd", "width": 4, "desc": "Reserved (must be 0)"}
+      ]
+    },
+    {
+      "name": "dsa_index_entry_t",
+      "expected_width": 32,
+      "description": "32-bit Pass-1 DSA Index Cache entry (8 entries pack per 256-bit D2D flit payload).",
+      "fields": [
+        {"name": "valid", "width": 1, "desc": "1 when slot holds a selected Top-2048 entry"},
+        {"name": "score_bf16", "width": 16, "desc": "Lightning Indexer relevance score (BF16) for Global Top-2048 merge"},
+        {"name": "local_kv_addr", "width": 15, "desc": "Local KV SRAM address (0..32,767 for round-robin pos % 32)"}
+      ]
+    },
+    {
+      "name": "kv_rollback_cmd_t",
+      "expected_width": 32,
+      "description": "32-bit MTP acceptance/rollback command broadcast from Stage 38.",
+      "fields": [
+        {"name": "flush_all", "width": 1, "desc": "1 = reset KV/SWA pointers for a new sequence"},
+        {"name": "commit_epoch", "width": 8, "desc": "Wrapping verification epoch counter"},
+        {"name": "new_kv_tail", "width": 20, "desc": "Authoritative committed global token position (0..1,048,575)"},
+        {"name": "accepted_count", "width": 3, "desc": "Number of accepted tokens from last step (1..4)"}
+      ]
+    },
+    {
+      "name": "sampler_cfg_t",
+      "expected_width": 64,
+      "description": "64-bit configuration word for Stage-38 autonomous Hardware Sampler + MTP controller.",
+      "fields": [
+        {"name": "greedy_argmax", "width": 1, "desc": "1 = deterministic argmax, 0 = temperature + top-p sampling"},
+        {"name": "mtp_draft_k", "width": 2, "desc": "Draft count K in 0..3 (total verified bundle T = K + 1)"},
+        {"name": "inv_temp_bf16", "width": 16, "desc": "Reciprocal temperature (1/T) in BF16"},
+        {"name": "top_p_bf16", "width": 16, "desc": "Nucleus top-p cutoff in BF16"},
+        {"name": "prng_seed", "width": 29, "desc": "Deterministic PRNG seed"}
+      ]
+    }
+  ],
+  "csr_map": [
+    {"name": "CSR_DIE_ID", "addr": "0x0000", "access": "RO", "width": 32, "reset": "0x00000000", "desc": "Die coordinates {rsvd[26:0], y[1:0], x[2:0]} within 8x4 stage tile"},
+    {"name": "CSR_STAGE_ID", "addr": "0x0004", "access": "RW", "width": 32, "reset": "0x00000000", "desc": "Pipeline stage index (0..38)"},
+    {"name": "CSR_STAGE_ROLE", "addr": "0x0008", "access": "RW", "width": 32, "reset": "0x00000000", "desc": "Stage role enum (stage_role_e)"},
+    {"name": "CSR_PRECISION_MODE", "addr": "0x000C", "access": "RW", "width": 32, "reset": "0x00000000", "desc": "0 = Hybrid MXFP4 (MoE) + MXFP8 (Attn/Dense/MTP); 1 = Force 100% MXFP8"},
+    {"name": "CSR_DSA_MODE", "addr": "0x0010", "access": "RW", "width": 32, "reset": "0x00000000", "desc": "0 = Exact Global Top-2048 D2D merge; 1 = Local Top-64 per-die fast mode"},
+    {"name": "CSR_MTP_WIDTH", "addr": "0x0014", "access": "RW", "width": 32, "reset": "0x00000004", "desc": "Max active speculative token lanes T (1..4)"},
+    {"name": "CSR_SAMPLER_CFG_LO", "addr": "0x0018", "access": "RW", "width": 32, "reset": "0x00000000", "desc": "Lower 32 bits of sampler_cfg_t (Stage 38 only)"},
+    {"name": "CSR_SAMPLER_CFG_HI", "addr": "0x001C", "access": "RW", "width": 32, "reset": "0x80000003", "desc": "Upper 32 bits of sampler_cfg_t (default greedy=1, draft_k=3)"},
+    {"name": "CSR_KV_TAIL_POS", "addr": "0x0020", "access": "RO", "width": 32, "reset": "0x00000000", "desc": "Committed global token position (0..1,048,575)"},
+    {"name": "CSR_PERF_CYCLES_LO", "addr": "0x0024", "access": "RO", "width": 32, "reset": "0x00000000", "desc": "Free-running cycle counter [31:0]"},
+    {"name": "CSR_PERF_CYCLES_HI", "addr": "0x0028", "access": "RO", "width": 32, "reset": "0x00000000", "desc": "Free-running cycle counter [63:32]"},
+    {"name": "CSR_FAULT_FLAGS", "addr": "0x002C", "access": "RW1C", "width": 32, "reset": "0x00000000", "desc": "Sticky fault bits: [0]=D2D CRC, [1]=InterTile CRC, [2]=KV overflow, [3]=NaN scale"}
+  ]
+}

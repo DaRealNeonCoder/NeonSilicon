@@ -477,7 +477,7 @@ def _run_yosys_stat_liberty(
     )
     combined = proc.stdout + "\n" + proc.stderr
     if proc.returncode != 0:
-        return False, 0, 0.0, combined[-400:]
+        return False, 0, 0.0, combined
     _, area_um2, cells = _nso.parse_yosys_abc_output(combined)
     return True, cells, round(area_um2, 4), combined
 
@@ -598,28 +598,36 @@ def run_clock_gating(
         icg_cells, icg_area = 0, 0.0
         if lib_path and Path(lib_path).exists():
             lib_posix = Path(lib_path).as_posix()
+
+            def mapped_output(variant: str) -> str:
+                if persist_dir is None:
+                    return ""
+                netlist = work / f"{top_module}_{variant}_mapped.v"
+                return f'; write_verilog -noattr -noexpr "{netlist.as_posix()}"'
+
+            # Avoid collisions between imported JSON auto IDs and new techmap cells.
             base_cmd = (
                 f'read_json "{orig_json_path.as_posix()}"; '
-                f"synth -top {top_module} -noabc; "
+                f"rename -enumerate; synth -top {top_module} -noabc; "
                 f'dfflibmap -liberty "{lib_posix}"; '
                 f'abc -liberty "{lib_posix}"; opt_clean; '
-                f'stat -liberty "{lib_posix}"'
+                f'stat -liberty "{lib_posix}"' + mapped_output("pre_icg")
             )
-            ok_b, base_cells, base_area, _ = _run_yosys_stat_liberty(base_cmd, [], timeout_s)
-            if not ok_b:
-                base_cells, base_area = 0, 0.0
+            ok_b, base_cells, base_area, base_log = _run_yosys_stat_liberty(base_cmd, [], timeout_s)
+            if not ok_b or base_area <= 0:
+                raise RuntimeError(f"Baseline area mapping failed: {base_log[-800:]}")
 
             post_cmd = (
                 f'read_verilog "{icg_bb_path.as_posix()}"; '
                 f'read_json "{icg_json_path.as_posix()}"; '
-                f"synth -top {top_module} -noabc; "
+                f"rename -enumerate; synth -top {top_module} -noabc; "
                 f'dfflibmap -liberty "{lib_posix}"; '
                 f'abc -liberty "{lib_posix}"; opt_clean; '
-                f'stat -liberty "{lib_posix}"'
+                f'stat -liberty "{lib_posix}"' + mapped_output("icg")
             )
-            ok_p, icg_cells, icg_area, _ = _run_yosys_stat_liberty(post_cmd, [], timeout_s)
-            if not ok_p:
-                icg_cells, icg_area = 0, 0.0
+            ok_p, icg_cells, icg_area, post_log = _run_yosys_stat_liberty(post_cmd, [], timeout_s)
+            if not ok_p or icg_area <= 0:
+                raise RuntimeError(f"Post-ICG area mapping failed: {post_log[-800:]}")
 
         # 5. Formal Equivalence Verification (Yosys clk2fflogic + equiv_make/induct)
         lec_status = "not_run"
@@ -633,9 +641,9 @@ def run_clock_gating(
             f'read_verilog "{icg_v_path.as_posix()}"\n'
             f"rename {top_module} gate\n"
             f"hierarchy\n"
-            f"proc; flatten; opt; clk2fflogic\n"
+            f"proc; flatten; opt; memory; opt; clk2fflogic\n"
             f"equiv_make gold gate equiv\n"
-            f"equiv_simple -undef equiv\n"
+            f"equiv_simple -short -undef equiv\n"
             f"equiv_induct equiv\n"
             f"equiv_status -assert equiv\n"
         )
@@ -664,7 +672,7 @@ def run_clock_gating(
                     f'read_verilog "{orig_v_path.as_posix()}"; rename {top_module} gold; '
                     f'read_verilog "{icg_beh_path.as_posix()}"; '
                     f'read_verilog "{icg_v_path.as_posix()}"; rename {top_module} gate; '
-                    f"hierarchy; proc; flatten; opt; clk2fflogic; "
+                    f"hierarchy; proc; flatten; opt; memory; opt; clk2fflogic; "
                     f"miter -equiv -flatten -make_assert gold gate miter; "
                     f"sat -verify -prove-asserts -seq 4 -set-init-zero miter"
                 )

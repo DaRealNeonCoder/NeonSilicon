@@ -6,7 +6,7 @@ import cocotb
 import pytest
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
-from cocotb_tools.runner import get_runner
+from tb.grid_sim import run_grid
 
 from model.neongrid import fp32
 
@@ -74,9 +74,6 @@ async def dispatch(d):
 
 @pytest.mark.parametrize("lanes", [8, 16])
 def test_dispatch(tmp_path, lanes):
-    runner = get_runner("verilator")
-    top = "moe_batch_dispatcher"
-    runner.build(sources=[Path(__file__).resolve().parents[1] / "rtl/moe/moe_batch_dispatcher.sv"],
-                 hdl_toplevel=top, parameters={"TOKENS": lanes}, build_dir=tmp_path,
-                 timescale=("1ns", "1ps"))
-    runner.test(hdl_toplevel=top, test_module="tb.test_grid_dispatch")
+    run_grid(tmp_path, "tb.test_grid_dispatch", "moe_batch_dispatcher",
+             [Path(__file__).resolve().parents[1] / "rtl/moe/moe_batch_dispatcher.sv"],
+             parameters={"TOKENS": lanes})

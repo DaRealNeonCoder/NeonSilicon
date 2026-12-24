@@ -51,6 +51,7 @@ import random
 import re
 import shutil
 import subprocess
+import heapq
 import sys
 import tempfile
 import time
@@ -1145,6 +1146,9 @@ def detect_sat_solver(preferred: str = "auto") -> str:
         if shutil.which(preferred):
             return preferred
         raise RuntimeError(f"Requested SAT solver {preferred!r} not found in PATH")
+    if preferred == "pysat_cadical":
+        from pysat.solvers import Cadical195
+        return preferred
     if preferred == "python_cdcl":
         return "python_cdcl"
     for cand in ("cadical", "kissat"):
@@ -1160,6 +1164,16 @@ def solve_cnf(
     max_conflicts: int = 4000,
 ) -> tuple[str, dict[int, int]]:
     """Solve a DIMACS-style CNF with a commercial-clean SAT backend."""
+    if solver == "pysat_cadical":
+        from pysat.solvers import Cadical195
+        with Cadical195(bootstrap_with=clauses) as sat:
+            sat.conf_budget(max_conflicts)
+            result = sat.solve_limited()
+            if result is None:
+                return "ABORTED", {}
+            if not result:
+                return "UNSAT", {}
+            return "SAT", {abs(lit): int(lit > 0) for lit in sat.get_model()}
     if solver in ("cadical", "kissat"):
         dimacs_lines = [f"p cnf {num_vars} {len(clauses)}"]
         for cl in clauses:
@@ -1378,6 +1392,7 @@ def _fault_sim_parallel(
         good_vals = _sim_good_parallel(circuit, input_masks, width_mask)
     out_set = set(circuit.all_outputs)
     detected_masks: dict[tuple[int, int], int] = {}
+    rank = {g.output: i for i, g in enumerate(circuit.gates)}
 
     for net, sa_val in candidate_faults:
         forced = width_mask if sa_val == 1 else 0
@@ -1390,10 +1405,12 @@ def _fault_sim_parallel(
         faulty: dict[int, int] = {net: forced}
         det_mask = act_mask if net in out_set else 0
 
-        # BFS/topo over gates in topological order starting after `net`
-        for g in circuit.gates:
-            if not any(isinstance(inp, int) and inp in faulty for inp in g.inputs):
-                continue
+        # A reconvergent gate must wait for every changed predecessor.
+        pending = {rank[g.output] for g in circuit.fanout.get(net, ())}
+        queue = list(pending)
+        heapq.heapify(queue)
+        while queue:
+            g = circuit.gates[heapq.heappop(queue)]
             in_vals = tuple(
                 width_mask
                 if x == "1"
@@ -1403,6 +1420,11 @@ def _fault_sim_parallel(
             f_out = _eval_gate_mask(g.ctype, in_vals, width_mask)
             if f_out != good_vals[g.output]:
                 faulty[g.output] = f_out
+                for nxt in circuit.fanout.get(g.output, ()):
+                    idx = rank[nxt.output]
+                    if idx not in pending:
+                        pending.add(idx)
+                        heapq.heappush(queue, idx)
                 if g.output in out_set:
                     det_mask |= f_out ^ good_vals[g.output]
 
@@ -1692,6 +1714,7 @@ def run_sat_atpg(
     max_conflicts: int = 4000,
     include_tdf: bool = False,
     max_tdf_faults: int = 128,
+    partition_size: int = 0,
 ) -> AtpgReport:
     """Run commercial-clean SAT-ATPG with parallel fault simulation & vector compaction."""
     t_start = time.monotonic()
@@ -1745,41 +1768,49 @@ def run_sat_atpg(
                 detected_by_vec.append(hits)
             remaining -= set(det_map.keys())
 
-    # Step 2: Targeted SAT-ATPG on remaining undetected faults
-    for fault in list(sorted(remaining)):
-        if fault not in remaining:
+    # Bound SAT vector fault dropping by partition. Never introduce artificial
+    # scan boundaries. Each SAT problem retains all reachable outputs and each
+    # vector is independently replayed against the full design in step 4.
+    if partition_size < 0:
+        raise ValueError("partition_size must be nonnegative")
+    residual = [f for f in all_faults if f in remaining] if partition_size else sorted(remaining)
+    stride = partition_size or max(1, len(residual))
+    for i, fault in enumerate(residual):
+        if i % stride == 0:
+            active = set(residual[i:i + stride])
+        if fault not in active:
             continue
         status, vec = _solve_stuck_at_fault(
             circuit, fault[0], fault[1], solver=backend, max_conflicts=max_conflicts
         )
         if status == "SAT":
             in_masks = {inp: vec.get(inp, 0) for inp in circuit.all_inputs}
-            det_map = _fault_sim_parallel(circuit, in_masks, 1, sorted(remaining))
+            det_map = _fault_sim_parallel(circuit, in_masks, 1, sorted(active))
             hits = set(det_map.keys())
             raw_vectors.append(vec)
             detected_by_vec.append(hits)
-            remaining -= hits
+            active -= hits
         elif status == "UNSAT":
             undetectable.append(fault)
-            remaining.discard(fault)
+            active.discard(fault)
         else:
             aborted.append(fault)
-            remaining.discard(fault)
+            active.discard(fault)
 
     # Step 3: Greedy set-cover vector compaction
-    all_detected_target: set[tuple[int, int]] = set().union(*detected_by_vec) if detected_by_vec else set()
-    uncovered = set(all_detected_target)
+    # Gains only decrease. Recheck stale upper bounds when they reach the
+    # front, preserving the original lowest-index tie break.
+    uncovered = set().union(*detected_by_vec)
+    gains = [(-len(hits), idx) for idx, hits in enumerate(detected_by_vec) if hits]
+    heapq.heapify(gains)
     compacted_indices: list[int] = []
     while uncovered:
-        best_idx = -1
-        best_gain = 0
-        for idx, hits in enumerate(detected_by_vec):
-            gain = len(hits & uncovered)
-            if gain > best_gain:
-                best_gain = gain
-                best_idx = idx
-        if best_idx < 0:
-            break
+        bound, best_idx = heapq.heappop(gains)
+        gain = len(detected_by_vec[best_idx] & uncovered)
+        if gain != -bound:
+            if gain:
+                heapq.heappush(gains, (-gain, best_idx))
+            continue
         compacted_indices.append(best_idx)
         uncovered -= detected_by_vec[best_idx]
 
@@ -1816,7 +1847,10 @@ def run_sat_atpg(
     total_faults = len(all_faults)
     detected_cnt = len(verified_detected)
     undet_cnt = len(undetectable)
-    abort_cnt = len(aborted) + max(0, total_faults - detected_cnt - undet_cnt - len(aborted))
+    # Full replay may detect a previously aborted fault from another partition.
+    if verified_detected.intersection(undetectable):
+        raise RuntimeError("SAT redundancy result contradicts full fault replay")
+    abort_cnt = total_faults - detected_cnt - undet_cnt
     cov_pct = round(100.0 * detected_cnt / total_faults, 2) if total_faults else 100.0
     eff_pct = (
         round(100.0 * (detected_cnt + undet_cnt) / total_faults, 2) if total_faults else 100.0
@@ -1875,6 +1909,9 @@ def run_sat_atpg(
                     "po_bits": circuit.po_bits,
                     "ppo_bits": circuit.ppo_bits,
                     "vectors": formatted_vectors,
+                    "partition_size": partition_size,
+                    "residual_faults": len(residual),
+                    "sat_partitions": math.ceil(len(residual) / stride),
                 },
                 indent=2,
             )
@@ -2048,7 +2085,7 @@ module {mod_name} #(
     input  logic [WIDTH-1:0]   fi_val
 `endif
 );
-    localparam logic [ADDR_W-1:0] MAX_ADDR = DEPTH - 1;
+    localparam logic [ADDR_W-1:0] MAX_ADDR = ADDR_W'(DEPTH - 1);
     localparam logic [WIDTH-1:0]  PAT_ZERO = {{WIDTH{{1'b0}}}};
     localparam logic [WIDTH-1:0]  PAT_ONE  = {{WIDTH{{1'b1}}}};
 
@@ -2102,7 +2139,7 @@ module {mod_name} #(
     logic [{spare_w}:0] spare_cnt;
 
     logic              hit_spare;
-    logic [{spare_w}:0] hit_idx;
+    logic [{spare_w - 1}:0] hit_idx;
     logic              hit_spare_q;
     logic [WIDTH-1:0]  spare_rd_q;
 
@@ -2178,15 +2215,14 @@ module {mod_name} #(
     assign mux_wd   = bist_en ? bist_wd   : wd_in;
 
     // BISR address match lookup
-    integer r_i;
     always_comb begin
         hit_spare = 1'b0;
         hit_idx   = '0;
         if (bisr_en) begin
-            for (r_i = 0; r_i < SPARE_ROWS; r_i = r_i + 1) begin
+            for (int r_i = 0; r_i < SPARE_ROWS; r_i = r_i + 1) begin
                 if (remap_valid[r_i] && (remap_addr[r_i] == mux_addr)) begin
                     hit_spare = 1'b1;
-                    hit_idx   = r_i[{spare_w}:0];
+                    hit_idx   = r_i[{spare_w - 1}:0];
                 end
             end
         end
@@ -2212,6 +2248,8 @@ module {mod_name} #(
             last_rd_addr <= '0;
             hit_spare_q  <= 1'b0;
             spare_rd_q   <= '0;
+            for (int row = 0; row < SPARE_ROWS; row = row + 1)
+                spare_mem[row] <= '0;
         end else begin
             if (mux_ce && !mux_we) begin
                 last_rd_addr <= mux_addr;
@@ -2244,12 +2282,11 @@ module {mod_name} #(
     assign spare_used = spare_cnt;
 
     // March-C- FSM + Comparator + BIRA allocator
-    integer k;
     logic already_mapped;
 
     always_comb begin
         already_mapped = 1'b0;
-        for (k = 0; k < SPARE_ROWS; k = k + 1) begin
+        for (int k = 0; k < SPARE_ROWS; k = k + 1) begin
             if (remap_valid[k] && (remap_addr[k] == bist_addr)) begin
                 already_mapped = 1'b1;
             end
@@ -2269,10 +2306,9 @@ module {mod_name} #(
             bira_repairable   <= 1'b0;
             bira_unrepairable <= 1'b0;
             spare_cnt         <= '0;
-            for (k = 0; k < SPARE_ROWS; k = k + 1) begin
+            for (int k = 0; k < SPARE_ROWS; k = k + 1) begin
                 remap_valid[k] <= 1'b0;
                 remap_addr[k]  <= '0;
-                spare_mem[k]   <= '0;
             end
         end else begin
             // Comparator & BIRA capture on every March-C- read check cycle
@@ -2283,8 +2319,8 @@ module {mod_name} #(
                 fail_count  <= fail_count + 16'd1;
                 if (bira_en && !already_mapped) begin
                     if (spare_cnt < SPARE_ROWS[{spare_w}:0]) begin
-                        remap_valid[spare_cnt] <= 1'b1;
-                        remap_addr[spare_cnt]  <= bist_addr;
+                        remap_valid[spare_cnt[{spare_w - 1}:0]] <= 1'b1;
+                        remap_addr[spare_cnt[{spare_w - 1}:0]]  <= bist_addr;
                         spare_cnt              <= spare_cnt + 1'b1;
                         bira_repairable        <= 1'b1;
                     end else begin
@@ -2785,8 +2821,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_atpg.add_argument("--gate-json", default=None, help="Pre-synthesized Yosys gate-level JSON.")
     p_atpg.add_argument("--top", required=True, help="Top module name.")
     p_atpg.add_argument("--param", action="append", default=[])
-    p_atpg.add_argument("--solver", default="auto", choices=("auto", "cadical", "kissat", "python_cdcl"))
+    p_atpg.add_argument("--solver", default="auto", choices=("auto", "cadical", "kissat", "python_cdcl", "pysat_cadical"))
     p_atpg.add_argument("--random-patterns", type=int, default=64)
+    p_atpg.add_argument("--max-conflicts", type=int, default=4000,
+                        help="Conflict budget per fault for budget-aware SAT backends.")
+    p_atpg.add_argument("--partition-size", type=int, default=0,
+                        help="Residual stuck-at faults per SAT partition (0: all)")
     p_atpg.add_argument("--transition-delay", action="store_true", help="Also run LOC transition-delay ATPG.")
     p_atpg.add_argument("--out-dir", default="build/dft/atpg")
     p_atpg.add_argument("--json", dest="json_path", default=None)
@@ -2862,6 +2902,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 solver=args.solver,
                 random_patterns=args.random_patterns,
                 include_tdf=args.transition_delay,
+                partition_size=args.partition_size,
+                max_conflicts=args.max_conflicts,
             )
         )
     elif args.command == "dft":

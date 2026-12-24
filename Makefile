@@ -11,26 +11,59 @@ RTL   := rtl/mx/e2m1_mul.sv
 BUILD := build
 SIM   ?= verilator
 
-.PHONY: all lint lint-cdc lint-cdc-grid test formal synth fpga asic clean neongrid neongrid-sram
+.PHONY: all lint lint-cdc lint-cdc-grid test formal synth fpga asic clean neongrid neongrid-sram grid-lint grid-sram-lint grid-test benchmark
 
-all: lint test formal synth fpga
+all: lint grid-lint test formal synth fpga
+
+benchmark:
+	python3 tools/neonbench.py $(BENCH_ARGS)
+
+.PHONY: explore explore-asap7 route-grid explore-routed explore-global explore-sta
+explore-sta:
+	STA_ONLY=1 GLOBAL_ONLY=0 bash tools/route_grid.sh
+	python3 tools/neon_explore.py --routed-dir build/route --output build/explore-routed.json $(EXPLORE_ARGS)
+
+explore-global:
+	GLOBAL_ONLY=1 bash tools/route_grid.sh
+	python3 tools/neon_explore.py --global-dir build/global-route --output build/explore-global.json $(EXPLORE_ARGS)
+
+route-grid:
+	GLOBAL_ONLY=0 bash tools/route_grid.sh
+
+explore-routed: route-grid
+	python3 tools/neon_explore.py --routed-dir build/route --output build/explore-routed.json $(EXPLORE_ARGS)
+
+explore:
+	python3 tools/neon_explore.py --output build/explore.json $(EXPLORE_ARGS)
+
+explore-asap7:
+	bash tools/bench_grid.sh
+	python3 tools/neon_explore.py --asap7-dir build/grid --output build/explore-asap7.json $(EXPLORE_ARGS)
 
 # Lint the full cluster. Test the two deployment tile widths separately
 # from the smaller multi-block simulation to keep Verilator memory bounded.
-neongrid-sram:
+grid-sram-lint:
 	slang --timescale 1ns/1ps --top neongrid_fabric -f rtl/top/neongrid_fabric.f -G C=2 -G ALL_SRAM=1 -G ENGINES=16 -G WIDTH=256
 	slang --timescale 1ns/1ps --top neongrid_fabric -f rtl/top/neongrid_fabric.f -G C=4 -G ALL_SRAM=1 -G ENGINES=16 -G WIDTH=256
 	verilator --lint-only -Wall -Wno-MULTITOP rtl/mem/grid_weight_sram.sv rtl/mem/grid_kv_sram.sv
+
+neongrid-sram: grid-sram-lint
 	python3 -m pytest -q tb/test_grid_sram.py model/test_grid_sram.py
 
-neongrid: neongrid-sram
+grid-lint: grid-sram-lint
 	slang --timescale 1ns/1ps --top neongrid_fabric -f rtl/top/neongrid_fabric.f -G C=1
 	slang --timescale 1ns/1ps --top neongrid_fabric -f rtl/top/neongrid_fabric.f -G C=2
 	verilator --lint-only -Wall -Wno-MULTITOP rtl/mem/grid_axi_read.sv rtl/ctrl/grid_commands.sv rtl/mem/grid_multicast.sv
 	verilator --lint-only -Wall -Wno-PINCONNECTEMPTY -Wno-TIMESCALEMOD -Wno-SYNCASYNCNET \
 	  --top-module gpt_oss_grid_top -f rtl/top/neongrid.f
-	python3 -m pytest -q model/test_grid_perf.py tb/test_grid_interfaces.py tb/test_grid_tile.py tb/test_grid_dispatch.py tb/test_neongrid.py model/test_grid_multicast.py tb/test_grid_multicast.py \
+
+grid-test:
+	python3 -m pytest -q model/test_grid_perf.py model/test_grid_sram.py model/test_neonbench.py \
+	  tb/test_grid_cache.py tb/test_grid_sram.py tb/test_grid_interfaces.py tb/test_grid_tile.py \
+	  tb/test_grid_dispatch.py tb/test_neongrid.py model/test_grid_multicast.py tb/test_grid_multicast.py \
 	  model/test_grid_dma_sram.py tb/test_grid_dma_sram.py
+
+neongrid: grid-lint grid-test
 
 .PHONY: frontier
 FRONTIER_PYTHON ?= python3
@@ -116,6 +149,13 @@ clean:
 lec:
 	python3 tools/neon_lec.py $(LEC_ARGS) $(if $(BLOCK),--top "$(BLOCK)") $(if $(RUN_DIR),--run-dir "$(RUN_DIR)") $(foreach src,$(LEC_RTL),--rtl "$(src)") $(if $(NETLIST),--netlist "$(NETLIST)") $(foreach lib,$(LEC_LIBERTY),--liberty "$(lib)")
 
-.PHONY: gls-sdf
+.PHONY: gls-sdf glm54-check
 gls-sdf:
 	bash tools/run_routed_gls.sh --run-dir "$(RUN_DIR)" $(GLS_SDF_ARGS) "$(BLOCK)"
+
+glm54-check:
+	python3 tools/glm54_specgen.py --check
+	verilator --lint-only -Wall glm54/rtl/glm54_pkg.sv
+	slang --timescale 1ns/1ps -Wno-missing-top glm54/rtl/glm54_pkg.sv
+	python3 -m pytest -q glm54/model
+	python3 tools/glm54_perf_sim.py

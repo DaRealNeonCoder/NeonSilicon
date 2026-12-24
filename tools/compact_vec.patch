@@ -1,0 +1,109 @@
+--- a/rtl/norm/vec_add_fp32.sv
++++ b/rtl/norm/vec_add_fp32.sv
+@@ -34,7 +34,8 @@
+     // Stage 1 combinational: unpack, special-case detect, swap, align, add/sub
+     // ------------------------------------------------------------------
+     logic        s1_special_c;
+-    logic [31:0] s1_special_val_c;
++    // Zero, infinity and canonical qNaN all have zero low 22 bits.
++    logic [9:0] s1_special_hi_c;
+     logic        s1_s_l_c;
+     logic [7:0]  s1_e_l_c;
+     logic [27:0] s1_sum_28_c;
+@@ -110,26 +111,26 @@
+         s1_e_l_c         = e_l;
+         s1_sum_28_c      = sum_28;
+         s1_special_c     = 1'b0;
+-        s1_special_val_c = 32'd0;
++        s1_special_hi_c = 10'd0;
+ 
+         if (a_nan || b_nan) begin
+             s1_special_c     = 1'b1;
+-            s1_special_val_c = QNAN_U32;
++            s1_special_hi_c = QNAN_U32[31:22];
+         end else if (a_inf && b_inf) begin
+             s1_special_c     = 1'b1;
+-            s1_special_val_c = (sa != sb) ? QNAN_U32 : a;
++            s1_special_hi_c = (sa != sb) ? QNAN_U32[31:22] : a[31:22];
+         end else if (a_inf) begin
+             s1_special_c     = 1'b1;
+-            s1_special_val_c = a;
++            s1_special_hi_c = a[31:22];
+         end else if (b_inf) begin
+             s1_special_c     = 1'b1;
+-            s1_special_val_c = b;
++            s1_special_hi_c = b[31:22];
+         end else if (a_zero && b_zero) begin
+             s1_special_c     = 1'b1;
+-            s1_special_val_c = {sa & sb, 31'd0};
++            s1_special_hi_c = {sa & sb, 9'd0};
+         end else if (sum_28 == 28'd0) begin
+             s1_special_c     = 1'b1;
+-            s1_special_val_c = 32'h0000_0000;
++            s1_special_hi_c = 10'd0;
+         end
+     end
+ 
+@@ -139,7 +140,7 @@
+     logic        s2_in_valid;
+     logic        s2_in_last;
+     logic        s2_special;
+-    logic [31:0] s2_special_val;
++    logic [9:0] s2_special_hi;
+     logic        s2_s_l;
+     logic [7:0]  s2_e_l;
+     logic [27:0] s2_sum_28;
+@@ -152,7 +153,7 @@
+             logic        mid_valid;
+             logic        mid_last;
+             logic        mid_special;
+-            logic [31:0] mid_special_val;
++            logic [9:0] mid_special_hi;
+             logic        mid_s_l;
+             logic [7:0]  mid_e_l;
+             logic [27:0] mid_sum_28;
+@@ -164,7 +165,7 @@
+                     mid_valid       <= 1'b0;
+                     mid_last        <= 1'b0;
+                     mid_special     <= 1'b0;
+-                    mid_special_val <= 32'd0;
++                    mid_special_hi <= 10'd0;
+                     mid_s_l         <= 1'b0;
+                     mid_e_l         <= 8'd0;
+                     mid_sum_28      <= 28'd0;
+@@ -173,7 +174,7 @@
+                     if (in_valid) begin
+                         mid_last        <= in_last;
+                         mid_special     <= s1_special_c;
+-                        mid_special_val <= s1_special_val_c;
++                        mid_special_hi <= s1_special_hi_c;
+                         mid_s_l         <= s1_s_l_c;
+                         mid_e_l         <= s1_e_l_c;
+                         mid_sum_28      <= s1_sum_28_c;
+@@ -184,7 +185,7 @@
+             assign s2_in_valid    = mid_valid;
+             assign s2_in_last     = mid_last;
+             assign s2_special     = mid_special;
+-            assign s2_special_val = mid_special_val;
++            assign s2_special_hi = mid_special_hi;
+             assign s2_s_l         = mid_s_l;
+             assign s2_e_l         = mid_e_l;
+             assign s2_sum_28      = mid_sum_28;
+@@ -193,7 +194,7 @@
+             assign s2_in_valid    = in_valid;
+             assign s2_in_last     = in_last;
+             assign s2_special     = s1_special_c;
+-            assign s2_special_val = s1_special_val_c;
++            assign s2_special_hi = s1_special_hi_c;
+             assign s2_s_l         = s1_s_l_c;
+             assign s2_e_l         = s1_e_l_c;
+             assign s2_sum_28      = s1_sum_28_c;
+@@ -293,7 +294,7 @@
+             out_exp = final_e[7:0];
+         end
+ 
+-        y_comb = s2_special ? s2_special_val : {s2_s_l, out_exp, out_frac};
++        y_comb = s2_special ? {s2_special_hi, 22'd0} : {s2_s_l, out_exp, out_frac};
+     end
+ 
+     // ------------------------------------------------------------------

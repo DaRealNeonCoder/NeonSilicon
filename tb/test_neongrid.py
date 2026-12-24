@@ -6,7 +6,7 @@ from pathlib import Path
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
-from cocotb_tools.runner import get_runner
+from tb.grid_sim import run_grid
 
 from model.neongrid import attention, fp32, int8_kv
 from model.softmax import fp32_mul_ftz
@@ -18,15 +18,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.mark.parametrize("groups,width", [(1, 1), (3, 2)])
 def test_neongrid(tmp_path, groups, width):
-    runner = get_runner("verilator")
     top = "gpt_oss_grid_top"
     files = (ROOT / "rtl/top/neongrid.f").read_text().split()
-    runner.build(sources=[ROOT / f for f in files], hdl_toplevel=top,
-                 build_dir=tmp_path, build_args=["-Wno-TIMESCALEMOD"],
-                 parameters=dict(TOKENS=2, ROWS=4, KV=2, GROUP=2, LANES=2, PAGES=16,
-                                 GROUPS=groups, WIDTH=width),
-                 timescale=("1ns", "1ps"))
-    runner.test(hdl_toplevel=top, test_module="tb.test_neongrid")
+    run_grid(tmp_path, "tb.test_neongrid", top, [ROOT / f for f in files],
+             build_args=["-Wno-TIMESCALEMOD"],
+             parameters=dict(TOKENS=2, ROWS=4, KV=2, GROUP=2, LANES=2, PAGES=16,
+                             GROUPS=groups, WIDTH=width))
 
 
 async def cycle(dut, **signals):

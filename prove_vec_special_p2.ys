@@ -1,0 +1,8 @@
+
+read_verilog -sv rtl/norm/vec_add_fp32.sv
+chparam -set PIPE_STAGES 2 vec_add_fp32
+prep -top vec_add_fp32
+async2sync
+sat -verify -seq 1 -prove s1_special_val_c[21:0] 0 -set-def-inputs
+sat -verify -seq 2 -set-at 1 g_pipe2.mid_special_val[21:0] 0 -set-def-inputs -prove g_pipe2.mid_special_val[21:0] 0 -prove s2_special_val[21:0] 0
+sat -verify -seq 2 -set-at 1 rst_n 0 -set-def-inputs -prove g_pipe2.mid_special_val[21:0] 0 -prove s2_special_val[21:0] 0

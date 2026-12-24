@@ -126,9 +126,13 @@ def test_collect_real_repo_honest_harvest() -> None:
     # and asic/neon_mxdot (tt_um_neon_mxdot) must NOT be mapped to standalone mxdot_fma.
     for design in ("weight_dma_burst", "mxdot_fma"):
         e = emap[(design, "sky130A")]
-        assert e["status"] == "unhardened"
-        assert e["measurement_kind"] == "missing"
-        assert all(v is None for v in e["ppa"].values())
+        if e["status"] == "measured":
+            run = (REPO_ROOT / e["metrics_path"]).parent.parent
+            assert run.parent.parent.name == design
+            assert json.loads((run / "resolved.json").read_text())["DESIGN_NAME"] == design
+        else:
+            assert e["measurement_kind"] == "missing"
+            assert all(v is None for v in e["ppa"].values())
 
 
 def test_committed_baseline_snapshot_valid() -> None:
@@ -208,7 +212,7 @@ def test_collect_ingests_asap7_metrics_and_rejects_wrong_design_name(tmp_path: P
         encoding="utf-8",
     )
 
-    snap = nbs.collect_suite(REPO_ROOT, run_roots=[tmp_path])
+    snap = nbs.collect_suite(tmp_path, run_roots=[tmp_path])
     assert nbs.validate_snapshot(snap) == []
     emap = _entry_map(snap)
 
@@ -229,6 +233,30 @@ def test_collect_ingests_asap7_metrics_and_rejects_wrong_design_name(tmp_path: P
 # ---------------------------------------------------------------------------
 # 5. Regression detection (timing, area, power, DRC/LVS/antenna/DRV)
 # ---------------------------------------------------------------------------
+
+
+def test_lint_only_run_has_no_physical_measurement(tmp_path: Path) -> None:
+    spec = nbs.DESIGN_BY_NAME["mxdot_gemm_tile"]
+    metrics = tmp_path / "final" / "metrics.json"
+    metrics.parent.mkdir()
+    metrics.write_text(json.dumps({"design__lint_error__count": 0}))
+    resolved = {"DESIGN_NAME": spec.name, "CLOCK_PERIOD": 20, "PDK": "sky130A"}
+    assert nbs._parse_librelane_entry(spec, "sky130A", metrics, tmp_path, resolved) is None
+
+
+def test_asap7_fmax_prefers_all_paths_in_either_order(tmp_path: Path) -> None:
+    spec = nbs.DESIGN_BY_NAME["gpt_oss_top"]
+    metrics = tmp_path / "metrics.json"
+    data = {
+        "measurement_kind": "post_route_extracted",
+        "extracted_TT__timing__reg_to_reg__fmax__clock:core_clk": 332950000,
+        "extracted_TT__timing__fmax": 317130000,
+        "extracted_FF__timing__fmax": 467760000,
+    }
+    for payload in (data, dict(reversed(list(data.items())))):
+        metrics.write_text(json.dumps(payload))
+        entry = nbs._parse_asap7_entry(spec, metrics, tmp_path)
+        assert entry["ppa"]["fmax_mhz"] == pytest.approx(317.13)
 
 
 def test_compare_identical_passes() -> None:
@@ -332,3 +360,12 @@ def test_cli_verify_collect_compare_exit_codes(tmp_path: Path, capsys: pytest.Ca
     bad_path.write_text("{not valid json", encoding="utf-8")
     assert nbs.main(["compare", str(baseline_path), str(bad_path)]) == 2
     capsys.readouterr()
+
+
+def test_archived_evidence_matches_snapshot_and_rejects_stale_power():
+    snapshot = json.loads((REPO_ROOT / "docs/benchmark-suite.json").read_text())
+    archive = REPO_ROOT / "docs/evidence/b5"
+    assert nbs.verify_evidence(snapshot, archive) == []
+    entry = next(e for e in snapshot["entries"] if e["ppa"]["power_total_w"] is not None)
+    entry["ppa"]["power_total_w"] += 0.01
+    assert any("ppa differs" in error for error in nbs.verify_evidence(snapshot, archive))

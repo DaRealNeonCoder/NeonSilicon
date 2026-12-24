@@ -19,6 +19,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 import signal
 import subprocess
 import sys
@@ -153,8 +154,8 @@ BLOCK_SPECS: dict[str, BlockSpec] = {
     "weight_dma": BlockSpec(
         block="weight_dma",
         asic_dir="asic/weight_dma",
-        test_module="test_weight_dma",
-        rtl_sources=("rtl/dma/weight_dma.sv",),
+        test_module="test_weight_dma_block",
+        rtl_sources=("rtl/mem/weight_dma.sv",),
     ),
     "layer_sequencer": BlockSpec(
         block="layer_sequencer",
@@ -719,49 +720,72 @@ def parse_netlist_ports(netlist_path: Path, module_name: str) -> list[PortDecl]:
 def omit_icarus_static_alias_arcs(
     prepared_sdf: Path, netlist_path: Path, ports: list[PortDecl]
 ) -> list[str]:
-    """Remove zero-delay arcs through an OpenROAD output alias driven solely by a tie cell.
+    """Remove tiny SDF arcs through private output aliases that Icarus cannot resolve.
 
-    Icarus cannot insert an intermodpath through this continuous assignment.
-    Keep this exception limited to a dedicated sky130 tie output, its private
-    net and a top-level output. Preserve all nonzero arcs and the source SDF.
+    Icarus cannot insert an intermodpath through some OpenROAD continuous
+    assignments. Keep the exception limited to a private tie or output-buffer
+    net assigned to a top-level output. Preserve all other arcs and the source
+    SDF. Tie aliases must be zero-delay. Output-buffer aliases may be at most
+    1 ps, the SDF time resolution used by this flow.
     """
     netlist = Path(netlist_path).read_text(encoding="utf-8")
     output_names = {port.name for port in ports if port.direction == "output"}
-    tie_outputs = {
-        net: f"{instance}.{pin}"
+    alias_drivers = {
+        net: (f"{instance}.{pin}", "tie")
         for instance, pin, net in re.findall(
             r"\bsky130_fd_sc_hd__conb_1\s+(\w+)\s*\(\s*\.(LO|HI)\s*\(\s*(\w+)\s*\)\s*\)\s*;",
             netlist,
         )
     }
-    aliases = {
-        (tie_outputs[net], destination)
-        for destination, base, net in re.findall(
-            r"\bassign\s+((\w+)(?:\[\d+\])?)\s*=\s*(\w+)\s*;", netlist
-        )
-        if base in output_names
-        and net in tie_outputs
-        and re.search(rf"\bwire\s+{net}\s*;", netlist)
-        and len(re.findall(rf"\b{net}\b", netlist)) == 3
-    }
+    functional_netlist = re.sub(
+        r"\bsky130_fd_sc_hd__diode_\w+\s+\w+\s*\(.*?\)\s*;",
+        "",
+        netlist,
+        flags=re.DOTALL,
+    )
+    for instance, body in re.findall(
+        r"\bsky130_fd_sc_hd__clkdlybuf4s25_1\s+(\w+)\s*\((.*?)\)\s*;",
+        functional_netlist,
+        flags=re.DOTALL,
+    ):
+        pin = re.search(r"\.X\s*\(\s*(\w+)\s*\)", body)
+        if pin:
+            alias_drivers[pin.group(1)] = (f"{instance}.X", "buffer")
+
+    aliases: dict[tuple[str, str], str] = {}
+    for destination, base, net in re.findall(
+        r"\bassign\s+((\w+)(?:\[\d+\])?)\s*=\s*(\w+)\s*;", functional_netlist
+    ):
+        if (
+            base in output_names
+            and net in alias_drivers
+            and re.search(rf"\bwire\s+{net}\s*;", functional_netlist)
+            and len(re.findall(rf"\b{net}\b", functional_netlist)) == 3
+        ):
+            aliases[(alias_drivers[net][0], destination)] = alias_drivers[net][1]
     if not aliases:
         return []
 
     sdf = Path(prepared_sdf)
     text = sdf.read_text(encoding="utf-8")
     removed: list[str] = []
-    zero = r"0(?:\.0+)?"
-    zero_delay = rf"\({zero}(?::{zero}:{zero})?\)"
 
     def omit(match: re.Match[str]) -> str:
-        source, destination = match.groups()
-        if (source, destination) not in aliases:
+        source, destination, delay_text = match.groups()
+        kind = aliases.get((source, destination))
+        if kind is None:
+            return match.group()
+        values = re.findall(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?", delay_text)
+        if not values:
+            return match.group()
+        max_delay = max(abs(float(value)) for value in values)
+        if (kind == "tie" and max_delay != 0.0) or (kind == "buffer" and max_delay > 0.001):
             return match.group()
         removed.append(f"{source} -> {destination}")
         return ""
 
     adapted = re.sub(
-        rf"^[ \t]*\(INTERCONNECT\s+(\S+)\s+(\S+)(?:[ \t]+{zero_delay})+\)[ \t]*\n",
+        r"^[ \t]*\(INTERCONNECT[ \t]+(\S+)[ \t]+(\S+)[ \t]+(.*)\)[ \t]*(?:\r?\n|$)",
         omit,
         text,
         flags=re.MULTILINE,
@@ -861,6 +885,16 @@ def generate_cocotb_clock_wrapper(
 
 def parse_icarus_timing_log(log_text: str, prepared_sdf: Path | None = None) -> dict[str, Any]:
     """Parse Icarus Verilog SDF / timing-violation output from simulation stdout+stderr."""
+    diode_vpi_errors = re.findall(r"port2\s*=\s*DIODE", log_text)
+    # Icarus writes VPI diagnostics on stderr in the middle of buffered stdout
+    # lines. Reassemble only complete diode notices. The SDF file and line
+    # must still independently identify an actual diode arc below.
+    log_text = re.sub(
+        r"VPI error: Could not insert intermodpath!\n"
+        r"\tport1 = [^\n]+, port1_has_index = [01], port1_bit_index = -?\d+\n"
+        r"\tport2 = DIODE, port2_has_index = 0, port2_bit_index = 0\n",
+        "", log_text,
+    )
     timing_lines = re.findall(r"^Timing violation:.*$", log_text, flags=re.MULTILINE)
     by_kind: dict[str, int] = {}
     for line in timing_lines:
@@ -870,7 +904,6 @@ def parse_icarus_timing_log(log_text: str, prepared_sdf: Path | None = None) -> 
 
     sdf_warnings = re.findall(r"^SDF WARNING:.*$", log_text, flags=re.MULTILINE)
     sdf_errors = re.findall(r"^SDF ERROR:.*$", log_text, flags=re.MULTILINE)
-    diode_vpi_errors = re.findall(r"port2\s*=\s*DIODE", log_text)
     known_diode_errors = 0
     if prepared_sdf is not None:
         sdf_lines = prepared_sdf.read_text(encoding="utf-8").splitlines()
@@ -937,10 +970,10 @@ def run_bounded_simulation(command: list[str], cwd: Path, env: dict[str, str], t
     grouped = os.name == "posix"
     with subprocess.Popen(
         command, cwd=cwd, env=env, stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT, text=True, start_new_session=grouped,
+        stderr=subprocess.PIPE, text=True, start_new_session=grouped,
     ) as process:
         try:
-            stdout, _ = process.communicate(timeout=timeout_s)
+            stdout, stderr = process.communicate(timeout=timeout_s)
         except subprocess.TimeoutExpired:
             if grouped:
                 try:
@@ -949,10 +982,75 @@ def run_bounded_simulation(command: list[str], cwd: Path, env: dict[str, str], t
                     pass
             else:
                 process.kill()
-            stdout, _ = process.communicate()
+            stdout, stderr = process.communicate()
             message = f"Simulation timed out after {timeout_s} seconds."
-            return subprocess.CompletedProcess(command, 124, stdout + "\n" + message + "\n")
-    return subprocess.CompletedProcess(command, process.returncode, stdout)
+            return subprocess.CompletedProcess(command, 124, stdout + "\n" + stderr + "\n" + message + "\n")
+    return subprocess.CompletedProcess(command, process.returncode, stdout + "\n" + stderr)
+
+
+def direct_state_outputs(source: Path, dest: Path) -> Path:
+    """Bypass dedicated output-only alias wires in the layer sequencer simulator copy."""
+    text = source.read_text()
+    for bit, net in re.findall(r"(?m)^\s*assign\s+state_out\[(\d+)\]\s*=\s*(net\d+)\s*;", text):
+        # Require exactly the declaration, buffer output pin and continuous assignment.
+        if len(re.findall(rf"\b{net}\b", text)) != 3:
+            continue
+        if not re.search(rf"\bwire\s+{net}\s*;", text) or f".X({net})" not in text:
+            continue
+        text = re.sub(rf"\bwire\s+{net}\s*;", "", text)
+        text = re.sub(rf"\bassign\s+state_out\[{bit}\]\s*=\s*{net}\s*;", "", text)
+        text = text.replace(f".X({net})", f".X(state_out[{bit}])")
+    dest.write_text(text)
+    return dest
+
+
+def split_router_sign_fanout(source: Path, wrapper: Path, sdf: Path,
+                            block: str = "router_top4") -> tuple[Path, list[str]]:
+    """Expose individual bus-bit loads to Icarus, retaining every SDF delay."""
+    timing = sdf.read_text()
+    inputs = {
+        "router_top4": ("in_logit[31]",),
+        "swiglu_pwl64": ("gate[24]", "up[27]"),
+        "kv_cache_ring": ("append_layer[0]", "iter_layer[4]", "iter_layer[1]"),
+    }
+    arcs = [(bit, sink) for bit in inputs[block] for sink in re.findall(
+        rf"\(INTERCONNECT {re.escape(bit)} (fanout\d+)\.A\s", timing)]
+    sinks = [sink for _, sink in arcs]
+    if not sinks:
+        return source, []
+    netlist, parent = source.read_text(), wrapper.read_text()
+    if len(set(sinks)) != len(sinks) or "_sdf_sign_" in netlist:
+        raise ValueError("Ambiguous input fanout")
+    pins = []
+    connections = []
+    for bit, sink in arcs:
+        bus, index = bit.split("[")
+        signal = re.findall(rf"\.{bus}\(\s*(\w+)\s*\)", parent)
+        if len(signal) != 1:
+            raise ValueError(f"Ambiguous wrapper connection for {bus}")
+        pin = f"_sdf_sign_{sink}"
+        pins.append(pin)
+        connections.append(f"        .{pin}({signal[0]}[{index}),\n")
+        netlist, count = re.subn(rf"(\b{sink}\s*\(\s*\.A\(){re.escape(bit)}(\))",
+                                 rf"\g<1>{pin}\g<2>", netlist)
+        if count != 1:
+            raise ValueError(f"Expected a unique sign-bit load at {sink}.A")
+        timing = timing.replace(f"(INTERCONNECT {bit} {sink}.A ",
+                                f"(INTERCONNECT {pin} {sink}.A ")
+        if f"(INTERCONNECT {pin} {sink}.A " not in timing:
+            raise ValueError(f"Unmapped SDF arc for {sink}")
+    header = f"module {block} ("
+    instance = f"{block} u_dut ("
+    if netlist.count(header) != 1 or parent.count(instance) != 1:
+        raise ValueError("Unexpected DUT module or wrapper")
+    netlist = netlist.replace(header, header + ", ".join(pins) + ", ", 1)
+    netlist = netlist.replace(");", ");\n input " + ", ".join(pins) + ";", 1)
+    parent = parent.replace(instance, instance + "\n" + "".join(connections))
+    dest = wrapper.with_name(f"{block}_input_fanout.v")
+    dest.write_text(netlist)
+    wrapper.write_text(parent)
+    sdf.write_text(timing)
+    return dest, sinks
 
 
 def run_sdf_gls(
@@ -1017,10 +1115,16 @@ def run_sdf_gls(
 
     # Run cocotb runner in a subprocess so we capture 100% of Icarus/vvp stdout+stderr
     runner_script = work_dir / "_run_cocotb_sdf.py"
+    sim_netlist = Path(netlist_path)
+    split_sinks = []
+    if block in {"router_top4", "kv_cache_ring", "swiglu_pwl64"}:
+        sim_netlist, split_sinks = split_router_sign_fanout(sim_netlist, wrap_v_path, ic_sdf_path, block)
+    if block == "layer_sequencer":
+        sim_netlist = direct_state_outputs(sim_netlist, work_dir / "direct_outputs.v")
     sources = [
         str((pdk_vdir / "primitives.v").resolve()),
         str(timing_cell_lib.resolve()),
-        str(Path(netlist_path).resolve()),
+        str(sim_netlist.resolve()),
         str(wrap_v_path.resolve()),
     ]
     extra_env = dict(spec.extra_env)
@@ -1045,6 +1149,19 @@ def run_sdf_gls(
 
     py_exe = _find_cocotb_python()
     env = os.environ.copy()
+    # OSS CAD's vvp launcher puts its private Expat before the system one.
+    # Ubuntu Python 3.12 can require XML_SetHashSalt16Bytes at VPI load time.
+    vvp = Path(shutil.which("vvp") or "").resolve()
+    system_expat = Path("/usr/lib/x86_64-linux-gnu/libexpat.so.1")
+    if (vvp.parent.parent / "lib/libexpat.so.1").is_file() and system_expat.is_file():
+        if "oss-cad-suite" in vvp.parts and not str(py_exe).startswith(str(vvp.parent.parent)):
+            env["LD_PRELOAD"] = f"{system_expat} {env.get('LD_PRELOAD', '')}".strip()
+    # Flush each SDF diagnostic before cocotb's Python logger writes to
+    # the same descriptor. Otherwise long Icarus lines can be split mid-path.
+    stdbuf = Path("/usr/libexec/coreutils/libstdbuf.so")
+    if stdbuf.is_file() and "oss-cad-suite" in vvp.parts:
+        env["LD_PRELOAD"] = f"{stdbuf} {env.get('LD_PRELOAD', '')}".strip()
+        env["_STDBUF_O"] = "L"
     env["PYTHONPATH"] = f"{repo_root.resolve()}:{test_dir}:{work_dir}"
     proc = run_bounded_simulation([py_exe, str(runner_script)], repo_root, env, timeout_s)
     log_text = proc.stdout or ""
@@ -1077,6 +1194,8 @@ def run_sdf_gls(
         "timing_violation_samples": log_info["timing_violation_samples"],
         "clamped_negative_limits": clamped_neg,
         "omitted_zero_delay_static_alias_arcs": omitted_static_arcs,
+        "split_sign_fanout_sinks": split_sinks,
+        "simulation_netlist": str(sim_netlist),
         "sdf_diode_intermodpath_notices": log_info["sdf_diode_intermodpath_notices"],
         "sdf_non_diode_errors": log_info["sdf_non_diode_errors"],
         "cell_lib_adaptation": cell_meta,
@@ -1101,7 +1220,9 @@ def run_verilator_xprop(
     rtl_sources = resolve_rtl_sources(block, repo_root=repo_root)
     work_dir = Path(build_root).resolve() / block / "verilator_xprop"
     work_dir.mkdir(parents=True, exist_ok=True)
-    sim_dir = work_dir / "sim_build"
+    # Never relink a stale or partially built Verilator archive from an
+    # earlier invocation. Seeds in this run can share a single build.
+    sim_dir = Path(tempfile.mkdtemp(prefix="sim_build.", dir=work_dir))
     test_dir = (repo_root / spec.test_dir).resolve()
     wrap_mod, _ = generate_cocotb_clock_wrapper(
         test_module=spec.test_module,
@@ -1148,15 +1269,7 @@ def run_verilator_xprop(
 
         env = os.environ.copy()
         env["PYTHONPATH"] = f"{repo_root.resolve()}:{test_dir}:{work_dir}"
-        proc = subprocess.run(
-            [py_exe, str(runner_script)],
-            cwd=str(repo_root),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            env=env,
-            timeout=timeout_s,
-        )
+        proc = run_bounded_simulation([py_exe, str(runner_script)], repo_root, env, timeout_s)
         log_path.write_text(proc.stdout or "", encoding="utf-8")
         n, p, f = parse_cocotb_results_xml(results_xml)
         seed_ok = n > 0 and f == 0 and proc.returncode == 0
@@ -1290,6 +1403,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--generate-sdf-only", action="store_true", help="Only run OpenSTA write_sdf and exit")
     ap.add_argument("--xprop", action="store_true", help="Also run Verilator --x-initial unique --x-assign unique reset check")
     ap.add_argument("--xprop-only", action="store_true", help="Run only Verilator X-prop verification (skip SDF-GLS)")
+    ap.add_argument("--xprop-timeout", type=int, default=300, help="Seconds per Verilator build and seed")
     ap.add_argument("--xprop-seeds", default="1,2", help="Comma-separated random reset seeds for Verilator X-prop (default: 1,2)")
     ap.add_argument("--clock-period-ns", type=float, default=None, help="Override clock period in ns (default: read from SDC)")
     ap.add_argument("--input-delay-ns", type=float, default=None, help="Override wrapper input delay in ns (default: read from SDC)")
@@ -1300,6 +1414,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     args = ap.parse_args(argv)
     if args.sdf_timeout <= 0:
         ap.error("--sdf-timeout must be positive")
+    if args.xprop_timeout <= 0:
+        ap.error("--xprop-timeout must be positive")
     return args
 
 
@@ -1396,6 +1512,7 @@ def main(argv: list[str] | None = None) -> int:
             build_root=build_root,
             seeds=seeds,
             parameters=parameters,
+            timeout_s=args.xprop_timeout,
         )
 
     wall_s = time.monotonic() - t0

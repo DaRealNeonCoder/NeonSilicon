@@ -5,7 +5,7 @@ import random
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
-from cocotb_tools.runner import get_runner
+from tb.grid_sim import run_grid
 
 from model.neongrid import int8_kv
 
@@ -93,9 +93,6 @@ async def kv_banks_and_stall(d):
 
 def test_sram(tmp_path):
     root = Path(__file__).resolve().parents[1]
-    runner = get_runner("verilator")
     sources = ["rtl/mem/grid_weight_sram.sv", "rtl/mem/grid_kv_sram.sv",
                "rtl/attn/kv_quant_int8.sv", "rtl/attn/paged_kv_ctrl.sv", "tb/grid_sram_tb.sv"]
-    runner.build(sources=[root / f for f in sources], hdl_toplevel="grid_sram_tb",
-                 build_dir=tmp_path, timescale=("1ns", "1ps"))
-    runner.test(hdl_toplevel="grid_sram_tb", test_module="tb.test_grid_sram")
+    run_grid(tmp_path, "tb.test_grid_sram", "grid_sram_tb", [root / f for f in sources])

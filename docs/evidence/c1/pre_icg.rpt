@@ -1,0 +1,20 @@
+OpenSTA 2.7.0 GITDIR-NOT Copyright (c) 2025, Parallax Software, Inc.
+License GPLv3: GNU GPL version 3 <http://gnu.org/licenses/gpl.html>
+
+This is free software, and you are free to change and redistribute it
+under certain conditions; type `show_copying' for details. 
+This program comes with ABSOLUTELY NO WARRANTY; for details type `show_warranty'.
+Annotated 1025 pin activities.
+vcd          1025
+unannotated 141943
+Group                      Internal      Switching        Leakage          Total
+                              Power          Power          Power          Power (Watts)
+--------------------------------------------------------------------------------
+Sequential           1.72263272e-02 3.82626604e-05 3.64215538e-08 1.72646269e-02  82.1%
+Combinational        1.97410141e-03 1.78611360e-03 7.71481012e-08 3.76029196e-03  17.9%
+Clock                0.00000000e+00 0.00000000e+00 0.00000000e+00 0.00000000e+00   0.0%
+Macro                0.00000000e+00 0.00000000e+00 0.00000000e+00 0.00000000e+00   0.0%
+Pad                  0.00000000e+00 0.00000000e+00 0.00000000e+00 0.00000000e+00   0.0%
+--------------------------------------------------------------------------------
+Total                1.92005187e-02 1.82434090e-03 1.13570806e-07 2.10249741e-02 100.0%
+                              91.3%           8.7%           0.0%

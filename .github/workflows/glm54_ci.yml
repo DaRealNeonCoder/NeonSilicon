@@ -54,6 +54,12 @@ jobs:
           curl -sSL -o "/tmp/$file" "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/${OCS_DATE}/$file"
           sudo tar -xzf "/tmp/$file" -C /opt
 
+      - name: Install Python test dependencies into OSS CAD Suite
+        run: |
+          source env.sh
+          python3 -c "import numpy" 2>/dev/null || sudo /opt/oss-cad-suite/py3bin/python3 -m pip install --no-cache-dir -q numpy
+          python3 -c "import pyslang" 2>/dev/null || sudo /opt/oss-cad-suite/py3bin/python3 -m pip install --no-cache-dir -q pyslang
+
       - name: Verify spec codegen freshness (WP-8.1)
         run: python3 tools/glm54_specgen.py --check
 

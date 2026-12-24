@@ -186,3 +186,40 @@ def test_real_icg_and_formal_lec_sync_fifo(tmp_path):
     assert rep.lec_status == "PASS"
     assert rep.lec_unproven_equiv == 0
     assert rep.post_icg_area_um2 < rep.baseline_area_um2
+
+
+@pytest.mark.parametrize("folder,top", [("mem", "weight_dma"), ("mem", "sdram_ctrl"),
+                                        ("norm", "rmsnorm_lut")])
+@pytest.mark.skipif(shutil.which("yosys") is None or not nso.find_liberty("sky130"),
+                    reason="Requires Yosys and SKY130 Liberty file")
+def test_icg_mapping_and_memory_equivalence(tmp_path, folder, top):
+    report = ncg.run_clock_gating([str(ROOT / "rtl" / folder / f"{top}.sv")], top,
+                                  out_dir=tmp_path, timeout_s=600)
+    assert report.baseline_area_um2 > 0 and report.post_icg_area_um2 > 0
+    assert report.icg_cells_inserted > 0
+    assert report.lec_status == "PASS"
+    assert report.lec_proven_equiv > 0 and report.lec_unproven_equiv == 0
+    for variant in ("pre_icg", "icg"):
+        assert (tmp_path / f"{top}_{variant}_mapped.v").stat().st_size > 0
+
+
+def test_icg_power_requires_activity_and_excludes_leakage():
+    from tools.neon_icg_power import parse_power
+
+    log = "vcd 120\nunannotated 7\nTotal 1.0e-3 2.0e-3 4.0e-3 7.0e-3"
+    assert parse_power(log)["dynamic_w"] == pytest.approx(0.003)
+    with pytest.raises(ValueError):
+        parse_power(log.replace("120", "0"))
+
+
+def test_full_top_power_matches_opensta_reports():
+    from tools.neon_icg_power import parse_power
+
+    evidence = ROOT / "docs/evidence/c1"
+    report = json.loads((evidence / "gpt_oss_power.json").read_text())
+    for variant, file in (("baseline", "pre_icg.rpt"), ("gated", "icg.rpt")):
+        parsed = parse_power((evidence / file).read_text())
+        for key, value in parsed.items():
+            assert report[variant][key] == pytest.approx(value)
+    reduction = 100 * (1 - report["gated"]["dynamic_w"] / report["baseline"]["dynamic_w"])
+    assert report["dynamic_reduction_pct"] == pytest.approx(reduction)

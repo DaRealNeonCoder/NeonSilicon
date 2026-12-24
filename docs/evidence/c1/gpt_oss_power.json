@@ -1,0 +1,40 @@
+{
+  "measurement_kind": "post_synth_extracted",
+  "top": "gpt_oss_top",
+  "workload": "tb.test_gpt_oss_top.test_multilayer_token_pass",
+  "clock_period_ns": 10,
+  "vcd_sha256": "17f6ff622124e88f0d6dae247a831f574b9d5c21813c07994312cdef9873ad80",
+  "liberty": "sky130_fd_sc_hd__tt_025C_1v80.lib",
+  "lec_status": "INCONCLUSIVE",
+  "icg_cells_inserted": 35,
+  "baseline": {
+    "internal_w": 0.0192005187,
+    "switching_w": 0.0018243409,
+    "dynamic_w": 0.021024859599999998,
+    "annotated_pins": 1025,
+    "unannotated_pins": 141943,
+    "netlist_sha256": "46058e004d502b12132e9edacd980aceef7e97d95cde5fba0ca305a2d38f3e1d"
+  },
+  "gated": {
+    "internal_w": 0.0132850297,
+    "switching_w": 0.00216802256,
+    "dynamic_w": 0.015453052259999999,
+    "annotated_pins": 1025,
+    "unannotated_pins": 137047,
+    "netlist_sha256": "8c07e98fe2f6f438bceb1b24150e7c5313135ba0286c14e8814e0de6ab623743"
+  },
+  "dynamic_reduction_pct": 26.501044221003976,
+  "lec_attempts": [
+    {
+      "yosys": "0.71+77",
+      "method": "equiv_simple -short -undef, equiv_induct",
+      "outcome": "memory_limit"
+    },
+    {
+      "yosys": "0.62",
+      "method": "equiv_induct",
+      "outcome": "timeout",
+      "timeout_s": 1800
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "DESIGN_NAME": "mxdot_gemm_tile",
+  "VERILOG_FILES": [
+    "dir::../../rtl/mx/mxdot_gemm_tile.sv"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 20.0,
+  "IO_DELAY_CONSTRAINT": 20,
+  "SYNTH_STRATEGY": "DELAY 2",
+  "FP_SIZING": "relative",
+  "FP_CORE_UTIL": 30,
+  "PL_TARGET_DENSITY_PCT": 40,
+  "PL_ROUTABILITY_DRIVEN": true,
+  "PL_TIMING_DRIVEN": true,
+  "MAX_FANOUT_CONSTRAINT": 10,
+  "RUN_ANTENNA_REPAIR": true,
+  "RUN_HEURISTIC_DIODE_INSERTION": true,
+  "USE_SLANG": true
+}

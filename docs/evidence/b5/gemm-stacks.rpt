@@ -1,0 +1,54 @@
+OpenROAD dcf36133a369abc8f3c5e5738cd4d82e4903c0e0, mxdot_gemm_tile, ASAP7 TT
+GDB bt 14, three samples, arguments and addresses omitted
+[INFO GPL-1014] Final placement area: 109297.02 (+0.00%)
+Iteration |   Area    | Resized | Buffers | Nets repaired | Remaining
+---------------------------------------------------------------------
+        0 |     +0.0% |       0 |       0 |             0 |   1240776
+
+Sample 1
+#0  sta::Network::isTopLevelPort
+#1  sta::DelayCalcBase::thresholdAdjust
+#2  sta::DmpCeffElmoreDelayCalc::loadDelaySlew
+#3  sta::DmpCeffDelayCalc::gateDelay
+#4  sta::GraphDelayCalc::findDriverArcDelays
+#5  sta::GraphDelayCalc::findDriverEdgeDelays
+#6  sta::GraphDelayCalc::findDriverDelays1
+#7  sta::GraphDelayCalc::findDriverDelays
+#8  sta::GraphDelayCalc::findVertexDelay
+#9  sta::BfsIterator::visit
+#10 sta::GraphDelayCalc::findDelays
+#11 rsz::RepairDesign::repairNet
+#12 rsz::RepairDesign::repairDriver
+#13 rsz::RepairDesign::repairDesign
+
+Sample 2
+#0  sta::DmpPi::Vl0
+#1  std::_Function_handler<void 
+#2  sta::findRoot
+#3  sta::findRoot
+#4  sta::DmpAlg::findVlCrossing
+#5  sta::DmpAlg::loadDelaySlew
+#6  sta::DmpCeffElmoreDelayCalc::loadDelaySlew
+#7  sta::DmpCeffDelayCalc::gateDelay
+#8  sta::GraphDelayCalc::findDriverArcDelays
+#9  sta::GraphDelayCalc::findDriverEdgeDelays
+#10 sta::GraphDelayCalc::findDriverDelays1
+#11 sta::GraphDelayCalc::findDriverDelays
+#12 sta::GraphDelayCalc::findVertexDelay
+#13 sta::BfsIterator::visit
+
+Sample 3
+#0  odb::dbObject::getId
+#1  sta::dbNetwork::id
+#2  sta::PinIdLess::operator
+#3  sta::GraphDelayCalc::makeLoadPinIndexMap
+#4  sta::GraphDelayCalc::findVertexDelay
+#5  sta::BfsIterator::visit
+#6  sta::GraphDelayCalc::findDelays
+#7  rsz::RepairDesign::repairNet
+#8  rsz::RepairDesign::repairDriver
+#9  rsz::RepairDesign::repairDesign
+#10 rsz::RepairDesign::repairDesign
+#11 rsz::Resizer::repairDesign
+#12 _wrap_repair_design_cmd
+#13 TclNRRunCallbacks 

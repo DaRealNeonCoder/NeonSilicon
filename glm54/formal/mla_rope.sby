@@ -1,0 +1,23 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+cover: mode cover
+depth 24
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal -sv glm54_mul25.sv glm54_rope_sum.sv glm54_rope_pair.sv mla_rope_lane.sv
+prep -flatten -top mla_rope_lane
+async2sync
+dffunmap
+
+[files]
+../rtl/vec/glm54_mul25.sv
+../rtl/vec/glm54_rope_sum.sv
+../rtl/vec/glm54_rope_pair.sv
+../rtl/attn/mla_rope_lane.sv

@@ -273,6 +273,15 @@ class TestAtpg:
         gj = _write_gate_json(tmp_path / f"{top}_g.json", top, module)
         return run_sat_atpg(gj, top, out_dir=tmp_path / f"{top}_atpg", **kw)
 
+    @pytest.mark.parametrize("size", [1, 3, 64])
+    def test_partitioned_sat_without_random_seed(self, tmp_path: Path, size: int) -> None:
+        rep = self._atpg_on(tmp_path, _comb_module(), "cc", random_patterns=0,
+                            partition_size=size)
+        assert rep.detected_faults == rep.total_faults > 0
+        evidence = json.loads((tmp_path / "cc_atpg/cc_atpg_patterns.json").read_text())
+        assert evidence["sat_partitions"] == (rep.total_faults + size - 1) // size
+        assert evidence["residual_faults"] == rep.total_faults
+
     def test_atpg_full_coverage_comb(self, tmp_path: Path) -> None:
         rep = self._atpg_on(tmp_path, _comb_module(), "cc")
         assert rep.measurement_kind == "post_synth_extracted"

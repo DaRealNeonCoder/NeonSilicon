@@ -1,0 +1,37 @@
+name: "GLM-5.4 Toolstack Bounty (W8)"
+description: "Propose or claim an open-source ASIC development software tool that speeds up NeonLoop-54 development."
+title: "[GLM-5.4][Toolstack] <Short Tool Name>"
+labels: ["glm54", "toolstack-bounty", "W8-eda"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Missing an EDA helper, multi-die debugger, formal harness, or physical PnR automation script?
+        Check `tools/` first—`NeonSilicon` already includes 60+ open-source EDA utilities.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Pain Point During ASIC Development
+      description: What slows down contributors or risks subtle multi-chip bugs today?
+      placeholder: "Debugging deadlocks across 12 Verilator dies requires manually inspecting 12 VCD files."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Tool & Integration Point
+      description: Name the script path under `tools/`, inputs/outputs, and how it integrates with existing tools (e.g. `neon_perfetto.py`, `neon_scorecard.py`, `glm54_perf_sim.py`).
+      placeholder: "`tools/glm54_pod_sim.py` stitches per-die cycle logs into `neon_perfetto.py` Chrome traces."
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: gates
+    attributes:
+      label: Tool Quality Requirements
+      options:
+        - label: "$0 open-source dependencies only (prefer Python stdlib + existing OSS CAD Suite)"
+        - label: "Unit tested via pytest under `tools/tests/` or `glm54/model/`"
+        - label: "Documented in `glm54/CONTRIBUTING.md` with a one-line example command"

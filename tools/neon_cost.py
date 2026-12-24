@@ -42,6 +42,14 @@ class Package:
         return area, total
 
 
+def grid_package(clusters, pages, model_gb=13.8):
+    """Full KV pages are shared across clusters. Each cluster has 128 local rings."""
+    if clusters not in (1, 2, 4) or not 2*clusters <= pages <= 262144 or pages & (pages-1):
+        raise ValueError("invalid SRAM cluster or page count")
+    kv = (pages + clusters * 128 * 8) * 16 * 12 * 1024 / 1e9
+    return Package(f"Grid SRAM {clusters*64}", model_gb + kv + .05*clusters, 150*clusters)
+
+
 def packages(context=2048, model_gb=13.8):
     if not 1 <= context <= 32768:
         raise ValueError("Context must be between 1 and 32,768")
@@ -53,8 +61,7 @@ def packages(context=2048, model_gb=13.8):
     for clusters in (2, 4):
         # PAGES excludes sliding windows. The RTL reserves rings for all
         # 128 local IDs on each cluster. Allow 50 MB/cluster for local RAM.
-        kv = (pages + clusters * 128 * 8) * 16 * 12 * 1024 / 1e9
-        yield Package(f"Grid SRAM {clusters*64}", model_gb + kv + .05*clusters, 150*clusters)
+        yield grid_package(clusters, pages, model_gb)
 
 
 def main():

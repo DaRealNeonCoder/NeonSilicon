@@ -14,15 +14,15 @@ Supported ECO modes:
 - ``local_remap``: Timing-driven local physical-context logic restructuring
   (modeled on arXiv:2610.01918): analyzes critical-path combinational cones
   with OpenDB physical bounding-box wire spans, ranks pin-swap / cell-swap
-  candidates, and executes OpenROAD pin-swap + ``repair_timing`` + targeted
+  candidates, and executes targeted
   ``swap_master``.
 - ``all``: Combined ``drv`` -> ``timing`` -> ``local_remap`` -> ``leakage`` ->
   final ``drv`` cleanup pass.
 
 After ECO edits, runs incremental legalization (``detailed_placement``),
-global + detailed routing (``global_route`` + ``detailed_route``), OpenRCX
-parasitic extraction (``extract_parasitics``), and before-vs-after OpenSTA
-signoff reporting.
+selects endpoint-changed nets for global routing, and runs detailed routing to
+route the resulting unrouted wires. Detailed routing may also adjust nearby
+routes. OpenRCX parasitic extraction and before-vs-after OpenSTA reports follow.
 """
 
 from __future__ import annotations
@@ -149,6 +149,10 @@ class EcoReport:
     local_remap_candidates: list[LocalRemapCandidate] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     error: str | None = None
+    selected_nets: int | None = None
+    retained_nets: int | None = None
+    turnaround_fraction: float | None = None
+    turnaround_under_10pct: bool | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -157,6 +161,8 @@ class EcoReport:
 def _resolve_openroad_cmd(override: Sequence[str] | None = None) -> list[str]:
     if override:
         return list(override)
+    if os.environ.get("NEON_ECO_OPENROAD"):
+        return [os.environ["NEON_ECO_OPENROAD"]]
     librelane_sh = REPO_ROOT / "asic" / "librelane.sh"
     if librelane_sh.exists():
         return [str(librelane_sh), "openroad"]
@@ -195,7 +201,7 @@ def _extract_full_pnr_wall_s(run_dir: Path) -> float | None:
             metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
             for key in ("flow__runtime__total", "runtime__total"):
                 val = metrics.get(key)
-                if isinstance(val, (int, float)) and val > 0:
+                if type(val) in (int, float) and 0 < val < float("inf"):
                     return float(val)
         except (OSError, json.JSONDecodeError):
             pass
@@ -204,7 +210,7 @@ def _extract_full_pnr_wall_s(run_dir: Path) -> float | None:
     if runtime_json.exists():
         try:
             rt = json.loads(runtime_json.read_text(encoding="utf-8"))
-            if isinstance(rt, dict) and isinstance(rt.get("total_s"), (int, float)):
+            if isinstance(rt, dict) and type(rt.get("total_s")) in (int, float) and 0 < rt["total_s"] < float("inf"):
                 return float(rt["total_s"])
         except (OSError, json.JSONDecodeError):
             pass
@@ -332,13 +338,88 @@ foreach _net [$_blk getNets] {
 """
 
 
-def _tcl_local_remap_pass(max_candidates: int, setup_margin_ns: float) -> str:
+def _tcl_route_snapshot() -> str:
+    """Capture signal endpoints before resizer and placement edits."""
+    return """
+proc eco_signature {net} {
+    set pins {}
+    foreach pin [$net getITerms] {
+        set inst [$pin getInst]
+        lappend pins [list [$inst getName] [[$pin getMTerm] getName] \
+            [[$inst getMaster] getName] [$inst getLocation] [$inst getOrient]]
+    }
+    return [lsort $pins]
+}
+set _blk [ord::get_db_block]
+foreach net [$_blk getNets] {
+    if {![$net isSpecial]} {
+        set eco_before([$net getName]) [eco_signature $net]
+    }
+}
+"""
+
+
+def _tcl_legalize_local() -> str:
+    """Keep DPL from changing pin positions on stationary mirrored cells."""
+    return """
+foreach cell [$_blk getInsts] {
+    if {[$cell getPlacementStatus] ne "PLACED"} { continue }
+    set eco_location([$cell getName]) [$cell getLocation]
+    set eco_orientation([$cell getName]) [$cell getOrient]
+}
+detailed_placement
+set eco_restored 0
+foreach cell [$_blk getInsts] {
+    set name [$cell getName]
+    if {![info exists eco_location($name)] || [$cell getLocation] ne $eco_location($name)} { continue }
+    # Restore only horizontal mirrors, never a change in row orientation.
+    set pair [list $eco_orientation($name) [$cell getOrient]]
+    if {$pair ni {{MY R0} {R0 MY} {R180 MX} {MX R180}}} { continue }
+    $cell setOrient $eco_orientation($name)
+    $cell setLocation {*}$eco_location($name)
+    incr eco_restored
+}
+puts "NEON_RESTORED_ORIENTATIONS $eco_restored"
+unset -nocomplain eco_location eco_orientation
+check_placement -verbose
+"""
+
+
+def _tcl_ripup_changed() -> str:
+    """Invalidate wires only on edited nets before GRT rebuilds their routes."""
+    return """
+set eco_changed 0
+set eco_kept 0
+set eco_changed_nets {}
+foreach net [$_blk getNets] {
+    if {[$net isSpecial]} { continue }
+    set name [$net getName]
+    if {[info exists eco_before($name)] && $eco_before($name) eq [eco_signature $net]} {
+        incr eco_kept
+        continue
+    }
+    incr eco_changed
+    lappend eco_changed_nets $net
+    set wire [$net getWire]
+    if {$wire ne "NULL"} { odb::dbWire_destroy $wire }
+}
+# Use the same native entry point as set_nets_to_route without passing
+# escaped DEF bus names through get_nets pattern matching a second time.
+foreach net $eco_changed_nets {
+    grt::add_net_to_route $net
+    puts "NEON_SELECTED_NET [$net getName]"
+}
+puts "NEON_ECO_NETS changed=$eco_changed retained=$eco_kept"
+unset -nocomplain eco_before
+"""
+
+
+def _tcl_local_remap_pass(max_candidates: int) -> str:
     """Emit Tcl for timing-driven local physical-context candidate analysis & remapping.
 
     Modeled on arXiv:2610.01918: inspects combinational cells on worst-slack paths,
     computes physical bounding-box wire span of their connected nets from OpenDB,
-    ranks candidates by slack deficit * wire span, and applies OpenROAD pin-swap +
-    setup repair + targeted drive/Vt swap_master.
+    ranks candidates by slack deficit * wire span, and applies targeted drive swaps.
     """
     return f"""
 puts "NEON_LOCAL_REMAP_START"
@@ -410,7 +491,7 @@ foreach _c $_top_n {{
     lassign $_c _sc _iname _mname _sl _span _fo
     set _target [_neon_find_stronger_master $_mname]
     set _applied 0
-    set _action "pin_swap_and_resize"
+    set _action "skip"
     if {{$_sl < 0.0 && $_target ne ""}} {{
         set _action "replace_cell"
         if {{![catch {{replace_cell $_iname $_target}}]}} {{
@@ -419,8 +500,6 @@ foreach _c $_top_n {{
     }}
     puts [format "NEON_REMAP_CANDIDATE %s|%s|%.4f|%.2f|%d|%.4f|%s|%s|%d" $_iname $_mname $_sl $_span $_fo $_sc $_action $_target $_applied]
 }}
-# Execute OpenROAD timing-driven restructuring with pin-swapping enabled
-catch {{ repair_timing -setup -setup_margin {setup_margin_ns} -repair_tns 100 }}
 puts "NEON_LOCAL_REMAP_END"
 """
 
@@ -522,6 +601,9 @@ def generate_eco_tcl(
         lines.append(f"read_liberty {_tcl_quote(lib)}")
     lines.append(f"read_sdc {_tcl_quote(assets.sdc_path)}")
     lines.append("catch { set_propagated_clock [all_clocks] }")
+    if assets.rt_min_layer:
+        # Read_db restores layer RCs, but not resizer wire RC selection.
+        lines.append(f"set_wire_rc -layer {_tcl_quote(assets.rt_min_layer)}")
 
     # Baseline parasitics for exact BEFORE measurement
     if assets.spef_path and Path(assets.spef_path).exists():
@@ -536,7 +618,7 @@ def generate_eco_tcl(
 
     # Prepare for incremental physical edits
     lines.append("catch { remove_fillers }")
-    lines.append(_tcl_clear_signal_routes())
+    lines.append(_tcl_route_snapshot())
 
     if assets.rt_min_layer and assets.rt_max_layer:
         lines.append(
@@ -544,12 +626,8 @@ def generate_eco_tcl(
             f"-clock {assets.rt_min_layer}-{assets.rt_max_layer}"
         )
 
-    # Initial GRT so resizer has realistic wire RC estimates
-    lines.append(
-        f"global_route -congestion_iterations {config.congestion_iterations} -allow_congestion"
-    )
-    lines.append("estimate_parasitics -global_routing")
-    lines.append("global_route -start_incremental")
+    # Keep extracted RC during resizing. A preliminary GRT skips already
+    # wired nets and leaves the resizer with incomplete routing trees.
 
     # Execute requested ECO passes
     if config.mode in ("drv", "all"):
@@ -565,7 +643,11 @@ def generate_eco_tcl(
             f"-setup_margin {config.setup_margin_ns} }}"
         )
     if config.mode in ("local_remap", "all"):
-        lines.append(_tcl_local_remap_pass(config.remap_max_candidates, config.setup_margin_ns))
+        lines.append(_tcl_local_remap_pass(config.remap_max_candidates))
+        # A full setup pass can resize outside the selected neighborhood and
+        # hit an uninitialized GRT dirty-net callback in standalone local mode.
+        if config.mode == "all":
+            lines.append(f"catch {{ repair_timing -setup -setup_margin {config.setup_margin_ns} -repair_tns 100 }}")
     if config.mode in ("leakage", "all"):
         lines.append(
             _tcl_leakage_pass(
@@ -580,13 +662,23 @@ def generate_eco_tcl(
         )
 
     # Incremental legalization & global route closure
-    lines.append("detailed_placement")
-    lines.append("catch { check_placement -verbose }")
-    lines.append("global_route -end_incremental")
+    lines.append(_tcl_legalize_local())
+    lines.append(_tcl_ripup_changed())
+    lines.append("if {$eco_changed > 0} {")
+    lines.append(
+        f"global_route -congestion_iterations {config.congestion_iterations} -allow_congestion"
+    )
     lines.append(f"write_guides {_tcl_quote(artifacts['guide'])}")
 
     if not config.skip_detailed_route:
-        lines.append(f"detailed_route -output_drc {_tcl_quote(artifacts['drc'])}")
+        threads = max(1, min(os.cpu_count() or 2, 4))
+        lines.append(f"set_thread_count {threads}")
+        lines.append(
+            f"detailed_route -output_drc {_tcl_quote(artifacts['drc'])} -droute_end_iter 20 -verbose 0"
+        )
+    lines.append("}")
+
+    if not config.skip_detailed_route:
         if assets.rcx_rules_path and Path(assets.rcx_rules_path).exists():
             lines.append("define_process_corner -ext_model_index 0 X")
             lines.append(
@@ -746,7 +838,8 @@ def parse_drc_violations(drc_report_path: str | Path) -> int | None:
     if not p.exists():
         return None
     text = p.read_text(encoding="utf-8", errors="replace")
-    return len(re.findall(r"^\s*violation type:", text, re.MULTILINE))
+    count = len(re.findall(r"^\s*violation type:", text, re.MULTILINE))
+    return count if count or not text.strip() else None
 
 
 def compute_eco_delta(before: EcoMetrics, after: EcoMetrics) -> EcoDelta:
@@ -797,6 +890,20 @@ def run_eco(
     tcl_path.write_text(tcl_text, encoding="utf-8")
 
     cmd = [*_resolve_openroad_cmd(openroad_cmd), "-no_init", "-exit", str(tcl_path)]
+    def stamp(key):
+        try:
+            stat = Path(artifacts[key]).stat()
+        except FileNotFoundError:
+            return None
+        return stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size
+
+    previous = {key: stamp(key) for key in ("spef", "odb", "drc")}
+
+    def fresh(key):
+        current = stamp(key)
+        # OpenROAD writes an empty DRC report for a clean detailed route.
+        return current is not None and current != previous[key] and (key == "drc" or current[-1] > 0)
+
     t0 = time.monotonic()
     proc = subprocess.run(
         cmd,
@@ -806,7 +913,7 @@ def run_eco(
         timeout=cfg.timeout_s,
         check=False,
     )
-    wall_s = round(time.monotonic() - t0, 3)
+    wall_s = time.monotonic() - t0
     combined_log = (proc.stdout or "") + "\n" + (proc.stderr or "")
     (odir / f"{assets.design_name}.eco.log").write_text(combined_log, encoding="utf-8")
 
@@ -818,24 +925,43 @@ def run_eco(
     swaps_m = re.search(r"NEON_LEAKAGE_SWAPS\s+(\d+)", combined_log)
     leakage_swaps = int(swaps_m.group(1)) if swaps_m else 0
 
-    spef_exists = Path(artifacts["spef"]).exists()
-    odb_exists = Path(artifacts["odb"]).exists()
-    drc_exists = Path(artifacts["drc"]).exists()
+    spef_exists = fresh("spef")
+    odb_exists = fresh("odb")
+    drc_exists = fresh("drc")
     drc_count = parse_drc_violations(artifacts["drc"]) if drc_exists else None
 
-    done_ok = proc.returncode == 0 and "NEON_ECO_DONE" in combined_log and odb_exists
-    has_post_route_extraction = (not cfg.skip_detailed_route) and spef_exists
+    tool_error = re.search(r"^\[ERROR [^\n]+", combined_log, re.MULTILINE)
+    error = None
+    if tool_error:
+        error = tool_error.group()
+    elif proc.returncode:
+        error = f"OpenROAD exited with code {proc.returncode}"
+    elif "NEON_ECO_DONE" not in combined_log.splitlines():
+        error = "OpenROAD did not emit NEON_ECO_DONE"
+    elif not odb_exists:
+        error = "OpenROAD did not produce a fresh nonempty ECO database"
+    done_ok = error is None
+    has_post_route_extraction = done_ok and not cfg.skip_detailed_route and spef_exists
     measurement_kind = "post_route_extracted" if has_post_route_extraction else "pre_route_estimate"
 
     notes: list[str] = []
+    counts = re.search(r"NEON_ECO_NETS changed=(\d+) retained=(\d+)", combined_log)
+    if counts:
+        notes.append(
+            f"Before routing, {counts[1]} signal nets selected for repair and "
+            f"{counts[2]} preserved. Detailed routing may also fix neighboring DRCs."
+        )
     if cfg.skip_detailed_route:
         notes.append("Detailed route skipped; metrics reflect global-route parasitics (pre_route_estimate).")
     elif not spef_exists:
         notes.append("OpenRCX SPEF was not produced; metrics downgraded to pre_route_estimate.")
 
     speedup: float | None = None
-    if assets.full_pnr_wall_s and wall_s > 0:
+    fraction = None
+    if done_ok and assets.full_pnr_wall_s and 0 < assets.full_pnr_wall_s < float("inf") and wall_s > 0:
         speedup = round(assets.full_pnr_wall_s / wall_s, 2)
+        if has_post_route_extraction and drc_count == 0 and counts and int(counts[1]) > 0:
+            fraction = wall_s / assets.full_pnr_wall_s
 
     report = EcoReport(
         design=assets.design_name,
@@ -860,7 +986,11 @@ def run_eco(
         leakage_swaps_applied=leakage_swaps,
         local_remap_candidates=remap_candidates,
         notes=notes,
-        error=None if done_ok else f"OpenROAD exited with code {proc.returncode}",
+        error=error,
+        selected_nets=int(counts[1]) if counts else None,
+        retained_nets=int(counts[2]) if counts else None,
+        turnaround_fraction=fraction,
+        turnaround_under_10pct=fraction < 0.10 if fraction is not None else None,
     )
 
     json_path = odir / f"{assets.design_name}.eco.json"

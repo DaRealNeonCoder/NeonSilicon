@@ -1,0 +1,10 @@
+Clock core_clk
+ 632.40 source latency _2490627_/CLK ^
+-565.25 target latency _2498226_/CLK ^
+  -4.31 CRPR
+--------------
+  62.84 setup skew
+
+NEON_START_GLOBAL_ROUTE mxdot_gemm_tile
+[WARNING GRT-0281] Net _0213050_ has a large fanout of 1027 terminals.
+Error: out of memory.Signal 6 received
