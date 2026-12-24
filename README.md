@@ -69,6 +69,10 @@ Or inside WSL: `source env.sh`, then `make lint`, `make test`, `make formal`, `m
 
 ## Status
 
+### GLM-5.4 ASIC (`NeonLoop-54`)
+
+[![NeonLoop-54 GLM-5.4 ASIC Progress](glm54/docs/progress.svg)](glm54/docs/PLAN.md)
+
 The [Verilator cache benchmark](docs/sim-cache.md#include-aware-benchmark)
 passed 157 tests per run and reused all 19 eligible builds. Wall time fell
 from 581.363 s cold to 105.317 s warm (5.52× faster).
