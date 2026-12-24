@@ -1,0 +1,152 @@
+# Tier-1 CI for Project NeonLoop-54 (glm54/ inside NeonSilicon).
+# Verifies spec codegen freshness, SystemVerilog lint (Verilator + Slang),
+# golden model pytest suite, and publishes the NeonLoop-54 pod roofline report.
+name: glm54-tier1-ci
+
+on:
+  push:
+    paths:
+      - "rtl/norm/rmsnorm*.sv"
+      - "rtl/attn/rope_yarn.sv"
+      - "model/rmsnorm.py"
+      - "model/rope.py"
+      - "model/swiglu.py"
+      - "rtl/norm/vec_add_fp32.sv"
+      - "model/vec_add_fp32.py"
+      - "rtl/mx/e2m1_mul.sv"
+      - "glm54/**"
+      - "tools/glm54_*"
+      - ".github/workflows/glm54_ci.yml"
+  pull_request:
+    paths:
+      - "rtl/norm/rmsnorm*.sv"
+      - "rtl/attn/rope_yarn.sv"
+      - "model/rmsnorm.py"
+      - "model/rope.py"
+      - "model/swiglu.py"
+      - "rtl/norm/vec_add_fp32.sv"
+      - "model/vec_add_fp32.py"
+      - "rtl/mx/e2m1_mul.sv"
+      - "glm54/**"
+      - "tools/glm54_*"
+      - ".github/workflows/glm54_ci.yml"
+
+env:
+  OCS_DATE: "2026-11-21"
+
+jobs:
+  glm54-tier1:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache OSS CAD Suite
+        id: ocs-cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/oss-cad-suite
+          key: oss-cad-suite-${{ env.OCS_DATE }}
+
+      - name: Install OSS CAD Suite
+        if: steps.ocs-cache.outputs.cache-hit != 'true'
+        run: |
+          file="oss-cad-suite-linux-x64-${OCS_DATE//-/}.tgz"
+          curl -sSL -o "/tmp/$file" "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/${OCS_DATE}/$file"
+          sudo tar -xzf "/tmp/$file" -C /opt
+
+      - name: Verify spec codegen freshness (WP-8.1)
+        run: python3 tools/glm54_specgen.py --check
+
+      - name: Verify GLM-5.4 progress bar freshness
+        run: python3 tools/glm54_progress.py --check
+
+      - name: Lint glm54 SystemVerilog package & RTL (Verilator + Slang)
+        run: |
+          source env.sh
+          verilator --lint-only -Wall glm54/rtl/glm54_pkg.sv
+          slang --timescale 1ns/1ps -Wno-missing-top glm54/rtl/glm54_pkg.sv
+          sources=(rtl/mx/e2m1_mul.sv glm54/rtl/mx/*.sv)
+          for rtl in glm54/rtl/mx/*.sv; do
+            top=$(basename "$rtl" .sv)
+            params=()
+            # Exercise both generate dimensions without flattening 128 rows.
+            if [[ $top == mxdot_dual_tile ]]; then params=(-GROWS=2 -GTOKENS=2); fi
+            verilator --lint-only -Wall "${params[@]}" --top-module "$top" "${sources[@]}"
+          done
+          slang "${sources[@]}"
+          python3 tools/neon_lint_cdc.py "${sources[@]}"
+          gate=(glm54/rtl/vec/loop_add_pipe.sv glm54/rtl/vec/loop_gate_unit.sv)
+          verilator --lint-only -Wall "${gate[@]}"
+          slang "${gate[@]}"
+          python3 tools/neon_lint_cdc.py "${gate[@]}"
+          vec=(glm54/rtl/mx/act_quant_mxfp8_pipe.sv glm54/rtl/vec/*.sv)
+          verilator --lint-only -Wall --top-module glm54_vec_simd "${vec[@]}"
+          slang "${vec[@]}"
+          python3 tools/neon_lint_cdc.py "${vec[@]}"
+          mla=(glm54/rtl/vec/glm54_{mul25,rope_sum,rope_pair,vec_queue}.sv glm54/rtl/attn/mla_{phase_rom,phase,rope_lane,rope_unit}.sv)
+          verilator --lint-only -Wall --top-module mla_rope_unit "${mla[@]}"
+          slang "${mla[@]}"
+          python3 tools/neon_lint_cdc.py "${mla[@]}"
+          indexer=(rtl/mx/e2m1_mul.sv glm54/rtl/mx/{e4m3_mul,mxdot_dual_row}.sv glm54/rtl/vec/{loop_add_pipe,glm54_mul25,glm54_mul_ftz}.sv glm54/rtl/attn/dsa_{dot_fp32,lightning_indexer}.sv)
+          verilator --lint-only -Wall --top-module dsa_lightning_indexer "${indexer[@]}"
+          slang "${indexer[@]}"
+          python3 tools/neon_lint_cdc.py "${indexer[@]}"
+          ctrl=(glm54/rtl/glm54_pkg.sv glm54/rtl/ctrl/stage_loop_sequencer.sv)
+          verilator --lint-only -Wall "${ctrl[@]}"
+          slang "${ctrl[@]}"
+          python3 tools/neon_lint_cdc.py "${ctrl[@]}"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run glm54 Python tests and generate Mini vectors for RTL replay
+        run: |
+          python3 -m pip install "numpy>=2,<3" pytest
+          python3 -m glm54.model.mla_rope_unit --check
+          python3 -m pytest -q glm54/model
+          python3 glm54/model/glm54_mini.py
+
+      - name: Verify GLM arithmetic and control on both simulators and prove invariants
+        env:
+          GLM54_REPLAY_MINI: "1"
+        run: |
+          source env.sh
+          SIM=icarus python3 -m pytest -q glm54/tb
+          SIM=verilator python3 -m pytest -q glm54/tb
+          (cd glm54/formal && sby -f --prefix "$RUNNER_TEMP/glm54_mx" mx.sby)
+          (cd glm54/formal && sby -f --prefix "$RUNNER_TEMP/glm54_pipes" pipes.sby)
+          (cd glm54/formal && sby -f --prefix "$RUNNER_TEMP/glm54_tile" tile.sby)
+          (cd glm54/formal && sby -f --prefix "$RUNNER_TEMP/glm54_gate" loop_gate.sby)
+          (cd glm54/formal && sby -f --prefix "$RUNNER_TEMP/glm54_ctrl" sequencer.sby)
+          (cd glm54/formal && sby -f --prefix "$RUNNER_TEMP/glm54_vec" vec_queue.sby)
+          (cd glm54/formal && sby -f --prefix "$RUNNER_TEMP/glm54_mla" mla_rope.sby)
+          (cd glm54/formal && sby -f --prefix "$RUNNER_TEMP/glm54_dsa" dsa_indexer.sby)
+
+      - name: Upload WP-0.4 golden vectors
+        uses: actions/upload-artifact@v7
+        with:
+          name: glm54-mini
+          path: build/glm54-mini/
+          if-no-files-found: error
+
+      - name: Generate NeonLoop-54 pod roofline report (WP-0.2)
+        run: |
+          mkdir -p build
+          python3 tools/glm54_perf_sim.py --json build/glm54-perf.json | tee build/glm54-perf.txt
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            echo "## NeonLoop-54 Pod Roofline Projection" >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            cat build/glm54-perf.txt >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload roofline projection artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: glm54-roofline
+          path: |
+            build/glm54-perf.json
+            build/glm54-perf.txt
+          retention-days: 14

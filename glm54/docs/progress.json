@@ -1,0 +1,242 @@
+{
+  "project": "NeonLoop-54 (GLM-5.4 ASIC)",
+  "source": "glm54/docs/PLAN.md",
+  "summary": {
+    "done": 13,
+    "in_progress": 1,
+    "open": 17,
+    "total": 31,
+    "percent_done": 41.9
+  },
+  "workstreams": [
+    {
+      "id": "W0",
+      "title": "Architecture Lock, Roofline Sim & Bit-Exact Reference",
+      "done": 3,
+      "in_progress": 0,
+      "open": 1,
+      "total": 4
+    },
+    {
+      "id": "W1",
+      "title": "Dual-Mode MXFP4 + MXFP8 2D Compute Engine",
+      "done": 4,
+      "in_progress": 0,
+      "open": 0,
+      "total": 4
+    },
+    {
+      "id": "W2",
+      "title": "Loop Transformer Control & 64-Lane Streaming Vector SIMD",
+      "done": 3,
+      "in_progress": 0,
+      "open": 0,
+      "total": 3
+    },
+    {
+      "id": "W3",
+      "title": "MLA + DeepSeek Sparse Attention (DSA) & 1M Hybrid KV",
+      "done": 2,
+      "in_progress": 0,
+      "open": 3,
+      "total": 5
+    },
+    {
+      "id": "W4",
+      "title": "256-Expert MoE Router & 4-Token Union Scheduler",
+      "done": 0,
+      "in_progress": 0,
+      "open": 2,
+      "total": 2
+    },
+    {
+      "id": "W5",
+      "title": "Deterministic 400 MB On-Die SRAM Hierarchy",
+      "done": 0,
+      "in_progress": 0,
+      "open": 2,
+      "total": 2
+    },
+    {
+      "id": "W6",
+      "title": "4-Port 8 \u00d7 4 2D-Torus D2D Fabric, Hardware Collectives & Stage-38 Sampler",
+      "done": 0,
+      "in_progress": 0,
+      "open": 4,
+      "total": 4
+    },
+    {
+      "id": "W7",
+      "title": "Die Top-Level, Multi-Tile Pod Co-Sim & Tier-2 Physical Signoff",
+      "done": 0,
+      "in_progress": 0,
+      "open": 3,
+      "total": 3
+    },
+    {
+      "id": "W8",
+      "title": "Multi-Chip EDA & Community Toolstack",
+      "done": 1,
+      "in_progress": 1,
+      "open": 2,
+      "total": 4
+    }
+  ],
+  "items": [
+    {
+      "id": "WP-0.1",
+      "workstream": "W0",
+      "status": "done"
+    },
+    {
+      "id": "WP-0.2",
+      "workstream": "W0",
+      "status": "done"
+    },
+    {
+      "id": "WP-0.3",
+      "workstream": "W0",
+      "status": "open"
+    },
+    {
+      "id": "WP-0.4",
+      "workstream": "W0",
+      "status": "done"
+    },
+    {
+      "id": "WP-1.1",
+      "workstream": "W1",
+      "status": "done"
+    },
+    {
+      "id": "WP-1.2",
+      "workstream": "W1",
+      "status": "done"
+    },
+    {
+      "id": "WP-1.3",
+      "workstream": "W1",
+      "status": "done"
+    },
+    {
+      "id": "WP-1.4",
+      "workstream": "W1",
+      "status": "done"
+    },
+    {
+      "id": "WP-2.1",
+      "workstream": "W2",
+      "status": "done"
+    },
+    {
+      "id": "WP-2.2",
+      "workstream": "W2",
+      "status": "done"
+    },
+    {
+      "id": "WP-2.3",
+      "workstream": "W2",
+      "status": "done"
+    },
+    {
+      "id": "WP-3.1",
+      "workstream": "W3",
+      "status": "done"
+    },
+    {
+      "id": "WP-3.2",
+      "workstream": "W3",
+      "status": "done"
+    },
+    {
+      "id": "WP-3.3",
+      "workstream": "W3",
+      "status": "open"
+    },
+    {
+      "id": "WP-3.4",
+      "workstream": "W3",
+      "status": "open"
+    },
+    {
+      "id": "WP-3.5",
+      "workstream": "W3",
+      "status": "open"
+    },
+    {
+      "id": "WP-4.1",
+      "workstream": "W4",
+      "status": "open"
+    },
+    {
+      "id": "WP-4.2",
+      "workstream": "W4",
+      "status": "open"
+    },
+    {
+      "id": "WP-5.1",
+      "workstream": "W5",
+      "status": "open"
+    },
+    {
+      "id": "WP-5.2",
+      "workstream": "W5",
+      "status": "open"
+    },
+    {
+      "id": "WP-6.1",
+      "workstream": "W6",
+      "status": "open"
+    },
+    {
+      "id": "WP-6.2",
+      "workstream": "W6",
+      "status": "open"
+    },
+    {
+      "id": "WP-6.3",
+      "workstream": "W6",
+      "status": "open"
+    },
+    {
+      "id": "WP-6.4",
+      "workstream": "W6",
+      "status": "open"
+    },
+    {
+      "id": "WP-7.1",
+      "workstream": "W7",
+      "status": "open"
+    },
+    {
+      "id": "WP-7.2",
+      "workstream": "W7",
+      "status": "open"
+    },
+    {
+      "id": "WP-7.3",
+      "workstream": "W7",
+      "status": "open"
+    },
+    {
+      "id": "WP-8.1",
+      "workstream": "W8",
+      "status": "done"
+    },
+    {
+      "id": "WP-8.2",
+      "workstream": "W8",
+      "status": "open"
+    },
+    {
+      "id": "WP-8.3",
+      "workstream": "W8",
+      "status": "open"
+    },
+    {
+      "id": "WP-8.4",
+      "workstream": "W8",
+      "status": "in_progress"
+    }
+  ]
+}

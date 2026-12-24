@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="136" viewBox="0 0 760 136" role="img" aria-label="NeonLoop-54 GLM-5.4 ASIC progress: 41.9% complete (13 of 31 work packages done)">
+  <title>NeonLoop-54 · GLM-5.4 ASIC Progress (41.9%)</title>
+  <style>
+    .card { fill: #0d1117; stroke: #30363d; stroke-width: 1; }
+    .title { font: 600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e6edf3; }
+    .subtitle { font: 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #8b949e; }
+    .pct { font: 700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #3fb950; }
+    .count { font: 500 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #8b949e; }
+    .legend { font: 500 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #c9d1d9; }
+    .ws-label { font: 500 9.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #8b949e; }
+    .track { fill: #21262d; }
+    .wip-fill { fill: #d29922; }
+    .dot-open { fill: #484f58; }
+    @media (prefers-color-scheme: light) {
+      .card { fill: #ffffff; stroke: #d0d7de; }
+      .title { fill: #1f2328; }
+      .subtitle { fill: #656d76; }
+      .pct { fill: #1a7f37; }
+      .count { fill: #656d76; }
+      .legend { fill: #24292f; }
+      .ws-label { fill: #656d76; }
+      .track { fill: #eaeef2; }
+      .wip-fill { fill: #bf8700; }
+      .dot-open { fill: #afb8c1; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="doneGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2ea043"/>
+      <stop offset="100%" stop-color="#3fb950"/>
+    </linearGradient>
+    <clipPath id="barClip">
+      <rect x="24" y="60" width="712" height="18" rx="9.0"/>
+    </clipPath>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="759" height="135" rx="12" class="card"/>
+
+  <!-- Header -->
+  <text x="24" y="31" class="title">NeonLoop-54 · GLM-5.4 ASIC</text>
+  <text x="24" y="47" class="subtitle">Work-package completion from glm54/docs/PLAN.md</text>
+
+  <text x="736" y="32" text-anchor="end" class="pct">41.9%</text>
+  <text x="736" y="48" text-anchor="end" class="count">13 / 31 WPs done</text>
+
+  <!-- Main segmented progress bar -->
+  <rect x="24" y="60" width="712" height="18" rx="9.0" class="track"/>
+  <g clip-path="url(#barClip)">
+    <rect x="24.0" y="60" width="298.6" height="18" fill="url(#doneGrad)"/>
+    <rect x="322.6" y="60" width="23.0" height="18" class="wip-fill"/>
+  </g>
+
+  <!-- Legend -->
+  <g transform="translate(24, 107)">
+    <circle cx="5" cy="0" r="4" fill="#3fb950"/>
+    <text x="14" y="4" class="legend">13 Done</text>
+
+    <circle cx="79" cy="0" r="4" class="wip-fill"/>
+    <text x="88" y="4" class="legend">1 In Progress</text>
+
+    <circle cx="184" cy="0" r="4" class="dot-open"/>
+    <text x="193" y="4" class="legend">17 Open</text>
+  </g>
+
+  <!-- Per-workstream mini bars -->
+  <g>
+    <title>W0: 3/4 done</title>
+    <rect x="472.0" y="104" width="24" height="6" rx="3" class="track"/>
+    <rect x="472.0" y="104" width="18.0" height="6" rx="3" fill="url(#doneGrad)"/>
+    <text x="484.0" y="122" text-anchor="middle" class="ws-label">W0</text>
+  </g>
+  <g>
+    <title>W1: 4/4 done</title>
+    <rect x="502.0" y="104" width="24" height="6" rx="3" class="track"/>
+    <rect x="502.0" y="104" width="24.0" height="6" rx="3" fill="url(#doneGrad)"/>
+    <text x="514.0" y="122" text-anchor="middle" class="ws-label">W1</text>
+  </g>
+  <g>
+    <title>W2: 3/3 done</title>
+    <rect x="532.0" y="104" width="24" height="6" rx="3" class="track"/>
+    <rect x="532.0" y="104" width="24.0" height="6" rx="3" fill="url(#doneGrad)"/>
+    <text x="544.0" y="122" text-anchor="middle" class="ws-label">W2</text>
+  </g>
+  <g>
+    <title>W3: 2/5 done</title>
+    <rect x="562.0" y="104" width="24" height="6" rx="3" class="track"/>
+    <rect x="562.0" y="104" width="9.6" height="6" rx="3" fill="url(#doneGrad)"/>
+    <text x="574.0" y="122" text-anchor="middle" class="ws-label">W3</text>
+  </g>
+  <g>
+    <title>W4: 0/2 done</title>
+    <rect x="592.0" y="104" width="24" height="6" rx="3" class="track"/>
+    <text x="604.0" y="122" text-anchor="middle" class="ws-label">W4</text>
+  </g>
+  <g>
+    <title>W5: 0/2 done</title>
+    <rect x="622.0" y="104" width="24" height="6" rx="3" class="track"/>
+    <text x="634.0" y="122" text-anchor="middle" class="ws-label">W5</text>
+  </g>
+  <g>
+    <title>W6: 0/4 done</title>
+    <rect x="652.0" y="104" width="24" height="6" rx="3" class="track"/>
+    <text x="664.0" y="122" text-anchor="middle" class="ws-label">W6</text>
+  </g>
+  <g>
+    <title>W7: 0/3 done</title>
+    <rect x="682.0" y="104" width="24" height="6" rx="3" class="track"/>
+    <text x="694.0" y="122" text-anchor="middle" class="ws-label">W7</text>
+  </g>
+  <g>
+    <title>W8: 1/4 done, 1 in progress</title>
+    <rect x="712.0" y="104" width="24" height="6" rx="3" class="track"/>
+    <rect x="712.0" y="104" width="6.0" height="6" rx="3" fill="url(#doneGrad)"/>
+    <rect x="718.0" y="104" width="6.0" height="6" rx="3" class="wip-fill"/>
+    <text x="724.0" y="122" text-anchor="middle" class="ws-label">W8</text>
+  </g>
+</svg>
